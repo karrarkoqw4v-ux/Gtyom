@@ -242,6 +242,11 @@ object Sync {
                 }
             }
             "cp" -> channelPost(c, base, u, r, k)
+            "p" -> if (u.role != "admin") {
+                // منشور جديد بصفحة المدرسة
+                val img = r.optJSONArray("media")?.optJSONObject(0)?.takeIf { it.optString("t") == "i" }?.optString("d") ?: ""
+                Notifier.school(c, "منشور جديد من المدرسة", r.optString("t", "").ifEmpty { "📷 صور جديدة" }.take(200), "صفحة المدرسة", "post:$k", img)
+            }
             "lp" -> {
                 // التحضير الجديد يُنشر كسجل k=lp (وليس في info/lessonPlans القديم)؛ نُشعر طلاب الصف وأولياء الأمور
                 val exp = r.optLong("exp", 0L)

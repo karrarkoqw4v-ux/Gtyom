@@ -68,6 +68,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
             tag.startsWith("plan:") -> nav.go(Route("plans"))
             tag.startsWith("ann:") || tag.startsWith("imp:") -> nav.go(Route("anns"))
             tag.startsWith("rec:") -> nav.go(Route("grades"))
+            tag.startsWith("post:") -> nav.go(Route("school"))
             tag.startsWith("sch:") || tag.startsWith("day:") -> nav.go(Route("sched"))
             tag.startsWith("cc:") -> nav.go(Route("chats"))
             k == "update" -> nav.go(Route("settings"))
@@ -85,6 +86,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
     ViewerOverlay()
+    ComposerOverlay(a)
     }
 }
 

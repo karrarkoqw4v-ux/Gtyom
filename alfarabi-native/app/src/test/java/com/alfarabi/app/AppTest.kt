@@ -254,6 +254,16 @@ class AppTest {
         host(student); click("المزيد"); click("أدوات مفيدة للطلبة"); wait("ترجمة"); shot("62_tools")
     }
 
+    @Test fun teacherExtraGradeAcrossStages() {
+        val t = Account(JSONObject("""{"role":"teacher","name":"سعد كريم جاسم","accountId":"T1001","grade":"3","xg":"4","subject":"العربي","createdAt":901,"email":"t"}"""))
+        assertEquals(listOf("1", "2", "3", "4"), t.stageGrades)
+        host(t); click("المحادثات"); wait(ChatApi.roomName("4")); shot("64_teacher_xg_groups")
+    }
+
+    @Test fun studentFriendsList() {
+        host(student); click("المحادثات"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
+    }
+
     @Test fun deleteOwnMessage() {
         host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
         rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
@@ -356,11 +366,14 @@ class AppTest {
 
     @Test fun adminSchoolPosts() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("منشورات المدرسة"); wait("المنشورات (")
+        click("الإدارة"); click("منشورات المدرسة"); wait("المنشورات ("); shot("63_admin_posts")
+        click("منشور جديد"); wait("المعرض"); shot("66_composer_pick")
+        click("منشور نصي"); wait("A+")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("رحلة مدرسية يوم الخميس")
+        click("A+"); shot("67_composer_text")
         click("نشر")
-        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("رحلة مدرسية") && it.second.contains("\"k\":\"p\"") } }
-        shot("63_admin_posts")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("رحلة مدرسية") && it.second.contains("\"tp\"") } }
+        wait("تم النشر"); shot("68_composer_done")
     }
 
     @Test fun adminRecordsAndAnns() {

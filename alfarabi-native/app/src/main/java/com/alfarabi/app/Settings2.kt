@@ -157,7 +157,7 @@ object Devices {
     fun kind(): String = "هاتف Android · " + (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).trim()
     /** يسجّل الجهاز الحالي بحساب المستخدم (accounts/a<uid>/devs/<id>) */
     fun register(c: Context, uid: String) {
-        if (uid.isEmpty()) return
+        if (uid.isEmpty() || uid == "admin") return
         val id = Settings.Secure.getString(c.contentResolver, Settings.Secure.ANDROID_ID)?.take(16) ?: return
         val sp = c.getSharedPreferences("dev", Context.MODE_PRIVATE)
         val k = "reg_$uid"; val day = System.currentTimeMillis() / 86_400_000L

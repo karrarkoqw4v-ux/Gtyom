@@ -108,7 +108,12 @@ object AdminAuth {
     }
 }
 
-val Account.stageGrades: List<String> get() = if (o.optString("stage") == "prep" || (o.optString("stage").isEmpty() && grade.take(1).let { it == "4" || it == "5" })) PREP else MID
+val Account.stageGrades: List<String> get() {
+    val base = if (o.optString("stage") == "prep" || (o.optString("stage").isEmpty() && grade.take(1).let { it == "4" || it == "5" })) PREP else MID
+    // المدرس اللي عنده صفوف إضافية (xg) من مرحلة ثانية تنضاف كروباتها وطلابها
+    val xg = if (role == "teacher") o.optString("xg").split(",").map { it.trim() }.filter { it in MID || it in PREP } else emptyList()
+    return (base + xg).distinct().sortedBy { it }
+}
 
 /* =====================================================================
    الكتابة على بيانات المدرسة: نقرأ آخر نسخة من الحقل ونعدّل ونرجعه (نفس مسارات الويب)

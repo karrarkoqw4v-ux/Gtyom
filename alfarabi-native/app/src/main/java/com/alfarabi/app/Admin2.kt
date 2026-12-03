@@ -35,26 +35,13 @@ fun AdminPosts(a: Account, back: () -> Unit) {
     val posts = Store.recs.filter { it.k == "p" }.sortedByDescending { it.ts }
     Scroll {
         PageHead("منشورات المدرسة", "تظهر بصفحة المدرسة لكل المستخدمين", back)
-        Glass(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Area(t, { t = it }, "اكتب المنشور...")
-                if (imgs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    imgs.toList().forEachIndexed { i, im -> Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).clickable { imgs.removeAt(i) }) { NetImage(im, Modifier.fillMaxSize()); T("✕", 14.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White, Modifier.align(Alignment.TopEnd).padding(4.dp)) } }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { ChipFill("📷 صور (${imgs.size}/6)", false) { if (imgs.size < 6) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
-                    Box(Modifier.weight(1f)) { ChipFill("📌 تثبيت", pin) { pin = !pin } }
-                }
-                Msg(msg, msg.startsWith("تم"))
-                PrimaryBtn("نشر", busy = busy) {
-                    if (t.isBlank() && imgs.isEmpty()) { msg = "اكتب وصفاً أو اختر صورة"; return@PrimaryBtn }
-                    val ts = System.currentTimeMillis(); busy = true
-                    val r = JSONObject().put("id", ts).put("k", "p").put("ts", ts).put("t", t.trim()).put("pin", if (pin) 1 else 0)
-                        .put("media", JSONArray(imgs.map { JSONObject().put("t", "i").put("d", it).put("f", 0).put("ov", JSONArray()) }))
-                    scope.launch { val ok = withContext(Dispatchers.IO) { Store.addRec(c, r) }; busy = false; if (ok) { t = ""; imgs.clear(); pin = false; msg = "تم نشر المنشور"; tick++ } else msg = "ما انحفظ، تأكد من الإنترنت" }
-                }
-            }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0AA6F5), androidx.compose.ui.graphics.Color(0xFF3F6FD6))))
+            .clickable { Composer.start { tick++ } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0x33FFFFFF)), contentAlignment = Alignment.Center) { T("＋", 26.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) { T("منشور جديد", 18.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White); T("صور، فيديو، أو منشور نصي ملوّن", 13.sp, FontWeight.SemiBold, androidx.compose.ui.graphics.Color(0xDDFFFFFF)) }
         }
+        Msg(msg, msg.startsWith("تم"))
         T("المنشورات (${posts.size})", 18.sp, FontWeight.ExtraBold)
         if (posts.isEmpty()) Empty("لا توجد منشورات بعد")
         posts.take(40).forEach { r ->
