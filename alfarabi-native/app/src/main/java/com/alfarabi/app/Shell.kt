@@ -1,0 +1,235 @@
+package com.alfarabi.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Calendar
+
+/** مسار صفحة داخلية: نوعها + معامل اختياري (مثل غرفة المحادثة) */
+data class Route(val k: String, val arg: String = "", val title: String = "")
+
+class Nav {
+    val stack = mutableStateListOf<Route>()
+    var tab by mutableIntStateOf(0)
+    fun go(r: Route) { stack.add(r) }
+    /** الرجوع: يرجع للشاشة السابقة بالضبط */
+    fun back(): Boolean { if (stack.isNotEmpty()) { stack.removeAt(stack.lastIndex); return true }; if (tab != 0) { tab = 0; return true }; return false }
+}
+
+data class TabDef(val label: String, val icon: ImageVector, val key: String)
+
+fun tabsFor(a: Account) = when (a.role) {
+    "teacher" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("التحاضير", Ic.clip, "plans"), TabDef("المزيد", Ic.grid, "more"))
+    else -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("الدرجات", Ic.star, "grades"), TabDef("المزيد", Ic.grid, "more"))
+}
+
+@Composable
+fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () -> Unit) {
+    val nav = remember { Nav() }
+    val ver = rememberDataVersion()
+    val act = LocalContext.current as? android.app.Activity
+    BackHandler { if (!nav.back()) act?.moveTaskToBack(true) }
+    val tabs = tabsFor(a)
+    WarmBg {
+        val top = nav.stack.lastOrNull()
+        AnimatedContent(top ?: Route("tab:" + nav.tab), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "nav") { r ->
+            key(ver) {
+                if (r.k.startsWith("tab:")) TabScreen(tabs[r.k.removePrefix("tab:").toInt()].key, a, nav, dark, onDark, onLogout)
+                else PageScreen(r, a, nav, dark, onDark, onLogout)
+            }
+        }
+        if (top == null || top.k != "room") TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
+    }
+}
+
+@Composable
+fun TabScreen(key: String, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () -> Unit) = when (key) {
+    "home" -> Home(a, nav)
+    "sched" -> SchedulePage(a, null)
+    "chats" -> ChatsPage(a, nav, null)
+    "grades" -> GradesPage(a, null)
+    "plans" -> PlansPage(a, null)
+    else -> MorePage(a, nav)
+}
+
+@Composable
+fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () -> Unit) {
+    val back = { nav.back(); Unit }
+    when (r.k) {
+        "sched" -> SchedulePage(a, back)
+        "grades" -> GradesPage(a, back)
+        "absence" -> AbsencePage(a, back)
+        "plans" -> PlansPage(a, back)
+        "anns" -> AnnsPage(a, back)
+        "school" -> SchoolPage(back)
+        "chats" -> ChatsPage(a, nav, back)
+        "room" -> ChatRoom(a, r.arg, r.title, back)
+        "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
+        "account" -> AccountPage(a, back)
+        else -> Scroll { PageHead(r.title, "", back) }
+    }
+}
+
+/** حاوية صفحة قابلة للتمرير مع مساحة للشريط السفلي */
+@Composable
+fun Scroll(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+}
+
+@Composable
+fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
+    val p = P; val sh = RoundedCornerShape(30.dp)
+    Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().height(68.dp)
+        .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xF02A2420) else Color(0xF2FFFAF3)).border(1.dp, p.glb, sh)
+        .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        tabs.forEachIndexed { i, t ->
+            val on = i == sel
+            Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { onSel(i) },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.size(width = 46.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).then(if (on) Modifier.background(p.accB) else Modifier), contentAlignment = Alignment.Center) {
+                    Icon(t.icon, t.label, tint = if (on) Color.White else p.tx2, modifier = Modifier.size(21.dp))
+                }
+                T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1)
+            }
+        }
+    }
+}
+
+fun todayName(): String {
+    val d = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+    return listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")[d - 1]
+}
+
+fun greet(): String { val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); return if (h < 12) "صباح الخير،" else "مساء الخير،" }
+
+@Composable
+fun Home(a: Account, nav: Nav) {
+    val p = P
+    val grade = a.grade
+    Scroll {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(p.accB).clickable { nav.go(Route("account")) }, contentAlignment = Alignment.Center) {
+                T(a.first.take(1), 19.sp, FontWeight.ExtraBold, Color.White)
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { nav.go(Route("anns")) }, contentAlignment = Alignment.Center) {
+                Icon(Ic.bell, "الإعلانات", tint = p.tx, modifier = Modifier.size(22.dp))
+            }
+        }
+        Column {
+            T(greet(), 32.sp, FontWeight.ExtraBold, lh = 42.sp)
+            T(a.first, 32.sp, FontWeight.ExtraBold, p.acc, lh = 42.sp)
+            T(todayName() + " · " + a.roleName + (if (grade.isNotEmpty()) " · " + gradeName(grade) else "") + (if (a.role == "teacher" && a.subject.isNotEmpty()) " · " + a.subject else ""),
+                15.sp, FontWeight.SemiBold, p.tx2)
+            if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
+        }
+        TodayCard(grade, nav)
+        val tiles = when (a.role) {
+            "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
+                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"))
+            else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("صفحة المدرسة", Ic.school, "school"))
+        }
+        tiles.chunked(2).forEachIndexed { ri, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { ci, t ->
+                    val ti = Tints[(ri * 2 + ci) % Tints.size]
+                    Glass(Modifier.weight(1f).height(118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
+                        Badge(t.second, ti.first, ti.second, 44.dp); Spacer(Modifier.weight(1f)); T(t.first, 16.sp, FontWeight.ExtraBold, lines = 1)
+                    }
+                }
+            }
+        }
+        val anns = annsFor(a)
+        if (anns.isNotEmpty()) {
+            T("آخر الإعلانات", 19.sp, FontWeight.ExtraBold)
+            anns.take(2).forEach { AnnCard(it) }
+        }
+    }
+}
+
+@Composable
+fun TodayCard(grade: String, nav: Nav) {
+    val p = P; val day = todayName()
+    val lessons = Store.school?.schedule?.get(grade)?.get(day)?.filter { it.isNotBlank() } ?: emptyList()
+    Glass(Modifier.fillMaxWidth(), onClick = { nav.go(Route("sched")) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Badge(Ic.cal, Tints[0].first, Tints[0].second, 40.dp); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) { T("حصص اليوم", 17.sp, FontWeight.ExtraBold); T(day + (if (grade.isNotEmpty()) " · " + gradeName(grade) else ""), 13.sp, FontWeight.SemiBold, p.tx2) }
+            Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        if (lessons.isEmpty()) T(if (day == "الجمعة" || day == "السبت") "عطلة نهاية الأسبوع" else "لا يوجد جدول منشور لهذا اليوم", 14.sp, FontWeight.SemiBold, p.tx2)
+        else lessons.forEachIndexed { i, s ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(p.field), contentAlignment = Alignment.Center) { T("${i + 1}", 13.sp, FontWeight.ExtraBold, p.acc) }
+                Spacer(Modifier.width(10.dp)); T(s, 15.sp, FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+fun MorePage(a: Account, nav: Nav) {
+    Scroll {
+        PageHead("المزيد", "", null)
+        Glass(Modifier.fillMaxWidth(), pad = 14.dp, onClick = { nav.go(Route("account")) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(54.dp).clip(CircleShape).background(P.accB), contentAlignment = Alignment.Center) { T(a.first.take(1), 22.sp, FontWeight.ExtraBold, Color.White) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(a.name, 17.sp, FontWeight.ExtraBold, lines = 1); T(a.roleName + (if (a.grade.isNotEmpty()) " · " + gradeName(a.grade) else ""), 13.5.sp, FontWeight.SemiBold, P.tx2) }
+                Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
+            }
+        }
+        val items = buildList {
+            add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
+            if (a.role == "teacher") add(Triple("الدرجات", Ic.star, "grades")) else add(Triple("التحاضير", Ic.clip, "plans"))
+            add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("صفحة المدرسة", Ic.school, "school"))
+        }
+        ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
+        ListCard(listOf(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
+    }
+}
+
+class Row3(val title: String, val icon: ImageVector, val tint: Int, val sub: String = "", val trailing: (@Composable () -> Unit)? = null, val onClick: (() -> Unit)?)
+
+@Composable
+fun ListCard(rows: List<Row3>) {
+    val p = P
+    Glass(Modifier.fillMaxWidth(), pad = 6.dp) {
+        rows.forEachIndexed { i, r ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).then(if (r.onClick != null) Modifier.clickable { r.onClick.invoke() } else Modifier)
+                .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val t = Tints[r.tint % Tints.size]; Badge(r.icon, t.first, t.second, 38.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(r.title, 16.sp, FontWeight.Bold, lines = 1); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
+                if (r.trailing != null) r.trailing.invoke() else if (r.onClick != null) Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(18.dp))
+            }
+            if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 10.dp).height(1.dp).background(p.sep))
+        }
+    }
+}

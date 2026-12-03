@@ -1,0 +1,183 @@
+package com.alfarabi.app
+
+import android.content.Context
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+import java.util.Collections
+
+/** اختبار وهمي كامل: خادم محلي ببيانات مدرسة وهمية (لا يلمس القاعدة الحقيقية أبداً) */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w392dp-h850dp-xxhdpi")
+class AppTest {
+    @get:Rule val rule = createComposeRule()
+    private lateinit var srv: ServerSocket
+    private val puts = Collections.synchronizedList(ArrayList<Pair<String, String>>())
+    private val now = System.currentTimeMillis()
+
+    private val school = JSONObject("""{"name":"ثانوية الفارابي الأهلية للبنين","logo":"",
+      "students":[{"name":"حيدر علي حسين","accountId":"S100","password":"P123","grade":"3"},{"name":"محمد كاظم جواد","accountId":"S101","password":"P456","grade":"3"}],
+      "teachers":[{"name":"سعد كريم جاسم","accountId":"T1001","grade":"3","subject":"العربي"}],
+      "schedule":{"3":{"cls":"الثالث متوسط","days":{"الأحد":["إسلامية","عربي","رياضيات","فيزياء","إنكليزي"],"الاثنين":["كيمياء","أحياء","عربي","رياضيات"],"الثلاثاء":["اجتماعيات","إنكليزي","فيزياء","عربي","حاسوب"],"الأربعاء":["رياضيات","كيمياء","إسلامية","أحياء"],"الخميس":["عربي","إنكليزي","رياضيات","رياضة"],"الجمعة":["x"],"السبت":["x"]}}},
+      "info":{"phones":["07700000000"],"announcements":[{"id":"1","title":"عطلة رسمية","desc":"تعطل الدراسة يوم الأحد القادم بمناسبة المولد النبوي الشريف.","target":"all","targetLabel":"كل الطلاب","createdAt":${now - 3600000}},
+        {"id":"2","title":"امتحان الشهر","desc":"يبدأ امتحان الشهر الأول للثالث متوسط يوم الاثنين.","target":"3","targetLabel":"الثالث متوسط","createdAt":${now - 7200000}}]}}""")
+    private val recs = JSONObject("""{
+      "r1":{"id":1,"k":"g","gr":"3","n":"حيدر علي حسين","s":"الرياضيات","v":"92","ex":"الشهر الأول","by":"علي صادق","ts":${now - 1000}},
+      "r2":{"id":2,"k":"g","gr":"3","n":"حيدر علي حسين","s":"العربي","v":"45","nt":"تحتاج مراجعة","by":"سعد كريم جاسم","ts":${now - 2000}},
+      "r3":{"id":3,"k":"g","gr":"3","n":"محمد كاظم جواد","s":"العربي","v":"80","by":"سعد كريم جاسم","ts":${now - 3000}},
+      "r4":{"id":4,"k":"a","gr":"3","n":"حيدر علي حسين","d":"الثلاثاء","by":"الإدارة","ts":${now - 4000}},
+      "r5":{"id":5,"k":"lp","gr":"3","title":"المعادلات التربيعية","d":"مراجعة القانون العام وحل تمارين الصفحة 45.","s":"الرياضيات","by":"علي صادق","tid":"77","ts":${now - 5000}}}""")
+    private val chat = JSONObject("""{
+      "m1":{"id":1,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 600000},"t":"السلام عليكم شباب، منو حل واجب الرياضيات؟"},
+      "m2":{"id":2,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 500000},"t":"الواجب للصفحة 45 فقط، وبالتوفيق للجميع"},
+      "m3":{"id":3,"u":"111","n":"حيدر علي حسين","r":"student","ts":${now - 400000},"t":"شكراً أستاذ 🌹"}}""")
+    private val accounts = JSONObject("""{"a111":{"role":"student","name":"حيدر علي حسين","accountId":"S100","grade":"3","email":"x","createdAt":111},
+      "a901":{"role":"teacher","name":"سعد كريم جاسم","subject":"العربي","grade":"3","email":"y","createdAt":901},
+      "a902":{"role":"teacher","name":"علي صادق محمد","subject":"الرياضيات","grade":"3","email":"z","createdAt":902}}""")
+
+    @Before fun up() {
+        srv = ServerSocket(0)
+        thread(isDaemon = true) {
+            while (!srv.isClosed) {
+                val sock = try { srv.accept() } catch (_: Throwable) { break }
+                thread(isDaemon = true) { sock.use { so ->
+                    val ins = so.getInputStream().buffered()
+                    fun line(): String { val sb = StringBuilder(); while (true) { val b = ins.read(); if (b < 0 || b == '\n'.code) break; if (b != '\r'.code) sb.append(b.toChar()) }; return sb.toString() }
+                    val req = line().split(" "); var len = 0
+                    while (true) { val h = line(); if (h.isEmpty()) break; if (h.lowercase().startsWith("content-length:")) len = h.substringAfter(":").trim().toInt() }
+                    val raw = ByteArray(len); var off = 0; while (off < len) { val n = ins.read(raw, off, len - off); if (n < 0) break; off += n }
+                    val method = req[0]; val uri = java.net.URI(req[1])
+                    val path = uri.path.removeSuffix(".json").trimStart('/')
+                    val body = if (method == "PUT") { val b = String(raw, Charsets.UTF_8); puts.add(path to b); b } else when {
+                        path == "school" -> school.toString(); path == "school/name" -> "\"x\""; path == "records" -> recs.toString()
+                        path == "chat/g3" -> chat.toString(); path == "accounts" -> if ((uri.rawQuery ?: "").contains("email")) "{}" else accounts.toString()
+                        else -> "null"
+                    }
+                    val out = body.toByteArray(Charsets.UTF_8)
+                    so.getOutputStream().apply { write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${out.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(out); flush() }
+                } }
+            }
+        }
+        Net.override = "http://127.0.0.1:${srv.localPort}"
+        val c = ApplicationProvider.getApplicationContext<Context>()
+        Store.prefs(c).edit().clear().commit(); Store.school = null; Store.recs = emptyList(); Store.dark = false
+    }
+    @After fun down() { srv.close(); Net.override = null }
+
+    private fun ctx() = ApplicationProvider.getApplicationContext<Context>()
+    private fun shot(n: String) { rule.waitForIdle(); rule.onRoot().captureRoboImage("build/shots/n_$n.png") }
+
+    private fun host(acc0: Account?, dark: Boolean = false) {
+        rule.setContent {
+            var acc by remember { mutableStateOf(acc0) }
+            CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) {
+                val a = acc
+                if (a == null) LoginFlow { acc = it } else AppShell(a, dark, {}, { acc = null })
+            }
+        }
+    }
+    private fun wait(text: String) = rule.waitUntil(8000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun click(text: String) {
+        wait(text)
+        val exact = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        val all = rule.onAllNodesWithText(text, substring = !exact)
+        val n = all[all.fetchSemanticsNodes().size - 1]
+        try { n.performScrollTo() } catch (_: Throwable) {}
+        n.performClick(); rule.waitForIdle()
+    }
+
+    @Test fun emailsMatchWeb() {
+        // القيم محسوبة من كود الويب نفسه (node) — لازم تطابق حتى يدخل المستخدم لنفس حسابه
+        assertEquals("student.1wjp3st@alfarabi.local", Match.emailFor("student", "حيدر علي حسين", "3", "", ""))
+        assertEquals("teacher.1v3qh3n@alfarabi.local", Match.emailFor("teacher", "سعد كريم  جاسم", "2", "العربي", ""))
+        assertEquals("parent.cusrzu@alfarabi.local", Match.emailFor("parent", "أبو علي", "1", "", "عليّ أحمد إبراهيم"))
+        assertEquals("student.y3x965@alfarabi.local", Match.emailFor("student", "Mohammed Ali Hassan", "5", "", ""))
+    }
+
+    @Test fun loginStudentFlow() {
+        host(null); shot("01_roles")
+        click("طالب"); shot("02_student_login")
+        val f = rule.onAllNodes(hasSetTextAction())
+        f[0].performTextInput("حسين علي حيدر")   // ترتيب مختلف: لازم يقبله مثل الويب
+        f[1].performTextInput("s100"); f[2].performTextInput("p123")
+        click("الثالث متوسط"); click("دخول")
+        wait("حصص اليوم"); shot("03_after_login_home")
+        val acc = puts.firstOrNull { it.first.startsWith("accounts/a") }
+        assertTrue("account created on first login", acc != null)
+        assertEquals("student.1wjp3st@alfarabi.local", JSONObject(acc!!.second).getString("email"))
+    }
+
+    @Test fun loginWrongPassword() {
+        host(null); click("طالب")
+        val f = rule.onAllNodes(hasSetTextAction())
+        f[0].performTextInput("حيدر علي حسين"); f[1].performTextInput("S100"); f[2].performTextInput("WRONG")
+        click("الثالث متوسط"); click("دخول"); wait("كلمة السر غير صحيحة"); shot("04_wrong_pw")
+        assertTrue(puts.isEmpty())
+    }
+
+    private val student = Account(JSONObject("""{"role":"student","name":"حيدر علي حسين","accountId":"S100","grade":"3","createdAt":111,"email":"s"}"""))
+    private val teacher = Account(JSONObject("""{"role":"teacher","name":"سعد كريم جاسم","accountId":"T1001","grade":"3","subject":"العربي","createdAt":901,"email":"t"}"""))
+    private val parent = Account(JSONObject("""{"role":"parent","name":"علي حسين","child":"حيدر علي حسين","grade":"3","createdAt":555,"email":"p","phone":"+9647700000000"}"""))
+
+    @Test fun studentScreens() {
+        host(student); wait("حصص اليوم"); shot("10_home")
+        click("الجدول"); wait("الجدول الأسبوعي"); shot("11_schedule")
+        click("الدرجات"); wait("92"); shot("12_grades")
+        assertTrue(rule.onAllNodesWithText("محمد كاظم", substring = true).fetchSemanticsNodes().isEmpty())   // درجات غيره ما تطلع له
+        click("المزيد"); shot("13_more")
+        click("الغيابات"); wait("غياب يوم"); shot("14_absence")
+        Espresso_back(); wait("صفحة المدرسة"); shot("15_back_to_more")
+        click("الإعدادات"); shot("16_settings")
+        Espresso_back(); click("الرئيسية"); click("الإعلانات"); wait("عطلة رسمية"); shot("17_anns")
+        Espresso_back(); wait("حصص اليوم")
+        click("المزيد"); click("صفحة المدرسة"); wait("طالب ·"); shot("18_school")
+        Espresso_back(); wait("الجدول الأسبوعي")
+    }
+
+    @Test fun chatRoom() {
+        host(student); click("المحادثات"); shot("20_chats")
+        click("كروب الثالث متوسط"); wait("الواجب للصفحة"); shot("21_room")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("تمام أستاذ")
+        rule.onNodeWithContentDescription("إرسال").performClick()
+        rule.waitUntil(8000) { puts.any { it.first.startsWith("chat/g3/m") } }
+        val m = JSONObject(puts.first { it.first.startsWith("chat/g3/m") }.second)
+        assertEquals("تمام أستاذ", m.getString("t")); assertEquals("111", m.get("u").toString()); assertEquals("student", m.getString("r"))
+        wait("تمام أستاذ"); shot("22_sent")
+        Espresso_back(); wait("كروب الثالث متوسط")
+    }
+
+    @Test fun teacherScreens() {
+        host(teacher); wait("حصص اليوم"); shot("30_teacher_home")
+        click("التحاضير"); shot("31_teacher_plans")
+        click("المحادثات"); wait("علي صادق"); shot("32_teacher_chats")
+        click("الرئيسية"); click("الدرجات"); wait("محمد كاظم"); shot("33_teacher_grades")
+    }
+
+    @Test fun parentScreens() {
+        host(parent); wait("حصص اليوم"); shot("40_parent_home")
+        click("الدرجات"); wait("92"); shot("41_parent_grades")
+        click("المحادثات"); wait("كروب ولي الأمر"); shot("42_parent_chats")
+    }
+
+    @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }
+
+    @Suppress("FunctionName") private fun Espresso_back() { androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle() }
+}

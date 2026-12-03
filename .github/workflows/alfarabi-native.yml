@@ -1,0 +1,33 @@
+name: Build Alfarabi NATIVE app (separate test app, never published as update)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/hala-yweuvu]
+    paths: ["alfarabi-native/**", ".github/workflows/alfarabi-native.yml", "!alfarabi-native/apk/**"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.10.2 }
+      - name: Tests (mock server, fake data only)
+        working-directory: alfarabi-native
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+      - name: Build APK
+        working-directory: alfarabi-native
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Save APK (does NOT touch dist/latest.json)
+        run: |
+          mkdir -p alfarabi-native/apk
+          cp alfarabi-native/app/build/outputs/apk/debug/app-debug.apk alfarabi-native/apk/alfarabi-native.apk
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f alfarabi-native/apk/alfarabi-native.apk
+          git commit -m "Native test APK [skip ci]" || exit 0
+          git pull --rebase origin "$GITHUB_REF_NAME" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"

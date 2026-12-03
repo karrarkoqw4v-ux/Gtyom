@@ -1,0 +1,84 @@
+package com.alfarabi.app
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.util.Base64
+import android.util.LruCache
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.net.URL
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Store.loadTheme(this); Store.loadCached(this)
+        applyBars()
+        setContent {
+            var dark by remember { mutableStateOf(Store.dark) }
+            var acc by remember { mutableStateOf(Store.session(this)) }
+            CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) {
+                val a = acc
+                if (a == null) LoginFlow { acc = it }
+                else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { Store.logout(this); acc = null })
+            }
+        }
+    }
+
+    private fun applyBars() {
+        val s = if (Store.dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(s, s)
+    }
+}
+
+/** تحديث البيانات بالخلفية: كل دقيقة، ويرجّع رقم نسخة حتى تتحدث الشاشات */
+@Composable
+fun rememberDataVersion(): Int {
+    val c = LocalContext.current; var v by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val ok = withContext(Dispatchers.IO) { val a = Store.refreshSchool(c); val b = Store.refreshRecs(c); a || b }
+            if (ok) v++
+            delay(60_000)
+        }
+    }
+    return v
+}
+
+/** تحميل الصور (روابط أو data:) مع ذاكرة مؤقتة */
+object Img {
+    private val cache = LruCache<String, Bitmap>(40)
+    fun load(src: String): Bitmap? {
+        cache.get(src)?.let { return it }
+        val b = try {
+            if (src.startsWith("data:")) { val raw = Base64.decode(src.substringAfter(","), Base64.DEFAULT); BitmapFactory.decodeByteArray(raw, 0, raw.size) }
+            else if (src.startsWith("http")) URL(src).openStream().use { decodeSampled(it.readBytes()) } else null
+        } catch (_: Throwable) { null }
+        if (b != null) cache.put(src, b); return b
+    }
+    private fun decodeSampled(bytes: ByteArray): Bitmap? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        var s = 1; while (o.outWidth / s > 1400) s *= 2
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s })
+    }
+}
+
+@Composable
+fun NetImage(src: String, modifier: Modifier, crop: Boolean = true) {
+    var bmp by remember(src) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(src) { if (src.isNotEmpty()) bmp = withContext(Dispatchers.IO) { Img.load(src) } }
+    bmp?.let { Image(it.asImageBitmap(), null, modifier, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
+}
