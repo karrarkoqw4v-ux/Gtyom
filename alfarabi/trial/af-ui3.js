@@ -92,6 +92,44 @@
     if (W.AF_TRIAL || (par && par.AF_TRIAL)) h += '<div class="fl">معاينة التصميم الكامل (تجريبي)</div>' + GP.apply(null, ['الرئيسية — مدرس|b1|users|واجهة المدرس', 'الرئيسية — ولي أمر|b3|users|واجهة ولي الأمر', 'الرئيسية — الإدارة|b6|shield|واجهة الإدارة', 'نافذة صلاحية|b2|bell|نافذة الصلاحية', 'تحديث جديد|b5|info|نافذة التحديث'].map(function (x) { var p = x.split('|'); return IT(p[1], p[2], p[3], '').replace('class="it"', 'class="it" data-go="' + p[0] + '"'); }));
     return h;
   }
+
+  function staffRole() { var c = CURU(); return c.role === 'teacher' ? 'المدرس' : 'ولي الأمر'; }
+  function homeStaff() {
+    var c = CURU(), first = (c.name || '').split(' ')[0] || '', hr = new Date(), g = hr.getHours(), gr = g < 12 ? 'صباح الخير' : g < 18 ? 'مساء الخير' : 'مساء النور';
+    var isT = c.role === 'teacher';
+    var h = '<div class="nb"><div class="cb glass" data-act="bell">' + I('bell') + '</div><span class="t"></span><div class="av">' + esc((first || 'م')[0]) + '</div></div>';
+    h += LT(gr + '،<br>' + esc(first), DAYS[hr.getDay()] + ' · ' + staffRole() + (isT && c.subject ? ' · ' + esc(c.subject) : ''));
+    var T = function (cl, ic, t, s2, a) { return '<div class="mini glass" data-act="' + a + '"><div class="sq ' + cl + '">' + I(ic) + '</div><div><b>' + t + '</b><small>' + s2 + '</small></div></div>'; };
+    h += '<div class="g22">' + T('b1', 'cal', 'الجدول', 'جدول الأسبوع', 'sch') + T('b3', 'chart', 'الدرجات', 'درجات الامتحانات', 'grades') + '</div>';
+    h += '<div class="g22">' + T('b2', 'ban', 'الغيابات', isT ? 'غيابات الطلبة' : 'سجل الحضور', 'absence') + T('b4', 'file', 'التحاضير', 'تحاضير الدروس', 'plans') + '</div>';
+    var rows = [];
+    rows.push(IT('b5', 'chat', isT ? 'محادثة المدرسين' : 'المحادثات', isT ? 'الطلاب والمدرسون والإدارة' : 'تواصل مع المدرسين', '').replace('class="it"', 'class="it" data-act="dr" data-id="chat"'));
+    rows.push(IT('b2', 'mega', 'الإعلانات والتبليغات', 'آخر إعلانات المدرسة', '').replace('class="it"', 'class="it" data-act="dr" data-id="announcements"'));
+    if (!isT) rows.push(IT('b4', 'user', 'تفاصيل الطالب', 'درجات وغيابات ابنك', '').replace('class="it"', 'class="it" data-act="dr" data-id="kid"'));
+    h += GP.apply(null, rows);
+    return h;
+  }
+  function chatsStaff() {
+    var c = CURU(), isT = c.role === 'teacher';
+    var h = '<div class="nb"><div class="cb"></div><span class="t"></span><div class="cb"></div></div>' + LT('المحادثات');
+    var rows = [IT('b1', 'chat', isT ? 'محادثة المدرسين' : 'المحادثات', isT ? 'الطلاب والمدرسون والإدارة' : 'المدرسون والإدارة', '').replace('class="it"', 'class="it" data-act="dr" data-id="chat"'),
+      IT('b6', 'info', 'صفحة المدرسة', 'الإعلانات والتبليغات', '').replace('class="it"', 'class="it" data-act="school"')];
+    if (isT) rows.push(IT('b3', 'users', 'كروب الطلاب', 'محادثة صفوفك', '').replace('class="it"', 'class="it" data-act="group"'));
+    if (isT) rows.push(IT('b5', 'book', 'قنوات المادة', 'الملازم والشروحات', '').replace('class="it"', 'class="it" data-act="channels"'));
+    h += GP.apply(null, rows);
+    return h;
+  }
+  function moreStaff() {
+    var c = CURU(), nm = c.name || '', isT = c.role === 'teacher';
+    var R2 = function (id, cl, ic, t, s) { return IT(cl, ic, t, s || '').replace('class="it"', 'class="it" data-act="dr" data-id="' + id + '"'); };
+    var h = nbH('المزيد') + LT('المزيد');
+    h += '<div class="glass" style="border-radius:26px;padding:14px;display:flex;align-items:center;gap:14px;flex:none"><div class="av" style="width:56px;height:56px;font-size:22px">' + esc((nm || 'م')[0]) + '</div><div style="flex:1"><div style="font-size:19px;font-weight:800">' + esc(nm) + '</div><div style="font-size:13.5px;color:var(--mu)">' + staffRole() + '</div></div></div>';
+    var a = isT ? [R2('mylevel', 'b4', 'star', 'مستوى الطلاب'), R2('evals', 'b3', 'chart', 'تقييم الطلاب'), R2('reports', 'b2', 'info', 'بلاغات الطلبة'), R2('handouts', 'b5', 'book', 'الملازم'), R2('ministry', 'b1', 'file', 'أسئلة وزارية'), R2('tools', 'b6', 'gear', 'أدوات مفيدة')]
+      : [R2('mylevel', 'b4', 'star', 'المستوى الدراسي'), R2('handouts', 'b5', 'book', 'الملازم'), R2('tools', 'b6', 'gear', 'أدوات مفيدة')];
+    h += GP.apply(null, a);
+    h += GP(IT('b6', 'gear', 'الإعدادات', '', '').replace('class="it"', 'class="it" data-act="settings"'), R2('support', 'b1', 'info', 'الدعم والشرح'), R2('afupd', 'b2', 'bell', 'آخر التحديثات'));
+    return h;
+  }
   var SMAP = [['الملف الشخصي', 'b6', 'user'], ['الأجهزة', 'b1', 'dev'], ['صلاحية حسابي', 'b2', 'key'], ['الخصوصية', 'b6', 'shield'], ['المحادثة', 'b3', 'chat'], ['صلاحيات التطبيق', 'b4', 'shield'], ['الإشعارات', 'b2', 'bell'], ['المظهر', 'b5', 'gear'], ['الاتصال', 'b7', 'refresh'], ['الأمان', 'b6', 'lock'], ['وزارية', 'b5', 'book'], ['قناة', 'b5', 'book']];
   var setOpts = [];
   function settingsReal(cb) {
@@ -108,12 +146,13 @@
   function click(sel) { var e = D.querySelector(sel); if (e) { e.click(); return true; } return false; }
   function toOld(fn) { lockUntil = Date.now() + 1800; host.style.display = 'none'; var b = D.getElementById('sk-bar'); if (b) b.style.display = ''; try { fn(); } catch (e) { console.log('route', e); } }
   var IDS = { announcements: 'announcements', posts: 'posts', mylevel: 'mylevel', handouts: 'handouts', bots: 'bots', support: 'support', grades: 'grades', absence: 'absence', plans: 'plans', prof: 'prof' };
-  function viaHome(id) { toOld(function () { var o = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o) { o.click(); return; } click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); }); }
+  function viaHome(id) { toOld(function () { var o = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o) { o.click(); return; } if (!isStu()) { click('.burger'); setTimeout(function () { var o2 = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o2) o2.click(); else { click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); } }, 220); return; } click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); }); }
   function toast2() { host.style.display = 'block'; }
   function act(a, el) {
     switch (a) {
       case 'back': back(); break;
       case 'sch': show('الجدول'); break;
+      case 'dr': viaHome(el.dataset.id); break;
       case 'grades': viaHome('grades'); break; case 'absence': viaHome('absence'); break; case 'plans': viaHome('plans'); break;
       case 'handouts': viaHome('handouts'); break; case 'level': viaHome('mylevel'); break; case 'posts': viaHome('posts'); break; case 'bell': viaHome('announcements'); break;
       case 'bots': viaHome('bots'); break; case 'support': viaHome('support'); break; case 'prof': viaHome('prof'); break;
@@ -126,9 +165,10 @@
     }
   }
 
-  var REALCAP = { 'الرئيسية — طالب': homeReal, 'الجدول': schReal, 'قائمة المحادثات': chatsReal, 'المحادثات': chatsReal, 'المزيد': moreReal };
-  function REAL() { return isStu() && !!D.getElementById('drawer'); }
+  var REALCAP = { 'الرئيسية — طالب': function () { return isStu() ? homeReal() : homeStaff(); }, 'الجدول': schReal, 'قائمة المحادثات': function () { return isStu() ? chatsReal() : chatsStaff(); }, 'المحادثات': function () { return isStu() ? chatsReal() : chatsStaff(); }, 'المزيد': function () { return isStu() ? moreReal() : moreStaff(); } };
+  function REAL() { return ENABLED() && !!D.getElementById('drawer'); }
   function show(cap, push) {
+    if (!isStu() && cap === 'الجدول') { viaHome('schedule'); return; }
     if (REAL() && cap === 'الإعدادات') { if (push !== false && cur && cur !== cap) stack.push(cur); cur = cap; settingsReal(function (h) { paint(cap, h, { tab: 4 }); }); return; }
     if (REAL() && REALCAP[cap]) { if (push !== false && cur && cur !== cap) stack.push(cur); cur = cap; paint(cap, REALCAP[cap](), { tab: { 'الرئيسية — طالب': 0, 'الجدول': 1, 'قائمة المحادثات': 2, 'المحادثات': 2, 'المزيد': 4 }[cap] }); return; }
     if (!(W.AF_TRIAL || (par && par.AF_TRIAL))) { host.style.display = 'none'; return; }
@@ -249,7 +289,7 @@
   }
   W.__m3 = { show: show, caps: function () { return ORDER; } };
   var started = 0;
-  function ENABLED() { return isStu(); }
+  function ENABLED() { var r = CURU().role; return isStu() || r === 'teacher' || r === 'parent'; }
   function tick() {
     if (!ENABLED()) { host.style.display = 'none'; return; }
     hook();
