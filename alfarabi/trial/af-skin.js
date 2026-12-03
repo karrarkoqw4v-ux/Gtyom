@@ -147,6 +147,7 @@
     '.welcome .wl-go{width:calc(100% - 32px)!important;position:absolute;bottom:0}' +
     '.card:not(#studentCard):not(#teacherCard):not(#parentCard):not(#adminCard):not(#loginCard):not(.welcome)>.logo{display:none!important}.lvlbtn,.lvl{opacity:1!important;filter:none!important;animation:none!important}' +
     '#lvlMid{background:transparent!important;border:0!important;color:var(--sk-tx)!important}#lvlMid .lvl-t,#lvlMid *{color:var(--sk-tx)!important}#lvlMid .lvl-t small{color:var(--sk-mu)!important}#lvlMid .lvl-ico,#lvlMid .lvl-ico *{color:#fff!important;stroke:#fff!important}#lvlMid small,#lvlMid span{color:inherit}' +
+    '#lvlMid span.lvl-t:not(:first-child){color:var(--sk-tx)!important}#lvlMid span.lvl-t:not(:first-child) small{color:var(--sk-mu)!important}.logo img{width:72%!important;height:72%!important;object-fit:contain!important;padding:0!important;border-radius:0!important}' +
     '.pv-stage,.pv-steps,.pv-msg{color:var(--sk-tx)!important}' +
     '.sheet,.dlg,.modal{border-radius:30px!important}' ;
 
@@ -168,6 +169,7 @@
     try {
       if (document.getElementById('af-skin-main')) return;
       var s = document.createElement('style'); s.id = 'af-skin-main'; s.textContent = T(L); (document.head || document.documentElement).appendChild(s);
+      (function fixW() { var t = document.querySelector('.wl-t'), u = document.querySelector('.wl-s'), g = document.getElementById('wlGo'); if (t) { t.textContent = 'ترحب بكم'; u.textContent = 'الفارابي الأهلية الإلكترونية'; g.textContent = 'اضغط للدخول'; } else setTimeout(fixW, 100); })();
       var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', LIGHT ? '#f5efe4' : '#13100e');
     } catch (e) {}
   }
