@@ -81,9 +81,9 @@ object Links {
 @Composable
 fun LinkText(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.SemiBold, color: Color = P.tx, modifier: Modifier = Modifier,
              link: Color = Color(0xFF2E8BFF), big: Boolean = false, lines: Int = Int.MAX_VALUE, align: TextAlign? = null,
-             onLong: (() -> Unit)? = null, onTap: (() -> Unit)? = null) {
+             onLong: (() -> Unit)? = null, onTap: (() -> Unit)? = null, lh: Float = 1.6f, onLayout: ((TextLayoutResult) -> Unit)? = null) {
     val links = remember(text) { Links.find(text) }
-    if (links.isEmpty() && onLong == null && onTap == null) { T(text, size, w, color, modifier, align, lines, big = big); return }
+    if (links.isEmpty() && onLong == null && onTap == null && onLayout == null) { T(text, size, w, color, modifier, align, lines, big = big); return }
     if (links.isEmpty() && big && Emoji.only(text)) {
         T(text, size, w, color, modifier.pointerInput(text) { detectTapGestures(onLongPress = { onLong?.invoke() }, onTap = { onTap?.invoke() }) }, align, lines, big = true); return
     }
@@ -95,7 +95,7 @@ fun LinkText(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Se
         }.toAnnotatedString()
     }
     var lay by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val st = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = size, lineHeight = size * 1.6f,
+    val st = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = size, lineHeight = size * lh,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         platformStyle = androidx.compose.ui.text.PlatformTextStyle(emojiSupportMatch = androidx.compose.ui.text.EmojiSupportMatch.None))
     Text(ann, modifier.pointerInput(ann) {
@@ -104,7 +104,7 @@ fun LinkText(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Se
             val hit = if (off >= 0) ann.getStringAnnotations("url", off, off).firstOrNull() else null
             if (hit != null) Links.open(c, hit.item) else onTap?.invoke()
         })
-    }, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st, onTextLayout = { lay = it })
+    }, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st, onTextLayout = { lay = it; onLayout?.invoke(it) })
 }
 
 /* ===================== معلومات الكروب ===================== */
@@ -271,5 +271,70 @@ fun GroupEditPage(g: String, back: () -> Unit) {
                 busy = false; msg = if (ok) "تم حفظ معلومات الكروب ✓" else "ما انحفظ، تأكد من الإنترنت"
             }
         }
+    }
+}
+
+/** نص الرسالة مع الوقت بنفس سطره الأخير إذا يكفي المكان (مثل تيليجرام)، وإلا ينزل تحته */
+@Composable
+fun TextWithMeta(text: @Composable ((TextLayoutResult) -> Unit) -> Unit, meta: @Composable () -> Unit) {
+    val holder = remember { arrayOfNulls<TextLayoutResult>(1) }
+    androidx.compose.ui.layout.Layout(content = { text { holder[0] = it }; meta() }) { ms, cs ->
+        val tp = ms[0].measure(cs.copy(minWidth = 0)); val mp = ms[1].measure(androidx.compose.ui.unit.Constraints())
+        val lay = holder[0]
+        val lastW = lay?.let { val l = it.lineCount - 1; kotlin.math.ceil(it.getLineRight(l) - it.getLineLeft(l)).toInt() } ?: tp.width
+        val gap = 10.dp.roundToPx()
+        val inline = lastW + gap + mp.width <= cs.maxWidth
+        val w = (if (inline) maxOf(tp.width, lastW + gap + mp.width) else maxOf(tp.width, mp.width)).coerceAtLeast(cs.minWidth).coerceAtMost(cs.maxWidth)
+        val h = if (inline) maxOf(tp.height, mp.height) else tp.height + mp.height
+        layout(w, h) {
+            tp.placeRelative(0, 0)
+            mp.placeRelative(w - mp.width, h - mp.height)
+        }
+    }
+}
+
+/* ===================== ملف المستخدم: المستوى والمراسلة ومشاركة الحساب ===================== */
+val LVF = mapOf(5 to ("متفوق ⭐" to Color(0xFF16A36A)), 4 to ("شاطر 👏" to Color(0xFF2E8BC0)), 3 to ("جيد" to Color(0xFF6C63D9)), 2 to ("متوسط" to Color(0xFFD9822B)), 1 to ("كسول" to Color(0xFFC0392B)))
+
+@Composable
+fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -> Unit) {
+    val c = LocalContext.current; val p = P; val scope = rememberCoroutineScope()
+    var acc by remember { mutableStateOf<JSONObject?>(null) }
+    var share by remember { mutableStateOf(false) }; var msg by remember { mutableStateOf("") }
+    LaunchedEffect(uid) { acc = withContext(Dispatchers.IO) { Net.obj(Net.get(c, "accounts/a" + Net.okKey(uid))) } ?: JSONObject() }
+    val o = acc
+    val name = o?.optString("name")?.ifBlank { null } ?: name0
+    val role = o?.optString("role") ?: ""
+    val grade = o?.optString("grade")?.ifBlank { null } ?: Store.school?.students?.firstOrNull { Match.same(it.name, name) }?.grade ?: ""
+    val evs = Store.recs.filter { it.k == "ev" && Match.same(name, it.s("n")) }
+    val lv = if (evs.isEmpty()) 0 else Math.round(evs.map { it.o.optInt("lv") }.filter { it in 1..5 }.ifEmpty { listOf(0) }.average()).toInt()
+    Scroll {
+        Row { BackCircle(back) }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.shadow(14.dp, CircleShape).clip(CircleShape)) { UserAvatar(uid, name, 112.dp, admin = role == "admin") }
+            Spacer(Modifier.height(12.dp))
+            T(name, 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
+            T(listOf(when (role) { "student" -> "طالب"; "teacher" -> "مدرّس" + (o?.optString("subject")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""); "parent" -> "ولي أمر"; "admin" -> "إدارة المدرسة"; else -> if (o == null) "جاري التحميل..." else "" }, gradeName(grade)).filter { it.isNotEmpty() }.joinToString(" · "), 14.5.sp, FontWeight.SemiBold, p.tx2, align = TextAlign.Center)
+        }
+        if (role == "student" || (role.isEmpty() && grade.isNotEmpty())) Glass(Modifier.fillMaxWidth(), pad = 18.dp) {
+            T("المستوى بالمدرسة", 13.sp, FontWeight.ExtraBold, p.acc)
+            val l = LVF[lv]
+            if (l == null) T("لم يتم تقييم الطالب بعد", 15.sp, FontWeight.SemiBold, p.tx3)
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.clip(RoundedCornerShape(50)).background(l.second.copy(alpha = .15f)).padding(horizontal = 16.dp, vertical = 6.dp)) { T(l.first, 18.sp, FontWeight.ExtraBold, l.second) }
+                Spacer(Modifier.width(10.dp)); T("حسب ${evs.size} تقييم من المدرّسين", 13.sp, FontWeight.SemiBold, p.tx2)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (uid != a.uid) Box(Modifier.weight(1f)) { PrimaryBtn("مراسلة") { nav.go(Route("room", ChatApi.dmKey(a, uid), name)) } }
+            Box(Modifier.weight(1f)) { ChipFill("مشاركة الحساب", false) { share = true } }
+        }
+        Msg(msg, msg.startsWith("تم"))
+    }
+    if (share) FormSheet("مشاركة حساب $name", { share = false }) {
+        val rooms = myRooms(a).filter { it != "p" || a.role != "student" }
+        ListCard(rooms.mapIndexed { i, g -> Row3(ChatApi.roomName(g), Ic.users, i, "إرسال للكروب", img = ChatApi.groupImg(g)) {
+            share = false; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.send(c, g, a, "👤 $name", pf = JSONObject().put("u", uid).put("n", name).put("g", grade).put("r", role)) } != null; msg = if (ok) "تم إرسال الحساب للكروب ✓" else "ما انرسل، تأكد من الإنترنت" }
+        } } + listOf(Row3("خارج التطبيق", Ic.share, 7, "واتساب، تيليجرام...") { share = false; MediaDl.share(c, "$name — " + listOf(if (role == "teacher") "مدرّس" else "طالب", gradeName(grade)).filter { it.isNotEmpty() }.joinToString(" · ") + "\nثانوية الفارابي الأهلية للبنين") }))
     }
 }

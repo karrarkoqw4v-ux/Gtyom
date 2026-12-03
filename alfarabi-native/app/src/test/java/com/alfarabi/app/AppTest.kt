@@ -42,6 +42,8 @@ class AppTest {
         {"id":"2","title":"امتحان الشهر","desc":"يبدأ امتحان الشهر الأول للثالث متوسط يوم الاثنين.","target":"3","targetLabel":"الثالث متوسط","createdAt":${now - 7200000}}]}}""")
     private val recs = JSONObject("""{
       "r90":{"id":90,"k":"p","ts":${now - 90000},"t":"🗓️ ابتداءً من 16 / 11 / 2026 ينطلق تطبيق المدرسة الرسمي 📱💙\n\n👨‍🎓 للطالب: جدول صفّك، التحاضير، الدرجات.\n💙 تربية هادفة وتعليم متميز 💙","tp":{"f":1,"b":6,"a":"center","s":24},"likes":{"u1":0,"u2":0,"u3":1,"u4":0},"shares":{"u1":1,"u2":1},"comments":{"c1":{"id":1,"u":"5","n":"أحمد","t":"بالتوفيق 🌹","ts":${now - 5000}}}},
+      "r95":{"id":95,"k":"ev","n":"محمد كاظم جواد","s":"العربي","lv":5,"by":"سعد كريم جاسم","gr":"3","ts":${now - 7000}},
+      "r96":{"id":96,"k":"ev","n":"محمد كاظم جواد","s":"الرياضيات","lv":5,"by":"علي صادق","gr":"3","ts":${now - 8000}},
       "r1":{"id":1,"k":"g","gr":"3","n":"حيدر علي حسين","s":"الرياضيات","v":"92","ex":"الشهر الأول","by":"علي صادق","ts":${now - 1000}},
       "r2":{"id":2,"k":"g","gr":"3","n":"حيدر علي حسين","s":"العربي","v":"45","nt":"تحتاج مراجعة","by":"سعد كريم جاسم","ts":${now - 2000}},
       "r3":{"id":3,"k":"g","gr":"3","n":"محمد كاظم جواد","s":"العربي","v":"80","by":"سعد كريم جاسم","ts":${now - 3000}},
@@ -381,6 +383,20 @@ class AppTest {
         wait("صفحة 45"); shot("82_chat_replied")
         click("اضغط لمعلومات الكروب"); wait("مرشد الصف"); shot("83_group_info")
         click("الروابط ("); wait("youtube.com/watch"); shot("84_group_links")
+    }
+
+    @Test fun deletedHiddenAndProfile() {
+        host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
+        rule.onAllNodesWithText("شكراً أستاذ", substring = true)[0].performTouchInput { longClick() }
+        click("حذف الرسالة"); wait("حذف هذه الرسالة"); click("حذف")
+        rule.waitUntil(20000) { rule.onAllNodesWithText("شكراً أستاذ", substring = true).fetchSemanticsNodes().isEmpty() }
+        assertTrue(rule.onAllNodesWithText("تم حذف", substring = true).fetchSemanticsNodes().isEmpty())
+        rule.onAllNodesWithText("محمد كاظم جواد")[0].performClick()
+        wait("المستوى بالمدرسة"); wait("متفوق"); shot("90_user_profile")
+        click("مشاركة الحساب"); wait("إرسال للكروب"); shot("91_share_sheet"); click("إرسال للكروب")
+        rule.waitUntil(20000) { puts.toList().any { it.first.startsWith("chat/g3/m") && it.second.contains("\"pf\"") } }
+        wait("تم إرسال الحساب")
+        click("مراسلة"); wait("محادثة خاصة"); shot("92_dm_from_profile")
     }
 
     @Test fun chatDesignDark() {

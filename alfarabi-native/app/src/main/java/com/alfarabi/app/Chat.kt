@@ -42,7 +42,9 @@ import java.util.Locale
 /** رسالة محادثة: نفس بنية الويب chat/g<الغرفة>/m<id> */
 data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false, val q: String = "", val opts: List<String> = emptyList(), val deleted: Boolean = false, val edited: Boolean = false,
                /** الرد على رسالة: rp = {id, n, t} (نفس النسخة القديمة x.rp.n) */
-               val rpId: Long = 0, val rpN: String = "", val rpT: String = "")
+               val rpId: Long = 0, val rpN: String = "", val rpT: String = "",
+               /** مشاركة حساب شخص: pf = {u, n, g, r} */
+               val pfU: String = "", val pfN: String = "", val pfG: String = "")
 
 object ChatApi {
     fun parse(it: JSONObject): Msg? {
@@ -50,7 +52,8 @@ object ChatApi {
         return Msg(it.optLong("id", it.optLong("ts")), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
             it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
             it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"), it.has("ed"),
-            it.optJSONObject("rp")?.optLong("id") ?: 0L, it.optJSONObject("rp")?.optString("n") ?: "", it.optJSONObject("rp")?.optString("t") ?: "")
+            it.optJSONObject("rp")?.optLong("id") ?: 0L, it.optJSONObject("rp")?.optString("n") ?: "", it.optJSONObject("rp")?.optString("t") ?: "",
+            it.optJSONObject("pf")?.opt("u")?.toString() ?: "", it.optJSONObject("pf")?.optString("n") ?: "", it.optJSONObject("pf")?.optString("g") ?: "")
     }
     fun parseAll(o: JSONObject): List<Msg> = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.mapNotNull { parse(it) }.distinctBy { it.id.toString() + "_" + it.ts }.sortedBy { it.ts }.toList()
     fun load(c: Context, room: String, limit: Int = 80): List<Msg>? = loadRaw(c, room, limit)?.let { parseAll(it) }
@@ -98,15 +101,16 @@ object ChatApi {
     }
     fun groupImg(g: String): String = Store.school?.groupImgs?.get(g) ?: ""
     fun preview(m: Msg): String = when { m.deleted -> "رسالة محذوفة"; m.text.isNotEmpty() -> m.text.take(120); m.poll -> "📊 " + m.q; m.img.isNotEmpty() -> "📷 صورة"; m.hasAud -> "🎤 رسالة صوتية"; else -> "رسالة" }
-    fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList(), rp: Msg? = null): Msg? {
+    fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList(), rp: Msg? = null, pf: JSONObject? = null): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
+        if (pf != null) j.put("pf", pf)
         if (rp != null) j.put("rp", JSONObject().put("id", rp.id).put("n", rp.name).put("t", preview(rp)))
         if (img.isNotEmpty()) j.put("img", img)
         if (aud.isNotEmpty()) j.put("aud", aud).put("ad", ad)
         if (opts.isNotEmpty()) j.put("q", q).put("o", org.json.JSONArray(opts.map { JSONObject().put("t", it) }))
         return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString(), 60000)) Msg(ts, a.uid, a.name, a.role, ts, text, img, aud.isNotEmpty(), aud, ad, opts.isNotEmpty(), q, opts,
-            rpId = rp?.id ?: 0L, rpN = rp?.name ?: "", rpT = rp?.let { preview(it) } ?: "") else null
+            rpId = rp?.id ?: 0L, rpN = rp?.name ?: "", rpT = rp?.let { preview(it) } ?: "", pfU = pf?.opt("u")?.toString() ?: "", pfN = pf?.optString("n") ?: "", pfG = pf?.optString("g") ?: "") else null
     }
     /** الأصوات: votes/g<الغرفة>/m<id>/u<uid> = رقم الخيار (نفس الويب) */
     fun votes(c: Context, room: String): Map<Long, Map<String, Int>>? {
@@ -253,7 +257,9 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { while (true) { delay(5000); if (msgs?.any { it.poll } == true) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it } } }
-    val count = msgs?.size ?: 0
+    /* الرسالة المحذوفة تختفي نهائياً (بالكروب والخاص) */
+    val shown = msgs?.filter { !it.deleted }
+    val count = shown?.size ?: 0
     var flash by remember { mutableLongStateOf(0L) }
     var attach by remember { mutableStateOf(false) }
     val atBottom by remember { derivedStateOf { val li = list.layoutInfo; val last = li.visibleItemsInfo.lastOrNull()?.index ?: 0; li.totalItemsCount == 0 || last >= li.totalItemsCount - 2 } }
@@ -261,7 +267,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     var first by remember { mutableStateOf(true) }
     LaunchedEffect(count) {
         if (count == 0) return@LaunchedEffect
-        val mineLast = msgs?.lastOrNull()?.uid == a.uid
+        val mineLast = shown?.lastOrNull()?.uid == a.uid
         if (first || atBottom || mineLast) { list.scrollToItem(count - 1); seen = count; first = false }
     }
     LaunchedEffect(atBottom) { if (atBottom) seen = count }
@@ -270,12 +276,12 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     val chatSt = remember(room) { ChatStyle.load(c, room) }
     val dm = room.startsWith("d")
     val other = if (dm && !room.startsWith("dsup_")) room.removePrefix("d").split("~").firstOrNull { it != a.uid } ?: "" else ""
-    fun openInfo() { if (!dm) AppState.open = "nav" to "ginfo:$room" }
+    fun openInfo() { if (!dm) AppState.open = "nav" to "ginfo:$room" else if (other.isNotEmpty() && other != "admin") AppState.open = "nav" to "user:$other\u0001$title" }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         /* ---- الرأس: صورة + اسم + عدد الأعضاء، والضغط يفتح معلومات الكروب ---- */
         Row(Modifier.fillMaxWidth().background(if (p.dark) Color(0xF2201B18) else Color(0xF7FFFCF7)).padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(CircleShape).clickable { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(24.dp)) }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(enabled = !dm) { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 42.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 42.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم" || other == "admin")
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -289,7 +295,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
           CompositionLocalProvider(LocalChatSt provides chatSt) {
-            val m = msgs
+            val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(Modifier.clip(RoundedCornerShape(24.dp)).background(p.gl2).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (m != null && err.isEmpty()) { Avatar(if (dm) "" else ChatApi.groupImg(room), title, 64.dp, logo = true); Spacer(Modifier.height(10.dp)) }
@@ -313,6 +319,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                         } else null, first = !joinPrev, last = !joinNext, group = !dm, flash = flash == msg.id,
                             onReply = if (!msg.deleted) ({ replyTo = msg }) else null,
                             onJump = { id -> val k = m.indexOfFirst { it.id == id }; if (k >= 0) scope.launch { list.animateScrollToItem(k); flash = id; delay(1400); if (flash == id) flash = 0L } }
+                            , onUser = { u, n -> if (u.isNotEmpty()) AppState.open = "nav" to "user:$u\u0001$n" }
                         ) { if (!msg.deleted) delAsk = msg }
                     }
                 }
@@ -423,7 +430,7 @@ fun DateChip(ts: Long) {
 @Composable
 fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: String = "", onVote: ((Int) -> Unit)? = null,
            first: Boolean = true, last: Boolean = true, group: Boolean = true, flash: Boolean = false,
-           onReply: (() -> Unit)? = null, onJump: (Long) -> Unit = {}, onLong: () -> Unit = {}) {
+           onReply: (() -> Unit)? = null, onJump: (Long) -> Unit = {}, onUser: (String, String) -> Unit = { _, _ -> }, onLong: () -> Unit = {}) {
     val p = P; val st = LocalChatSt.current
     val big = 20.dp; val small = 6.dp; val tail = 3.dp
     /* RTL: start = يمين. رسائلي على اليمين وذيلها تحت يمين */
@@ -446,9 +453,9 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             Icon(Ic.reply, null, tint = p.acc, modifier = Modifier.size(18.dp))
         }
     Row(Modifier.fillMaxWidth().graphicsLayer(translationX = dx), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.widthIn(min = 76.dp, max = 292.dp).shadow(if (me) 0.dp else 1.dp, sh, clip = false).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
-            .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 5.dp)) {
-            if (!me && group && first) Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.widthIn(min = 64.dp, max = 300.dp).shadow(if (me) 0.dp else 1.dp, sh, clip = false).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
+            .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 4.dp)) {
+            if (!me && group && first) Row(Modifier.clickable { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
                 T(m.name, 13.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
                 if (m.role == "teacher" || m.role == "admin") { Spacer(Modifier.width(6.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(nameColor(m.uid).copy(alpha = .14f)).padding(horizontal = 7.dp)) { T(if (m.role == "admin") "الإدارة" else "مدرّس", 10.5.sp, FontWeight.ExtraBold, nameColor(m.uid)) } }
             }
@@ -479,15 +486,28 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            if (!m.deleted && m.text.isNotEmpty()) LinkText(m.text, st.fs.sp, if (st.bold) FontWeight.ExtraBold else FontWeight.SemiBold, fg, big = true,
-                link = if (onMe) Color.White else Color(0xFF1F7AE0), onLong = onLong)
-            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                if (m.edited && !m.deleted) T("معدّلة · ", 10.5.sp, FontWeight.SemiBold, sub)
-                T(TF.format(Date(m.ts)), 10.5.sp, FontWeight.Bold, sub)
-                if (me && !m.deleted) { Spacer(Modifier.width(3.dp)); T("✓✓", 10.5.sp, FontWeight.ExtraBold, sub) }
+            if (m.pfU.isNotEmpty()) {
+                /* بطاقة حساب مُشارك: تنضغط وتفتح ملف الشخص */
+                Row(Modifier.padding(top = 4.dp, bottom = 2.dp).widthIn(min = 210.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .08f)).clickable { onUser(m.pfU, m.pfN) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    UserAvatar(m.pfU, m.pfN, 44.dp); Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f, fill = false)) {
+                        T(m.pfN, 15.sp, FontWeight.ExtraBold, fg, lines = 1)
+                        T("👤 حساب" + (if (m.pfG.isNotEmpty()) " · " + gradeName(m.pfG) else "") + " · عرض الملف", 12.sp, FontWeight.SemiBold, sub, lines = 1)
+                    }
+                }
             }
+            val meta: @Composable () -> Unit = {
+                Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (m.edited && !m.deleted) T("معدّلة ", 10.5.sp, FontWeight.SemiBold, sub, lh = 13.sp)
+                    T(TF.format(Date(m.ts)), 10.5.sp, FontWeight.Bold, sub, lh = 13.sp)
+                    if (me && !m.deleted) { Spacer(Modifier.width(3.dp)); T("✓✓", 10.5.sp, FontWeight.ExtraBold, sub, lh = 13.sp) }
+                }
+            }
+            if (!m.deleted && m.text.isNotEmpty() && m.pfU.isEmpty()) TextWithMeta({ cb -> LinkText(m.text, (st.fs + 1).sp, if (st.bold) FontWeight.ExtraBold else FontWeight.Normal, fg, big = true,
+                link = if (onMe) Color.White else Color(0xFF1F7AE0), onLong = onLong, lh = 1.4f, onLayout = cb) }, meta)
+            else Box(Modifier.align(Alignment.End)) { meta() }
         }
-        if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") else Spacer(Modifier.width(34.dp)) }
+        if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) Box(Modifier.clip(CircleShape).clickable { onUser(m.uid, m.name) }) { UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") } else Spacer(Modifier.width(34.dp)) }
     }
     }
 }

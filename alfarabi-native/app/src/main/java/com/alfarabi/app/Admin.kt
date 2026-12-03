@@ -231,10 +231,10 @@ fun AdminHome(a: Account, nav: Nav) {
         }
         T("اختصارات", 19.sp, FontWeight.ExtraBold)
         adminItems(a).take(6).chunked(2).forEachIndexed { ri, row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { ci, t ->
                     val ti = Tints[(ri * 2 + ci) % Tints.size]
-                    Glass(Modifier.weight(1f).heightIn(min = 112.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
+                    Glass(Modifier.weight(1f).fillMaxHeight().heightIn(min = 112.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
                         Badge(t.second, ti.first, ti.second, 42.dp); Spacer(Modifier.height(12.dp)); T(t.first, 15.sp, FontWeight.ExtraBold)
                     }
                 }

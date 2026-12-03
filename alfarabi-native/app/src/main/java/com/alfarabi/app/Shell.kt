@@ -65,6 +65,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         AppState.open = null
         when {
             tag.startsWith("chat:") -> { val g = tag.removePrefix("chat:"); nav.go(Route("room", g, if (g.startsWith("d")) (if (g.startsWith("dsup_")) "الدعم" else "محادثة خاصة") else ChatApi.roomName(g))) }
+            tag.startsWith("user:") -> { val x = tag.removePrefix("user:").split('\u0001'); nav.go(Route("user", x[0], x.getOrElse(1) { "" })) }
             tag.startsWith("ginfo:") -> { val g = tag.removePrefix("ginfo:"); nav.go(Route("ginfo", g, ChatApi.roomName(g))) }
             tag.startsWith("chan:") -> { val id = tag.removePrefix("chan:"); nav.go(Route("chan", id, Store.recs.firstOrNull { it.id == id }?.s("cn") ?: "القناة")) }
             tag.startsWith("plan:") -> nav.go(Route("plans"))
@@ -146,6 +147,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "ad_posts" -> AdminPosts(a, back)
         "ad_groups" -> AdminGroups(a, nav, back)
         "ginfo" -> GroupInfoPage(a, r.arg, nav, back)
+        "user" -> UserProfilePage(a, r.arg, r.title, nav, back)
         "gedit" -> GroupEditPage(r.arg, back)
         "post" -> PostPage(r.arg, back)
         "ad_level" -> AdminLevel(a, back)
@@ -225,10 +227,10 @@ fun Home(a: Account, nav: Nav) {
                 Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
         }
         tiles.chunked(2).forEachIndexed { ri, row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { ci, t ->
                     val ti = Tints[(ri * 2 + ci) % Tints.size]
-                    Glass(Modifier.weight(1f).heightIn(min = 118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
+                    Glass(Modifier.weight(1f).fillMaxHeight().heightIn(min = 118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
                         Badge(t.second, ti.first, ti.second, 44.dp); Spacer(Modifier.height(14.dp)); T(t.first, 16.sp, FontWeight.ExtraBold)
                     }
                 }
