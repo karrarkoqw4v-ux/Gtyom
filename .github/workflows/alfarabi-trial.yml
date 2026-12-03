@@ -19,14 +19,14 @@ jobs:
         run: |
           A=alfarabi/android/app/src/main/assets
           mkdir -p $A && cp -r alfarabi/www/. $A/
-          cp alfarabi/trial/af-trial.js alfarabi/trial/af-skin.js $A/
+          cp alfarabi/trial/af-trial.js alfarabi/trial/af-skin.js alfarabi/trial/af-ui2.js $A/
           python3 - <<'PY'
           import re
           p='alfarabi/android/app/src/main/assets/index.html'
           s=open(p,encoding='utf8').read()
           s=s.replace('<script src="af-supa.js','<script src="af-trial.js"></script>\n  <script src="af-supa.js',1)
-          s=s.replace('<script src="af-home.js','<script src="af-skin.js"></script>\n<script src="af-home.js',1)
-          assert 'af-trial.js' in s and 'af-skin.js' in s
+          s=s.replace('<script src="af-home.js','<script src="af-skin.js"></script><script src="af-ui2.js"></script>\n<script src="af-home.js',1)
+          assert 'af-trial.js' in s and 'af-ui2.js' in s
           open(p,'w',encoding='utf8').write(s)
           import json
           g='alfarabi/android/app/google-services.json'
