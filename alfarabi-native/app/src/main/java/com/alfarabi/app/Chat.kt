@@ -148,7 +148,7 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
                 val all = Net.obj(Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22teacher%22") ?: Net.get(c, "accounts"))
                 people = all?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }?.filter {
                     it.optString("role") == "teacher" && !it.optBoolean("kicked") && (it.opt("createdAt")?.toString() ?: "") != a.uid &&
-                        (a.role == "teacher" || it.optString("grade").isEmpty() || it.optString("grade").contains(if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade))
+                        (a.role == "teacher" || it.optString("grade").isEmpty() || teacherGrades(it).any { tg -> tg.contains(if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade) })
                 } ?: emptyList()
             }
         }
@@ -176,6 +176,7 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             T(if (a.role == "teacher") "محادثة المدرّسين" else "مراسلة المدرّسين والإدارة", 19.sp, FontWeight.ExtraBold)
             val rows = mutableListOf(Row3("إدارة المدرسة", Ic.shield, 0, "مراسلة خاصة مع الإدارة") { nav.go(Route("room", ChatApi.dmKey(a, "admin"), "إدارة المدرسة")) },
                 Row3("الدعم", Ic.info, 1, "مشكلة بالتطبيق أو بحسابك") { nav.go(Route("room", "dsup_" + a.uid, "الدعم")) })
+            if (a.role == "student") rows.add(0, Row3("محادثة الأصدقاء", Ic.users, 4, "طلاب " + gradeName(a.grade)) { nav.go(Route("friends")) })
             val p = people
             if (p != null) p.sortedBy { it.optString("name") }.forEachIndexed { i, t ->
                 val other = t.opt("createdAt")?.toString() ?: t.optString("name")
@@ -242,6 +243,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     val count = msgs?.size ?: 0
     LaunchedEffect(count) { if (count > 0) list.scrollToItem(count - 1) }
     val canPoll = a.role == "teacher" || a.role == "admin"
+    val chatSt = remember(room) { ChatStyle.load(c, room) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BackCircle(back); Spacer(Modifier.width(10.dp))
@@ -256,7 +258,8 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
+          CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = msgs
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -272,6 +275,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     } else null) { if (!msg.deleted && !msg.poll) delAsk = msg }
                 }
             }
+          }
         }
         if (err.isNotEmpty() && msgs != null) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
         delAsk?.let { d -> MsgMenu(a, room, d, { delAsk = null }) { upd -> msgs = msgs?.map { if (it.id == d.id) upd(it) else it } } }
@@ -337,12 +341,14 @@ private val TF = SimpleDateFormat("h:mm a", Locale("ar"))
 
 @Composable
 fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: String = "", onVote: ((Int) -> Unit)? = null, onLong: () -> Unit = {}) {
-    val p = P
+    val p = P; val st = LocalChatSt.current
     val sh = if (me) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
-    val fg = if (me) Color.White else p.tx
+    val bubC = if (me && st.bub != 0L) Color(st.bub) else null
+    val lightBub = bubC != null && (bubC.red * .3f + bubC.green * .59f + bubC.blue * .11f) > .6f
+    val fg = if (st.tx != 0L) Color(st.tx) else if (me) (if (lightBub) Color(0xFF16213A) else Color.White) else p.tx
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
         if (!me) { UserAvatar(m.uid, m.name, 32.dp, admin = m.role == "admin"); Spacer(Modifier.width(6.dp)) }
-        Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, if (me) Color(0xDDFFFFFF) else p.tx2)
             else if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 300.dp).clip(RoundedCornerShape(16.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
@@ -362,7 +368,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            if (!m.deleted && m.text.isNotEmpty()) T(m.text, 15.sp, FontWeight.SemiBold, fg, big = true)
+            if (!m.deleted && m.text.isNotEmpty()) T(m.text, st.fs.sp, if (st.bold) FontWeight.ExtraBold else FontWeight.SemiBold, fg, big = true)
             T((if (m.edited && !m.deleted) "تم التعديل · " else "") + TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
         }
     }

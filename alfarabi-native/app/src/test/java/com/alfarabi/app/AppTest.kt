@@ -240,6 +240,20 @@ class AppTest {
         rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("arabic3") } }
     }
 
+    @Test fun settingsPagesAndChatStyle() {
+        host(student); click("المزيد"); click("الإعدادات"); click("إعدادات المحادثة"); wait("خلفية المحادثة"); click("محيط"); click("عريض"); shot("60_chat_custom")
+        val st = ChatStyle.load(ctx(), "3")
+        assertEquals(1, st.wall); assertTrue(st.bold)
+    }
+
+    @Test fun privacyDevicesPermsTools() {
+        host(student); click("المزيد"); click("الإعدادات"); click("الإعدادات والخصوصية"); wait("معرّف الحساب"); shot("61_priv")
+    }
+
+    @Test fun studentFriendsAndTools() {
+        host(student); click("المزيد"); click("أدوات مفيدة للطلبة"); wait("ترجمة"); shot("62_tools")
+    }
+
     @Test fun deleteOwnMessage() {
         host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
         rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
@@ -338,6 +352,15 @@ class AppTest {
         click("حفظ جدول الأحد"); rule.waitUntil(20000) { puts.any { it.first == "school/schedule/3/days/الأحد" } }
         assertTrue(puts.last { it.first == "school/schedule/3/days/الأحد" }.second.contains("رياضيات"))
         rule.runOnIdle { }
+    }
+
+    @Test fun adminSchoolPosts() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("الإدارة"); click("منشورات المدرسة"); wait("المنشورات (")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("رحلة مدرسية يوم الخميس")
+        click("نشر")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("رحلة مدرسية") && it.second.contains("\"k\":\"p\"") } }
+        shot("63_admin_posts")
     }
 
     @Test fun adminRecordsAndAnns() {

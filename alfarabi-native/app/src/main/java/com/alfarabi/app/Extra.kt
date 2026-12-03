@@ -87,7 +87,7 @@ fun EvalsSection(a: Account) {
     T("التقييمات", 19.sp, FontWeight.ExtraBold)
     l.forEach { r ->
         Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
-            T(r.s("s").ifEmpty { "تقييم" } + " · " + r.s("lv"), 16.sp, FontWeight.ExtraBold)
+            val l2 = lvOf(r.o.optInt("lv")); T(r.s("s").ifEmpty { "تقييم" } + " · " + (l2?.first ?: r.s("lv")), 16.sp, FontWeight.ExtraBold, l2?.second ?: P.tx)
             if (r.s("nt").isNotEmpty()) T(r.s("nt"), 14.sp, FontWeight.SemiBold, P.tx2)
             T(listOf(if (r.s("by").isNotEmpty()) "أ. " + r.s("by") else "", fmtDate(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 12.sp, FontWeight.SemiBold, P.tx3)
         }

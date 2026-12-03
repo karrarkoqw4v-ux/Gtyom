@@ -266,9 +266,31 @@ fun SchoolPage(back: () -> Unit) {
         val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
         if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.second))) } catch (_: Throwable) {} } })
         val posts = Store.recs.filter { it.k == "p" }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" || it.s("pin") == "true" }.thenByDescending { it.ts })
-        T("كل المنشورات", 19.sp, FontWeight.ExtraBold)
-        if (posts.isEmpty()) Empty("لا توجد منشورات بعد")
-        posts.take(30).forEach { r -> key(r.id) { SchoolPost(r, onComments = { cm = r }) } }
+        var tab by remember { mutableStateOf("p") }
+        fun media(r: Rec, t: String): List<String> = (r.o.optJSONArray("media")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("t") == t }.map { it.optString("d") } } ?: emptyList()) +
+            (if (t == "i" && r.s("img").length > 8) listOf(r.s("img")) else emptyList())
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("p" to "المنشورات", "i" to "الصور", "v" to "الفيديوهات").forEach { (k, l) -> Box(Modifier.weight(1f)) { ChipFill(l, tab == k) { tab = k } } } }
+        when (tab) {
+            "i" -> {
+                val imgs = posts.flatMap { media(it, "i") }.filter { it.isNotBlank() }
+                if (imgs.isEmpty()) Empty("لا توجد صور بعد")
+                imgs.take(60).chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { im -> NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = im }, desc = "صورة") }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            "v" -> {
+                val vp = posts.filter { media(it, "v").isNotEmpty() || it.s("vid").isNotEmpty() }
+                if (vp.isEmpty()) Empty("لا توجد فيديوهات بعد")
+                vp.take(30).forEach { r -> key("v" + r.id) { SchoolPost(r, onComments = { cm = r }) } }
+            }
+            else -> {
+                if (posts.isEmpty()) Empty("لا توجد منشورات بعد")
+                posts.take(30).forEach { r -> key(r.id) { SchoolPost(r, onComments = { cm = r }) } }
+            }
+        }
         val anns = s?.anns ?: emptyList()
         if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
     }
@@ -298,9 +320,16 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
     Scroll {
         PageHead("الإعدادات", "", back)
         ListCard(listOf(
-            Row3("حسابي", Ic.user, 1, a.name) { nav.go(Route("account")) },
+            Row3("الملف الشخصي", Ic.user, 1, a.name) { nav.go(Route("account")) },
+            Row3("الإعدادات والخصوصية", Ic.lock, 2, "") { nav.go(Route("priv")) },
+            Row3("الأجهزة المسجلة", Ic.phone, 4, "") { nav.go(Route("devices")) },
+            Row3("صلاحيات التطبيق", Ic.shield, 0, "الإشعارات والعمل بالخلفية") { nav.go(Route("appperm")) },
             Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) }
         ))
+        if (a.role != "admin") ListCard(buildList {
+            add(Row3("إعدادات المحادثة", Ic.chat, 5, "الألوان، الخط، الخلفية") { nav.go(Route("cset")) })
+            if (a.role == "teacher") add(Row3("الصفوف الإضافية", Ic.school, 6, a.o.optString("xg").split(",").filter { it.isNotBlank() && it != a.grade }.joinToString(" + ") { gradeName(it) }) { nav.go(Route("xgr")) })
+        })
         if (a.role != "admin") BioRow(a)
         UpdateCard()
         ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية " + appVersion(LocalContext.current), onClick = null)))

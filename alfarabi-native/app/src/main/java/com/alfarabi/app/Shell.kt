@@ -58,6 +58,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
     if (a.role == "admin") LaunchedEffect(a) { if (!kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdminAuth.stillValid(ctx, a) }) onLogout() }
     val tabs = tabsFor(a)
     val op = AppState.open
+    LaunchedEffect(a.uid) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { Devices.register(ctx, a.uid) } catch (_: Throwable) {} } }
     LaunchedEffect(op) {
         val (k, tag) = op ?: return@LaunchedEffect
         AppState.open = null
@@ -137,6 +138,16 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "kid" -> KidPage(a, back)
         "mkch" -> MakeChannelPage(a, nav, back)
         "support" -> SupportPage(a, nav, back)
+        "cset" -> ChatSettingsPage(a, back)
+        "ad_posts" -> AdminPosts(a, back)
+        "ad_groups" -> AdminGroups(a, back)
+        "ad_level" -> AdminLevel(a, back)
+        "priv" -> PrivacyPage(a, back)
+        "devices" -> DevicesPage(a, back)
+        "appperm" -> AppPermPage(back)
+        "xgr" -> ExtraGradesPage(a, back)
+        "tools" -> ToolsPage(back)
+        "friends" -> FriendsPage(a, nav, back)
         else -> Scroll { PageHead(r.title, "", back) }
     }
 }
@@ -263,6 +274,7 @@ fun MorePage(a: Account, nav: Nav) {
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
+        if (a.role != "admin") ListCard(listOf(Row3("أدوات مفيدة للطلبة", Ic.book, 4, "المترجم") { nav.go(Route("tools")) }))
         ListCard(listOf(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }, Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
     }
 }
