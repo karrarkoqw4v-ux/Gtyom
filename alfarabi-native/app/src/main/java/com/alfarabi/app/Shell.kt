@@ -62,7 +62,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
                 else PageScreen(r, a, nav, dark, onDark, onLogout)
             }
         }
-        if (top == null || top.k != "room") TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
+        if (top == null || (top.k != "room" && top.k != "chan")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
 }
 
@@ -88,6 +88,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "school" -> SchoolPage(back)
         "chats" -> ChatsPage(a, nav, back)
         "room" -> ChatRoom(a, r.arg, r.title, back)
+        "chan" -> ChannelPage(a, r.arg, r.title, back)
         "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
         "account" -> AccountPage(a, back)
         else -> Scroll { PageHead(r.title, "", back) }

@@ -44,6 +44,8 @@ class AppTest {
       "r2":{"id":2,"k":"g","gr":"3","n":"حيدر علي حسين","s":"العربي","v":"45","nt":"تحتاج مراجعة","by":"سعد كريم جاسم","ts":${now - 2000}},
       "r3":{"id":3,"k":"g","gr":"3","n":"محمد كاظم جواد","s":"العربي","v":"80","by":"سعد كريم جاسم","ts":${now - 3000}},
       "r4":{"id":4,"k":"a","gr":"3","n":"حيدر علي حسين","d":"الثلاثاء","by":"الإدارة","ts":${now - 4000}},
+      "r6":{"id":6,"k":"ch","cn":"قناة الرياضيات","cd":"قناة مادة الرياضيات","s":"math3","gr":"3","o":"902","on":"علي صادق محمد","sj":"الرياضيات","m":{"u902":"902"},"ts":${now - 9000}},
+      "r7":{"id":7,"k":"cp","ch":6,"ts":${now - 8000},"t":"واجب اليوم: تمارين الصفحة 45 كاملة"},
       "r5":{"id":5,"k":"lp","gr":"3","title":"المعادلات التربيعية","d":"مراجعة القانون العام وحل تمارين الصفحة 45.","s":"الرياضيات","by":"علي صادق","tid":"77","ts":${now - 5000}}}""")
     private val chat = JSONObject("""{
       "m1":{"id":1,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 600000},"t":"السلام عليكم شباب، منو حل واجب الرياضيات؟"},
@@ -83,7 +85,7 @@ class AppTest {
     @After fun down() { srv.close(); Net.override = null }
 
     private fun ctx() = ApplicationProvider.getApplicationContext<Context>()
-    private fun shot(n: String) { rule.waitForIdle(); rule.onRoot().captureRoboImage("build/shots/n_$n.png") }
+    private fun shot(n: String) { rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png") }
 
     private fun host(acc0: Account?, dark: Boolean = false) {
         rule.setContent {
@@ -113,7 +115,8 @@ class AppTest {
     }
 
     @Test fun loginStudentFlow() {
-        host(null); shot("01_roles")
+        host(null); shot("01_stages")
+        click("المرحلة المتوسطة"); shot("01b_roles")
         click("طالب"); shot("02_student_login")
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("حسين علي حيدر")   // ترتيب مختلف: لازم يقبله مثل الويب
@@ -126,7 +129,7 @@ class AppTest {
     }
 
     @Test fun loginWrongPassword() {
-        host(null); click("طالب")
+        host(null); click("المرحلة المتوسطة"); click("طالب")
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("حيدر علي حسين"); f[1].performTextInput("S100"); f[2].performTextInput("WRONG")
         click("الثالث متوسط"); click("دخول"); wait("كلمة السر غير صحيحة"); shot("04_wrong_pw")
@@ -175,6 +178,54 @@ class AppTest {
         host(parent); wait("حصص اليوم"); shot("40_parent_home")
         click("الدرجات"); wait("92"); shot("41_parent_grades")
         click("المحادثات"); wait("كروب ولي الأمر"); shot("42_parent_chats")
+    }
+
+    @Test fun prepStageGrades() {
+        host(null); click("المرحلة الإعدادية"); click("طالب"); wait("الرابع العلمي"); shot("05_prep_student")
+        assertTrue(rule.onAllNodesWithText("الأول متوسط").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun myAccountScreen() {
+        host(null); click("معرفة حسابي"); wait("مسح باركود البطاقة"); shot("06_myaccount")
+        assertTrue(rule.onAllNodesWithText("اكتب اسمك", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun loginTeacherWithSubjectPicker() {
+        host(null); click("المرحلة المتوسطة"); click("مدرّس")
+        val f = rule.onAllNodes(hasSetTextAction())
+        f[0].performTextInput("سعد كريم جاسم"); f[1].performTextInput("T1001")
+        click("اختيار المادة"); wait("اختر الصف أولاً")
+        click("الثالث متوسط"); click("اختيار المادة"); wait("مواد الثالث متوسط"); shot("07_subject_sheet")
+        click("اللغة العربية والأدب"); shot("08_teacher_filled")
+        click("دخول"); wait("حصص اليوم"); shot("09_teacher_in")
+        val acc = JSONObject(puts.first { it.first.startsWith("accounts/a") }.second)
+        assertEquals("teacher", acc.getString("role")); assertEquals("اللغة العربية والأدب", acc.getString("subject"))
+    }
+
+    @Test fun teacherPublishesGrade() {
+        host(teacher); click("المزيد"); click("الدرجات"); click("نشر درجة"); wait("اختيار الطالب"); shot("34_grade_form")
+        click("اختيار الطالب"); click("محمد كاظم جواد")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("88")
+        click("نشر الدرجة")
+        rule.waitUntil(8000) { puts.any { it.first.startsWith("records/r") } }
+        val r = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
+        assertEquals("g", r.getString("k")); assertEquals("محمد كاظم جواد", r.getString("n")); assertEquals("88", r.getString("v")); assertEquals("العربي", r.getString("s")); assertEquals("3", r.getString("gr"))
+        wait("88"); shot("35_grade_published")
+    }
+
+    @Test fun deleteOwnMessage() {
+        host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
+        rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
+        wait("حذف هذه الرسالة"); shot("23_delete_ask")
+        click("حذف")
+        rule.waitUntil(8000) { puts.any { it.first == "chat/g3/m3" && it.second == "null" } }
+    }
+
+    @Test fun channelJoin() {
+        host(student); click("المحادثات"); wait("قناة الرياضيات"); shot("24_chats_with_channels")
+        click("قناة الرياضيات"); wait("واجب اليوم"); shot("25_channel")
+        click("انضمام للقناة")
+        rule.waitUntil(8000) { puts.any { it.first == "records/r6/m/u111" } }
     }
 
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }

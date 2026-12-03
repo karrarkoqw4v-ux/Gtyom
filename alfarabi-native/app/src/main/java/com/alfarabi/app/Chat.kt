@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,11 +46,24 @@ object ChatApi {
                 it.optString("img", ""), it.has("aud"))
         }.sortedBy { it.ts }.toList()
     }
-    fun send(c: Context, room: String, a: Account, text: String): Msg? {
+    fun send(c: Context, room: String, a: Account, text: String, img: String = ""): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
-        return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString())) Msg(ts, a.uid, a.name, a.role, ts, text, "", false) else null
+        if (img.isNotEmpty()) j.put("img", img)
+        return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString())) Msg(ts, a.uid, a.name, a.role, ts, text, img, false) else null
     }
+    fun delete(c: Context, room: String, id: Long): Boolean = Net.put(c, "chat/g" + Net.okKey(room) + "/m$id", "null")
+
+    /** صورة من المعرض: تصغير وضغط ثم data:URL (نفس شكل الويب عند عدم توفر رافع الصور) */
+    fun imageData(c: Context, uri: android.net.Uri): String? = try {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+        var sm = 1; while (maxOf(o.outWidth, o.outHeight) / sm > 2000) sm *= 2
+        val b0 = c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sm }) }!!
+        val k = 1024f / maxOf(b0.width, b0.height); val b = if (k < 1) android.graphics.Bitmap.createScaledBitmap(b0, (b0.width * k).toInt(), (b0.height * k).toInt(), true) else b0
+        val out = java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, out)
+        "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    } catch (_: Throwable) { null }
     /** اسم الكروب من بيانات المدرسة إن وجد */
     fun roomName(g: String): String = when (g) { "p" -> "كروب ولي الأمر"; "all" -> "كروب الطلاب العام"; else -> "كروب " + gradeName(g) }
 }
@@ -75,6 +90,11 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     Scroll {
         PageHead("المحادثات", "", back)
         ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub) { nav.go(Route("room", r.key, r.title)) } })
+        val chs = channelsFor(a)
+        if (chs.isNotEmpty()) {
+            T("القنوات", 19.sp, FontWeight.ExtraBold)
+            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · ")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
+        }
         if (a.role == "teacher") {
             T("محادثة المدرّسين", 19.sp, FontWeight.ExtraBold)
             if (teachers.isEmpty()) Empty("جاري التحميل...")
@@ -94,6 +114,14 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     val list = rememberLazyListState()
+    var delAsk by remember { mutableStateOf<Msg?>(null) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            err = "جاري إرسال الصورة..."
+            val sent = withContext(Dispatchers.IO) { ChatApi.imageData(c, uri)?.let { ChatApi.send(c, room, a, "", it) } }
+            if (sent == null) err = "ما انرسلت الصورة، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()) + sent; list.scrollToItem((msgs?.size ?: 1) - 1) }
+        }
+    }
     LaunchedEffect(room) {
         while (true) {
             val m = withContext(Dispatchers.IO) { ChatApi.load(c, room) }
@@ -117,10 +145,24 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد، ابدأ المحادثة" }, 14.sp, FontWeight.SemiBold, p.tx2)
                 }
             } else LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(m, key = { it.id.toString() + it.ts }) { Bubble(it, it.uid == a.uid) }
+                items(m, key = { it.id.toString() + it.ts }) { Bubble(it, it.uid == a.uid) { if (it.uid == a.uid) delAsk = it } }
+            }
+        }
+        if (err.isNotEmpty() && msgs != null) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
+        delAsk?.let { d ->
+            Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp), pad = 12.dp) {
+                T("حذف هذه الرسالة عند الجميع؟", 15.sp, FontWeight.ExtraBold); Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { PrimaryBtn("حذف") { delAsk = null; scope.launch { if (withContext(Dispatchers.IO) { ChatApi.delete(c, room, d.id) }) msgs = msgs?.filter { it.id != d.id } else err = "تعذّر الحذف" } } }
+                    Box(Modifier.weight(1f)) { ChipFill("إلغاء", false) { delAsk = null } }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
+                picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(8.dp))
             val sh = RoundedCornerShape(26.dp)
             Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                 if (text.isEmpty()) T("اكتب رسالة...", 15.sp, FontWeight.SemiBold, p.tx3)
@@ -144,11 +186,11 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
 private val TF = SimpleDateFormat("h:mm a", Locale("ar"))
 
 @Composable
-fun Bubble(m: Msg, me: Boolean) {
+fun Bubble(m: Msg, me: Boolean, onLong: () -> Unit = {}) {
     val p = P
     val sh = if (me) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End) {
-        Column(Modifier.widthIn(max = 300.dp).clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 260.dp).clip(RoundedCornerShape(16.dp)), crop = false); Spacer(Modifier.height(4.dp)) }
             if (m.hasAud && m.text.isEmpty()) T("🎤 رسالة صوتية", 15.sp, FontWeight.SemiBold, if (me) Color.White else p.tx)

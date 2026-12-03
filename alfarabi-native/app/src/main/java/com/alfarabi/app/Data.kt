@@ -63,8 +63,23 @@ object Store {
     fun refreshRecs(c: Context): Boolean {
         val t = Net.get(c, "records", "?orderBy=%22%24key%22&limitToLast=600") ?: return false
         val o = Net.obj(t) ?: JSONObject()
+        /* القنوات القديمة ممكن تكون خارج آخر 600 سجل: نجلبها بطلب خاص (إذا القاعدة تدعمه) */
+        Net.get(c, "records", "?orderBy=%22k%22&equalTo=%22ch%22")?.let { Net.obj(it) }?.let { ch -> for (k in ch.keys()) if (!o.has(k)) o.put(k, ch.opt(k)) }
         recs = parseRecs(o); prefs(c).edit().putString("recs", o.toString()).apply(); return true
     }
+
+    /** نشر سجل (درجة/غياب/تحضير/منشور قناة) بنفس مسار الويب records/r<id> */
+    fun addRec(c: Context, r: JSONObject): Boolean {
+        val ok = Net.put(c, "records/r" + Net.okKey(r.opt("id").toString()), r.toString())
+        if (ok) recs = (listOf(Rec(r)) + recs.filter { it.id != r.opt("id").toString() }).sortedByDescending { it.ts }
+        return ok
+    }
+    fun delRec(c: Context, id: String): Boolean {
+        val ok = Net.put(c, "records/r" + Net.okKey(id), "null")
+        if (ok) recs = recs.filter { it.id != id }
+        return ok
+    }
+    fun setRec(c: Context, id: String, path: String, json: String): Boolean = Net.put(c, "records/r" + Net.okKey(id) + "/" + path, json)
 
     fun parseRecs(o: JSONObject): List<Rec> = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.map { Rec(it) }.sortedByDescending { it.ts }.toList()
 

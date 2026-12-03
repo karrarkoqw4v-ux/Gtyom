@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.fragment.app.FragmentActivity
 
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, hint: String, icon: ImageVector, password: Boolean = false, kb: KeyboardType = KeyboardType.Text) {
@@ -51,7 +52,7 @@ fun Field(value: String, onChange: (String) -> Unit, hint: String, icon: ImageVe
 }
 
 @Composable
-fun GradePick(sel: String, grades: List<String> = listOf("1", "2", "3", "4", "5"), onPick: (String) -> Unit) {
+fun GradePick(sel: String, grades: List<String> = MID, onPick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         T("الصف", 14.sp, FontWeight.Bold, P.tx2)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -81,20 +82,41 @@ fun Msg(text: String, ok: Boolean = false) {
     }
 }
 
+val MID = listOf("1", "2", "3"); val PREP = listOf("4", "5")
+
+/** مواد كل صف (نفس قائمة التطبيق الحالي) + أي مادة مسجلة للمدرّسين بهذا الصف */
+val SUBJECTS = mapOf(
+    "1" to listOf("اللغة العربية", "اللغة الإنكليزية", "التربية الإسلامية", "الاجتماعيات", "الأحياء", "الفيزياء", "الكيمياء", "الرياضيات", "التربية الأخلاقية", "التربية الرياضية"),
+    "2" to listOf("اللغة العربية", "اللغة الإنكليزية", "التربية الإسلامية", "الاجتماعيات", "الأحياء", "الفيزياء", "الكيمياء", "الرياضيات", "التربية الأخلاقية", "التربية الرياضية"),
+    "3" to listOf("اللغة العربية والأدب", "اللغة الإنكليزية", "التربية الإسلامية", "الاجتماعيات", "الأحياء", "الفيزياء", "الكيمياء", "الرياضيات"),
+    "4" to listOf("اللغة العربية والأدب", "اللغة الإنكليزية", "التربية الإسلامية", "الأحياء", "الفيزياء", "الكيمياء", "الرياضيات"),
+    "5" to listOf("اللغة العربية والأدب", "اللغة الإنكليزية", "التربية الإسلامية", "الأحياء", "الفيزياء", "الكيمياء", "الرياضيات")
+)
+fun subjectsFor(g: String): List<String> {
+    val base = SUBJECTS[g] ?: emptyList()
+    val extra = Store.school?.teachers?.filter { Match.gradeEq(it.grade, g) }?.map { it.subject.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+    return (base + extra.filter { e -> base.none { Match.subjKey(it) == Match.subjKey(e) } }).distinct()
+}
+
 @Composable
 fun LoginFlow(onIn: (Account) -> Unit) {
-    var step by remember { mutableStateOf("roles") }
-    val back = { step = "roles" }
-    androidx.activity.compose.BackHandler(enabled = step != "roles") { back() }
+    val c = LocalContext.current
+    var stage by remember { mutableStateOf(Store.prefs(c).getString("stage", "") ?: "") }
+    var step by remember { mutableStateOf("stage") }
+    fun back() { step = when (step) { "roles", "myacc", "admin" -> "stage"; "stage" -> "stage"; else -> "roles" } }
+    androidx.activity.compose.BackHandler(enabled = step != "stage") { back() }
+    val grades = if (stage == "prep") PREP else MID
     WarmBg {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (step) {
-                "roles" -> Roles { step = it }
-                "student" -> StudentLogin(back, onIn)
-                "teacher" -> TeacherLogin(back, onIn)
-                "parent" -> ParentLogin(back, onIn)
-                "admin" -> AdminNote(back)
+                "stage" -> Stages({ st -> stage = st; Store.prefs(c).edit().putString("stage", st).apply(); step = "roles" }, { step = it }, onIn)
+                "roles" -> Roles(stage) { step = it }
+                "student" -> StudentLogin(grades, ::back, onIn)
+                "teacher" -> TeacherLogin(grades, ::back, onIn)
+                "parent" -> ParentLogin(grades, ::back, onIn)
+                "myacc" -> MyAccount(::back, onIn)
+                "admin" -> AdminNote(::back)
             }
         }
     }
@@ -108,16 +130,76 @@ private fun Logo(size: Int = 108) {
 }
 
 @Composable
-private fun Roles(pick: (String) -> Unit) {
-    Spacer(Modifier.height(20.dp))
+private fun Stages(pick: (String) -> Unit, go: (String) -> Unit, onIn: (Account) -> Unit) {
+    val c = LocalContext.current; var msg by remember { mutableStateOf("") }
+    Spacer(Modifier.height(16.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Logo() }
-    T("ثانوية الفارابي", 32.sp, FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center, lh = 44.sp)
-    T("الأهلية للبنين · اختر نوع حسابك", 15.sp, FontWeight.SemiBold, P.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
-    Spacer(Modifier.height(6.dp))
+    T("ثانوية الفارابي الأهلية", 30.sp, FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center, lh = 42.sp)
+    T("أهلاً بك، اختر مرحلتك الدراسية", 15.sp, FontWeight.SemiBold, P.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
+    Spacer(Modifier.height(4.dp))
+    RoleRow("المرحلة المتوسطة", "الأول · الثاني · الثالث متوسط", Ic.school, 0) { pick("mid") }
+    RoleRow("المرحلة الإعدادية", "الرابع العلمي · الخامس العلمي", Ic.book, 1) { pick("prep") }
+    Spacer(Modifier.height(4.dp))
+    val rows = buildList {
+        if (Bio.saved(c)) add(Row3("الدخول بالبصمة", Ic.fp, 2, Bio.savedName(c)) {
+            (c as? FragmentActivity)?.let { a -> Bio.login(a) { acc, m -> if (acc != null) onIn(acc) else msg = m } }
+        })
+        add(Row3("معرفة حسابي", Ic.id, 4, "عبر باركود البطاقة أو البصمة") { go("myacc") })
+        add(Row3("الإدارة", Ic.shield, 3, "لوحة إدارة المدرسة") { go("admin") })
+    }
+    ListCard(rows)
+    Msg(msg)
+}
+
+@Composable
+private fun Roles(stage: String, pick: (String) -> Unit) {
+    PageHead(if (stage == "prep") "المرحلة الإعدادية" else "المرحلة المتوسطة", "اختر نوع حسابك", { pick("stage") })
     RoleRow("طالب", "ادخل بمعرّفك وكلمة السر", Ic.user, 0) { pick("student") }
-    RoleRow("مدرّس", "ادخل بمعرّف المدرّس", Ic.teacher, 1) { pick("teacher") }
+    RoleRow("مدرّس", "ادخل بمعرّف المدرّس ومادتك", Ic.teacher, 1) { pick("teacher") }
     RoleRow("ولي أمر", "تابع درجات وغيابات ابنك", Ic.users, 2) { pick("parent") }
-    RoleRow("الإدارة", "لوحة إدارة المدرسة", Ic.shield, 3) { pick("admin") }
+}
+
+@Composable
+private fun MyAccount(back: () -> Unit, onIn: (Account) -> Unit) {
+    val c = LocalContext.current; val scope = rememberCoroutineScope()
+    var msg by remember { mutableStateOf("") }; var found by remember { mutableStateOf<Student?>(null) }; var busy by remember { mutableStateOf(false) }
+    PageHead("معرفة حسابي", "اختر طريقة التحقق من هويتك", back)
+    val st = found
+    if (st == null) {
+        RoleRow("مسح باركود البطاقة", "وجّه الكاميرا نحو باركود بطاقتك المدرسية", Ic.scan, 2) {
+            msg = ""
+            try {
+                com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(c).startScan()
+                    .addOnSuccessListener { b ->
+                        val raw = b.rawValue ?: ""; busy = true
+                        scope.launch { val r = withContext(Dispatchers.IO) { Auth.byCode(c, raw) }; busy = false; if (r != null) found = r else msg = "هذا الباركود غير موجود في قائمة الطلاب" }
+                    }
+                    .addOnFailureListener { msg = "تعذّر تشغيل الماسح، تأكد من تحديث خدمات Google" }
+            } catch (_: Throwable) { msg = "الماسح غير متاح على هذا الجهاز" }
+        }
+        RoleRow("الدخول بالبصمة", if (Bio.saved(c)) Bio.savedName(c) else "فعّلها أولاً من داخل حسابك: الإعدادات ← الدخول بالبصمة", Ic.fp, 3) {
+            msg = ""; (c as? FragmentActivity)?.let { a -> Bio.login(a) { acc, m -> if (acc != null) onIn(acc) else msg = m } }
+        }
+        Glass(Modifier.fillMaxWidth()) { T("لحماية حسابات الطلاب، ما تنعرض معلومات أي حساب بكتابة الاسم فقط.", 13.5.sp, FontWeight.SemiBold, P.tx2) }
+        if (busy) Msg("جاري التحقق...", true)
+        Msg(msg)
+    } else {
+        var show by remember { mutableStateOf(false) }
+        Glass(Modifier.fillMaxWidth()) {
+            T("تم التحقق ✓", 18.sp, FontWeight.ExtraBold, Color(0xFF3E8A5A)); Spacer(Modifier.height(8.dp))
+            Info("الاسم الثلاثي", st.name); Info("الصف", gradeName(st.grade)); Info("معرّف الحساب", st.accountId)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Info("كلمة السر", if (show) st.password else "••••••") }
+                T(if (show) "إخفاء" else "إظهار", 14.sp, FontWeight.Bold, P.acc, Modifier.clickable { show = !show }.padding(8.dp))
+            }
+        }
+        Busy({ Auth.enterStudent(c, st) }, onIn) { go, b, m -> Msg(m); PrimaryBtn("دخول لحسابي", busy = b, onClick = go) }
+    }
+}
+
+@Composable
+private fun Info(k: String, v: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { T(k, 14.sp, FontWeight.SemiBold, P.tx2, Modifier.width(110.dp)); T(v, 15.sp, FontWeight.ExtraBold) }
 }
 
 @Composable
@@ -138,7 +220,7 @@ private fun Busy(run: suspend () -> Auth.Res, onIn: (Account) -> Unit, content: 
 }
 
 @Composable
-private fun StudentLogin(back: () -> Unit, onIn: (Account) -> Unit) {
+private fun StudentLogin(grades: List<String>, back: () -> Unit, onIn: (Account) -> Unit) {
     val c = LocalContext.current
     var name by remember { mutableStateOf("") }; var id by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var g by remember { mutableStateOf("") }
     PageHead("دخول الطالب", "اكتب بياناتك كما أعطتها لك الإدارة", back)
@@ -147,39 +229,71 @@ private fun StudentLogin(back: () -> Unit, onIn: (Account) -> Unit) {
             Field(name, { name = it }, "الاسم الثلاثي", Ic.user)
             Field(id, { id = it }, "معرّف الطالب", Ic.id)
             Field(pw, { pw = it }, "كلمة السر", Ic.lock, password = true)
-            GradePick(g) { g = it }
+            GradePick(g, grades) { g = it }
         }
     }
     Busy({ Auth.student(c, name, id, pw, g) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
 }
 
-private val SUBJECTS = listOf("الإسلامية", "العربي", "الإنكليزي", "الرياضيات", "الفيزياء", "الكيمياء", "الأحياء", "الاجتماعيات", "الحاسوب", "الرياضة", "الفنية")
-
 @Composable
-private fun TeacherLogin(back: () -> Unit, onIn: (Account) -> Unit) {
+private fun TeacherLogin(grades: List<String>, back: () -> Unit, onIn: (Account) -> Unit) {
     val c = LocalContext.current
     var name by remember { mutableStateOf("") }; var id by remember { mutableStateOf("") }; var g by remember { mutableStateOf("") }; var sub by remember { mutableStateOf("") }
-    val subs = remember(Store.school) { (Store.school?.teachers?.map { it.subject.trim() }?.filter { it.isNotEmpty() }?.distinct() ?: emptyList()).ifEmpty { SUBJECTS } }
-    PageHead("دخول المدرّس", "معرّفك واسمك ومادتك كما بسجل الإدارة", back)
+    var pick by remember { mutableStateOf(false) }; var hint by remember { mutableStateOf("") }
+    PageHead("دخول المدرّس", "اكتب بياناتك كما بسجل الإدارة", back)
     Glass(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Field(name, { name = it }, "الاسم الثلاثي", Ic.user)
             Field(id, { id = it.uppercase() }, "معرّف المدرّس", Ic.id)
-            GradePick(g) { g = it }
-            T("المادة", 14.sp, FontWeight.Bold, P.tx2)
-            subs.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { s -> Box(Modifier.weight(1f)) { ChipFill(s, sub == s) { sub = s } } }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            GradePick(g, grades) { if (it != g) sub = ""; g = it; hint = "" }
+            SelectField(if (sub.isEmpty()) "اختيار المادة" else sub, sub.isNotEmpty(), Ic.book) { if (g.isEmpty()) hint = "اختر الصف أولاً حتى تطلع مواده" else pick = true }
+            if (hint.isNotEmpty()) T(hint, 13.sp, FontWeight.Bold, P.acc)
+        }
+    }
+    Busy({ Auth.teacher(c, name, id, g, sub) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
+    if (pick) PickSheet("مواد " + gradeName(g), subjectsFor(g), sub, { pick = false }) { sub = it; pick = false }
+}
+
+/** حقل اختيار يفتح قائمة */
+@Composable
+fun SelectField(text: String, filled: Boolean, icon: ImageVector, onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(20.dp)
+    Row(Modifier.fillMaxWidth().height(58.dp).clip(sh).background(p.field).border(1.dp, p.glb, sh).clickable { onClick() }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
+        T(text, 16.sp, if (filled) FontWeight.Bold else FontWeight.SemiBold, if (filled) p.tx else p.tx3, Modifier.weight(1f), lines = 1)
+        Icon(Ic.down, null, tint = p.tx3, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** قائمة اختيار منبثقة من الأسفل */
+@Composable
+fun PickSheet(title: String, items: List<String>, sel: String, dismiss: () -> Unit, onPick: (String) -> Unit) {
+    androidx.compose.ui.window.Dialog(dismiss, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Box(Modifier.fillMaxSize().clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { dismiss() }, contentAlignment = Alignment.BottomCenter) {
+                val p = P; val sh = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+                Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3))
+                    .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(18.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(p.sep))
+                    Spacer(Modifier.height(12.dp)); T(title, 20.sp, FontWeight.ExtraBold); Spacer(Modifier.height(8.dp))
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        items.forEach { it ->
+                            val on = it == sel
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).then(if (on) Modifier.background(p.gl2) else Modifier).clickable { onPick(it) }.padding(horizontal = 12.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                T(it, 16.sp, FontWeight.Bold, if (on) p.acc else p.tx, Modifier.weight(1f))
+                                if (on) Icon(Ic.check, null, tint = p.acc, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    Busy({ Auth.teacher(c, name, id, g, sub) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
 }
 
 @Composable
-private fun ParentLogin(back: () -> Unit, onIn: (Account) -> Unit) {
+private fun ParentLogin(grades: List<String>, back: () -> Unit, onIn: (Account) -> Unit) {
     val c = LocalContext.current
     var mode by remember { mutableStateOf("new") }
     PageHead("دخول ولي الأمر", "", back)
@@ -194,7 +308,7 @@ private fun ParentLogin(back: () -> Unit, onIn: (Account) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(pn, { pn = it }, "اسمك", Ic.user)
                 Field(ch, { ch = it }, "اسم الابن الثلاثي", Ic.users)
-                GradePick(g) { g = it }
+                GradePick(g, grades) { g = it }
                 Field(ph, { ph = it }, "رقم الهاتف (7xxxxxxxxx)", Ic.phone, kb = KeyboardType.Phone)
                 Field(code, { code = it }, "معرّف الابن أو كلمة سره", Ic.lock)
             }
@@ -215,5 +329,5 @@ private fun ParentLogin(back: () -> Unit, onIn: (Account) -> Unit) {
 @Composable
 private fun AdminNote(back: () -> Unit) {
     PageHead("الإدارة", "", back)
-    Empty("لوحة الإدارة الأصلية قيد البناء بالمرحلة الثانية. استخدم التطبيق الحالي لحساب الإدارة مؤقتاً.")
+    Empty("لوحة الإدارة بالنسخة الأصلية قيد البناء. حالياً ادخل للإدارة من التطبيق الحالي.")
 }

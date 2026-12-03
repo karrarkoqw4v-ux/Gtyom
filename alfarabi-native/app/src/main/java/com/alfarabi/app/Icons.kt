@@ -42,4 +42,12 @@ object Ic {
     val lock = v("lock", "M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4")
     val teacher = v("teacher", "M3 4h18v12H3z", "M8 20h8", "M12 16v4", "M7 8h6", "M7 11h4")
     val shield = v("shield", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z")
+    val fp = v("fp", "M6.5 7.5A7 7 0 0 1 19 12v1", "M5 11a7 7 0 0 0 0 1.5c0 3 1 5 2 7", "M9 20c-1-2-1.5-4-1.5-7.5a4.5 4.5 0 0 1 9 0V13", "M12 12.5c0 3.5.5 6 2 8", "M16.5 16c0 1.5.3 3 .8 4.5", "M8.5 4.2A9 9 0 0 1 20 7")
+    val scan = v("scan", "M4 8V5a1 1 0 0 1 1-1h3", "M16 4h3a1 1 0 0 1 1 1v3", "M20 16v3a1 1 0 0 1-1 1h-3", "M8 20H5a1 1 0 0 1-1-1v-3", "M7 9v6", "M10 9v6", "M13 9v6", "M17 9v6")
+    val down = v("down", "M6 9l6 6 6-6")
+    val check = v("check", "M5 12.5l4.5 4.5L19 7")
+    val plus = v("plus", "M12 5v14", "M5 12h14")
+    val trash = v("trash", "M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6")
+    val image = v("image", "M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4", "M15.5 9a1.5 1.5 0 1 0 0-.01")
+    val channel = v("channel", "M4 9v6", "M8 7v10", "M4 12h4l9-6v12l-9-6", "M20 10v4")
 }

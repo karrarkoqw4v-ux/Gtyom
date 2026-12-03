@@ -34,6 +34,20 @@ object Auth {
         val a = Account(acc); Store.saveSession(c, a); return Res(a)
     }
 
+    /** الباركود: نفس منطق الويب (المعرّف أو كلمة السر، أو المعرّف داخل نص أطول) */
+    fun byCode(c: Context, raw: String): Student? {
+        val t = raw.trim().uppercase().map { ch -> if (ch in '٠'..'٩') ('0' + (ch - '٠')) else ch }.joinToString("")
+        if (t.isEmpty()) return null
+        fun find(s: School?): Student? {
+            val r = s?.students ?: return null
+            return r.firstOrNull { it.accountId.uppercase() == t || it.password.uppercase() == t }
+                ?: r.firstOrNull { val i = it.accountId.uppercase(); i.isNotEmpty() && Regex("(^|[^A-Z0-9])" + Regex.escape(i) + "($|[^A-Z0-9])").containsMatchIn(t) }
+        }
+        return find(school(c)) ?: (if (Store.refreshSchool(c)) find(Store.school) else null)
+    }
+    fun enterStudent(c: Context, st: Student): Res =
+        enter(c, JSONObject().put("role", "student").put("name", st.name).put("accountId", st.accountId).put("password", st.password).put("grade", st.grade))
+
     fun student(c: Context, name: String, id0: String, pw0: String, grade: String): Res {
         val id = id0.trim().uppercase(); val pw = pw0.trim()
         if (Match.norm(name).split(" ").filter { it.isNotEmpty() }.size < 3) return Res(err = "يرجى كتابة الاسم الثلاثي كاملاً")

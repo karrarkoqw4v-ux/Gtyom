@@ -22,6 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -86,7 +89,9 @@ fun SchedulePage(a: Account, back: (() -> Unit)?) {
 
 @Composable
 fun GradesPage(a: Account, back: (() -> Unit)?) {
-    val p = P
+    val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    tick.let { }
     val list = Store.recs.filter { it.k == "g" }.filter { r ->
         if (a.role == "teacher") Match.norm(r.s("by")) == Match.norm(a.name) || (Match.gradeEq(r.s("gr"), a.grade) && Match.subjKey(r.s("s")) == Match.subjKey(a.subject))
         else Match.same(who(a), r.s("n"))
@@ -94,7 +99,8 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     var sub by remember { mutableStateOf("") }
     val subjects = list.map { it.s("s") }.filter { it.isNotEmpty() }.distinct()
     Scroll {
-        PageHead("الدرجات", if (a.role == "teacher") "الدرجات اللي نشرتها لطلابك" else "درجات " + who(a), back)
+        PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + gradeName(a.grade) else "درجات " + who(a), back)
+        if (a.role == "teacher") AddBtn("نشر درجة") { form = true }
         if (subjects.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", sub == "") { sub = "" }
             subjects.take(3).forEach { s -> Chip(s, sub == s) { sub = s } }
@@ -113,20 +119,25 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
                         T(listOf(if (a.role == "teacher") r.s("s") else "", r.s("ex"), r.s("nt")).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { fmtDate(r.ts) }, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                         if (r.s("by").isNotEmpty() && a.role != "teacher") T("أ. " + r.s("by") + " · " + fmtDate(r.ts), 12.sp, FontWeight.SemiBold, p.tx3, lines = 1)
                     }
+                    if (a.role == "teacher" && Match.norm(r.s("by")) == Match.norm(a.name)) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
             }
         }
     }
+    if (form) GradeForm(a, { form = false }) { form = false; tick++ }
 }
 
 @Composable
 fun AbsencePage(a: Account, back: (() -> Unit)?) {
-    val p = P
+    val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    tick.let { }
     val list = Store.recs.filter { it.k == "a" }.filter { r ->
         if (a.role == "teacher") Match.gradeEq(r.s("gr"), a.grade) else Match.same(who(a), r.s("n"))
     }
     Scroll {
         PageHead("الغيابات", if (a.role == "teacher") gradeName(a.grade) else who(a), back)
+        if (a.role == "teacher") AddBtn("تسجيل غياب") { form = true }
         if (list.isEmpty()) Empty(if (a.role == "teacher") "لا توجد غيابات مسجلة" else "لا توجد غيابات مسجلة 👏")
         list.forEach { r ->
             Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
@@ -136,20 +147,25 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
                         T(if (a.role == "teacher") r.s("n") else "غياب يوم " + r.s("d"), 16.sp, FontWeight.ExtraBold, lines = 1)
                         T(listOf(if (a.role == "teacher") r.s("d") else "", if (r.s("by").isNotEmpty()) "سجّله: " + r.s("by") else "", fmtDate(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
                     }
+                    if (a.role == "teacher" && Match.norm(r.s("by")) == Match.norm(a.name)) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
             }
         }
     }
+    if (form) AbsenceForm(a, { form = false }) { form = false; tick++ }
 }
 
 @Composable
 fun PlansPage(a: Account, back: (() -> Unit)?) {
-    val p = P
+    val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    tick.let { }
     val list = Store.recs.filter { it.k == "lp" }.filter { r ->
         if (a.role == "teacher") r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name) else Match.gradeEq(r.s("gr"), a.grade) || r.s("gr") == a.grade
     }
     Scroll {
-        PageHead("التحاضير", gradeName(a.grade), back)
+        PageHead("التحاضير", gradeName(a.grade) + if (a.role == "teacher") " · " + a.subject else "", back)
+        if (a.role == "teacher") AddBtn("تحضير جديد") { form = true }
         if (list.isEmpty()) Empty("لا توجد تحاضير منشورة بعد")
         list.forEach { r ->
             Glass(Modifier.fillMaxWidth()) {
@@ -159,11 +175,13 @@ fun PlansPage(a: Account, back: (() -> Unit)?) {
                         T(r.s("title").ifEmpty { "تحضير" }, 16.5.sp, FontWeight.ExtraBold)
                         T(listOf(r.s("s"), if (r.s("by").isNotEmpty()) "أ. " + r.s("by") else "", fmtDate(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
                     }
+                    if (a.role == "teacher" && (r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name))) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
                 if (r.s("d").isNotEmpty()) { Spacer(Modifier.height(10.dp)); T(r.s("d"), 15.sp, FontWeight.SemiBold, p.tx) }
             }
         }
     }
+    if (form) PlanForm(a, { form = false }) { form = false; tick++ }
 }
 
 @Composable
@@ -228,6 +246,7 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
             Row3("حسابي", Ic.user, 1, a.name) { nav.go(Route("account")) },
             Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) }
         ))
+        BioRow(a)
         ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية 6.0", onClick = null)))
         ListCard(listOf(Row3("تسجيل الخروج", Ic.out, 6) { ask = true }))
         if (ask) Glass(Modifier.fillMaxWidth()) {
@@ -238,6 +257,21 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
             }
         }
     }
+}
+
+@Composable
+fun BioRow(a: Account) {
+    val c = LocalContext.current
+    var on by remember { mutableStateOf(Bio.saved(c)) }; var msg by remember { mutableStateOf("") }
+    fun flip() {
+        msg = ""
+        if (on) { Bio.disable(c); on = false; msg = "تم إيقاف الدخول بالبصمة"; return }
+        val act = c as? androidx.fragment.app.FragmentActivity ?: return
+        Bio.enable(act, a) { m -> if (m.isEmpty()) { on = true; msg = "تم حفظ حسابك بالبصمة ✓ تكدر تدخل بيها من شاشة الدخول" } else if (m != "-") msg = m }
+    }
+    ListCard(listOf(Row3("الدخول بالبصمة", Ic.fp, 2, if (on) "مفعّل على هذا الجهاز" else "سجّل دخولك بعد بالبصمة بدل كتابة البيانات",
+        trailing = { Toggle(on) { flip() } }) { flip() }))
+    if (msg.isNotEmpty()) Msg(msg, ok = msg.contains("✓") || msg.contains("إيقاف"))
 }
 
 @Composable
