@@ -19,7 +19,7 @@
   D.body.appendChild(host);
   var NAME = ''; try { NAME = (JSON.parse(localStorage.getItem('alfarabi_sess_acc') || '{}').name) || ''; } catch (e) {}
   var FIRST = NAME.split(' ')[0] || 'محمد';
-  var cur = null, stack = [];
+  var cur = null, stack = [], retStack = [];
   var TABS = { 0: 'home', 1: 'sch', 2: 'chat', 3: 'grd', 4: 'more' };
   function bar(on) { var b = D.getElementById('sk-bar'); if (!b) return; [].forEach.call(b.querySelectorAll('button'), function (x) { x.classList.toggle('on', x.dataset.k === on); }); }
   function personal(h) {
@@ -118,8 +118,9 @@
     var rows = [IT('b1', 'chat', isT ? 'محادثة المدرسين' : 'المحادثات', isT ? 'الطلاب والمدرسون والإدارة' : 'المدرسون والإدارة', '').replace('class="it"', 'class="it" data-act="dr" data-id="chat"'),
       IT('b6', 'info', 'صفحة المدرسة', 'الإعلانات والتبليغات', '').replace('class="it"', 'class="it" data-act="school"')];
     if (isAdm()) { var sec = ''; try { sec = (par || W).localStorage.getItem('alfarabi_admin_section') || ''; } catch (e) {} (sec === 'prep' ? ['4', '5'] : ['1', '2', '3']).forEach(function (g) { rows.push(IT('b3', 'users', 'كروب ' + GN[g], 'محادثة الصف', '').replace('class="it"', 'class="it" data-act="agroup" data-g="' + g + '"')); }); }
+    if (isAdm()) rows.push(IT('b4', 'user', 'تواصل ولي الأمر', 'حسابات أولياء الأمور ومراسلتهم', '').replace('class="it"', 'class="it" data-act="parents"'));
     else if (isT) rows.push(IT('b3', 'users', 'كروب الطلاب', 'محادثة صفوفك', '').replace('class="it"', 'class="it" data-act="group"'));
-    if (isT) rows.push(IT('b5', 'book', 'قنوات المادة', 'الملازم والشروحات', '').replace('class="it"', 'class="it" data-act="channels"'));
+    if (isT && !isAdm()) rows.push(IT('b5', 'book', 'قنوات المادة', 'الملازم والشروحات', '').replace('class="it"', 'class="it" data-act="channels"'));
     h += GP.apply(null, rows);
     return h;
   }
@@ -155,9 +156,11 @@
   }
   var lockUntil = 0;
   function click(sel) { var e = D.querySelector(sel); if (e) { e.click(); return true; } return false; }
-  function toOld(fn) { lockUntil = Date.now() + 1800; host.style.display = 'none'; var b = D.getElementById('sk-bar'); if (b) b.style.display = ''; try { fn(); } catch (e) { console.log('route', e); } }
+  var retTo = null, entryT = null, entryCh = false, entrySh = false;
+  function ttl() { var t = D.querySelector('#card .title'); return t ? (t.textContent || '').trim() : ''; }
+  function toOld(fn) { retTo = cur || 'الرئيسية — طالب'; retStack = stack.slice(); entryT = null; entryCh = false; setTimeout(function () { entryT = ttl(); var c = D.getElementById('ch'); entryCh = !!(c && c.classList.contains('on')); var sh = D.getElementById('sheet'); entrySh = !!(sh && sh.classList.contains('open')); }, 450); setTimeout(function () { if (!entryT) entryT = ttl(); }, 1200); lockUntil = Date.now() + 1800; host.style.display = 'none'; var b = D.getElementById('sk-bar'); if (b) b.style.display = ''; try { fn(); } catch (e) { console.log('route', e); } }
   var IDS = { announcements: 'announcements', posts: 'posts', mylevel: 'mylevel', handouts: 'handouts', bots: 'bots', support: 'support', grades: 'grades', absence: 'absence', plans: 'plans', prof: 'prof' };
-  function viaHome(id) { toOld(function () { var o = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o) { o.click(); return; } if (!isStu()) { click('.burger'); setTimeout(function () { var o2 = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o2) o2.click(); else { click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); } }, 220); return; } click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); }); }
+  function viaHome(id) { toOld(function () { var o = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o) { o.click(); return; } if (true) { click('.burger'); setTimeout(function () { var o2 = D.querySelector('#drawer .option[data-id="' + id + '"]'); if (o2) o2.click(); else { click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); } }, 220); return; } click('.nb[data-v=home]'); setTimeout(function () { if (!click('.af-hq-btn[data-hq=' + id + ']')) toast2(); }, 90); }); }
   function toast2() { host.style.display = 'block'; }
   function act(a, el) {
     switch (a) {
@@ -165,6 +168,7 @@
       case 'sch': show('الجدول'); break;
       case 'dr': viaHome(el.dataset.id); break;
       case 'logout': viaHome('logout'); break;
+      case 'parents': toOld(function () { click('.nb[data-v=parents]'); }); break;
       case 'agroup': try { (par && par.openAdminChat ? par : W).openAdminChat(el.dataset.g); } catch (e) { console.log(e); } break;
       case 'grades': viaHome('grades'); break; case 'absence': viaHome('absence'); break; case 'plans': viaHome('plans'); break;
       case 'handouts': viaHome('handouts'); break; case 'level': viaHome('mylevel'); break; case 'posts': viaHome('posts'); break; case 'bell': viaHome('announcements'); break;
@@ -300,17 +304,32 @@
       show(m, false); bar(x.dataset.k);
     }, true);
   }
-  W.__m3 = { show: show, caps: function () { return ORDER; } };
+  W.__m3 = { show: show, caps: function () { return ORDER; }, cur: function () { return cur; }, vis: function () { return host.style.display !== 'none'; } };
   var started = 0;
   function ENABLED() { if (isAdm()) return true; var r = CURU().role; return isStu() || r === 'teacher' || r === 'parent'; }
+  D.addEventListener('click', function (e) {
+    if (!ENABLED() || !retTo || host.style.display !== 'none') return;
+    var ov = e.target.closest && (e.target.closest('#overlay') || (e.target.closest('#sheet') && e.target.closest('[data-k],.option,button')));
+    if (ov && entrySh) { setTimeout(function () { var sh = D.getElementById('sheet'); if (retTo && host.style.display === 'none' && !(sh && sh.classList.contains('open')) && ttl() === entryT && !D.querySelector('.sp') && !(D.getElementById('ch') && D.getElementById('ch').classList.contains('on'))) { var r = retTo; retTo = null; stack = retStack; show(r, false); } }, 400); }
+    var spb = e.target.closest && e.target.closest('.sp .sp-top .sp-i, .sp-top .sp-i');
+    if (spb) { setTimeout(function () { if (retTo && host.style.display === 'none' && !D.querySelector('.sp')) { var r = retTo; retTo = null; stack = retStack; show(r, false); } }, 120); return; }
+    var cb = e.target.closest && e.target.closest('#ch #cb');
+    if (cb) { if (entryCh) setTimeout(function () { if (retTo && host.style.display === 'none') { var r = retTo; retTo = null; stack = retStack; show(r, false); } }, 80); return; }
+    var b = e.target.closest && e.target.closest('#card .back, #card #back, #back');
+    if (!b) return;
+    var t = ttl();
+    if (entryT === null || t === entryT || !t) { e.stopImmediatePropagation(); e.preventDefault(); var r = retTo; retTo = null; entryT = null; stack = retStack; show(r, false); }
+  }, true);
+  function overlayOpen() { var c = D.getElementById('ch'), sh = D.getElementById('sheet'), dr = D.getElementById('drawer'); return !!(D.querySelector('.sp') || (c && c.classList.contains('on')) || (sh && sh.classList.contains('open')) || (dr && dr.classList.contains('open'))); }
   function tick() {
     if (!ENABLED()) { host.style.display = 'none'; return; }
     hook();
     if (!started && D.getElementById('sk-bar') && D.getElementById('card')) { started = 1; show('الرئيسية — طالب', false); }
-    else if (started && host.style.display === 'none' && Date.now() > lockUntil && D.querySelector('#card .hbn, #card .af-hq-grid')) show('الرئيسية — طالب', false);
+    else if (started && host.style.display === 'none' && Date.now() > lockUntil && !overlayOpen() && D.querySelector('#card .hbn, #card .af-hq-grid')) { var r = retTo || 'الرئيسية — طالب'; retTo = null; stack = retStack; show(r, false); }
+    D.body.classList.toggle('m3on', true);
   }
   new MutationObserver(tick).observe(D.body, { childList: true, subtree: true }); setInterval(tick, 700); tick();
-  var hs = D.createElement('style'); hs.textContent = '#sk-home,.skp{display:none!important}#sk-bar{z-index:25!important}'; D.head.appendChild(hs);
+  var hs = D.createElement('style'); hs.textContent = 'body.m3on #card>.hbn,body.m3on #card>.af-hq-grid,body.m3on #card>.rows,body.m3on #card:has(>.af-hq-grid)>*{visibility:hidden!important}#sk-home,.skp{display:none!important}#sk-bar{z-index:25!important}'; D.head.appendChild(hs);
 }
 
   try { window.USER_CSS = (window.USER_CSS || '') + '<script>(' + run.toString() + ')(' + JSON.stringify(CSS) + ',' + JSON.stringify(J1) + ',' + JSON.stringify(J2) + ')<\/script>'; } catch (e) {}

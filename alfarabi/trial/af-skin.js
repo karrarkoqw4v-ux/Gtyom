@@ -150,6 +150,16 @@
     '#lvlMid span.lvl-t:not(:first-child){color:var(--sk-tx)!important}#lvlMid span.lvl-t:not(:first-child) small{color:var(--sk-mu)!important}.logo img{width:72%!important;height:72%!important;object-fit:contain!important;padding:0!important;border-radius:0!important}' +
     'body::before,body::after{content:"";position:fixed;left:0;right:0;height:44px;z-index:3;pointer-events:none}body::before{top:0;background:linear-gradient(#13100e,transparent)}body::after{bottom:0;background:linear-gradient(transparent,#13100e)}' +
     '.pv-stage,.pv-steps,.pv-msg{color:var(--sk-tx)!important}' +
+    '#afDev{background:rgba(20,14,10,.45)!important}#afDev .s{background:var(--sk-bg)!important;color:var(--sk-tx)!important;border-radius:30px 30px 0 0!important;border:1px solid var(--sk-bd)!important;box-shadow:0 -14px 40px rgba(0,0,0,.25)!important}' +
+    '#afDev .ic{background:var(--sk-grad)!important;box-shadow:0 10px 24px rgba(196,87,58,.35)!important;border-radius:22px!important}#afDev h3{color:var(--sk-tx)!important}#afDev p{color:var(--sk-mu)!important}' +
+    '#afDev .inf{background:var(--sk-gl2)!important;border:1px solid var(--sk-bd)!important;color:var(--sk-tx)!important;border-radius:20px!important}#afDev .inf span{color:var(--sk-mu)!important}#afDev .inf b.g{color:#4f9a6a!important}#afDev .inf b.r{color:var(--sk-ac2)!important}' +
+    '#afDev input{background:var(--sk-field)!important;border:1px solid var(--sk-bd)!important;color:var(--sk-tx)!important;border-radius:18px!important}' +
+    '#afDev .ok{background:var(--sk-grad)!important;box-shadow:0 10px 22px rgba(196,87,58,.3)!important;border-radius:22px!important}#afDev .ok:active{transform:scale(.97)!important}#afDev .no{color:var(--sk-mu)!important}#afDev .pg{background:var(--sk-gl2)!important}' +
+    '#afUpdO{background:rgba(20,14,10,.45)!important}#afUpdC{background:var(--sk-bg)!important;color:var(--sk-tx)!important;border-radius:30px 30px 0 0!important;border:1px solid var(--sk-bd)!important}' +
+    '#afUpdC h3 button{background:var(--sk-gl2)!important;color:var(--sk-tx)!important}#afUpdC .r{background:var(--sk-gl2)!important;border:1px solid var(--sk-bd)!important;border-radius:18px!important}' +
+    '#afUpdC .st{background:var(--sk-gl2)!important;color:var(--sk-ac2)!important;border-radius:18px!important}#afUpdC .st.ok{color:#4f9a6a!important}#afUpdC .st.err{color:#c0392b!important}' +
+    '#afUpdC .pb div{background:var(--sk-grad)!important}#afUpdC .go{background:var(--sk-grad)!important;border-radius:22px!important;box-shadow:0 10px 22px rgba(196,87,58,.3)!important}' +
+    '#afUpdC h4,#afUpdC li small,#afUpdC .ft{color:var(--sk-mu)!important}#afUpdC li{border-color:var(--sk-bd)!important}#afUpdBtn{display:none!important}' +
     '.sheet,.dlg,.modal{border-radius:30px!important}' ;
 
   /* رفع الأولوية: يتفوق على طبقات الأنماط المتأخرة (AFX_HEAD وغيرها) */
