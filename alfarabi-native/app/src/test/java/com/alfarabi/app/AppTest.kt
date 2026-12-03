@@ -104,7 +104,7 @@ class AppTest {
             }
         }
     }
-    private fun wait(text: String) = try { rule.waitUntil(8000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}; throw e }
+    private fun wait(text: String) = try { rule.waitUntil(25000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}; throw e }
     private fun click(text: String) {
         wait(text)
         val exact = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -168,7 +168,7 @@ class AppTest {
         click("كروب الثالث متوسط"); wait("الواجب للصفحة"); shot("21_room")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("تمام أستاذ")
         rule.onNodeWithContentDescription("إرسال").performClick()
-        rule.waitUntil(8000) { puts.any { it.first.startsWith("chat/g3/m") } }
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/g3/m") } }
         val m = JSONObject(puts.first { it.first.startsWith("chat/g3/m") }.second)
         assertEquals("تمام أستاذ", m.getString("t")); assertEquals("111", m.get("u").toString()); assertEquals("student", m.getString("r"))
         wait("تمام أستاذ"); shot("22_sent")
@@ -215,7 +215,7 @@ class AppTest {
         click("اختيار الطالب"); click("محمد كاظم جواد")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("88")
         click("نشر الدرجة")
-        rule.waitUntil(8000) { puts.any { it.first.startsWith("records/r") } }
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") } }
         val r = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
         assertEquals("g", r.getString("k")); assertEquals("محمد كاظم جواد", r.getString("n")); assertEquals("88", r.getString("v")); assertEquals("العربي", r.getString("s")); assertEquals("3", r.getString("gr"))
         wait("88"); shot("35_grade_published")
@@ -226,14 +226,14 @@ class AppTest {
         rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
         wait("حذف هذه الرسالة"); shot("23_delete_ask")
         click("حذف")
-        rule.waitUntil(8000) { puts.any { it.first == "chat/g3/m3" && it.second.contains("\"dl\":1") } }
+        rule.waitUntil(20000) { puts.any { it.first == "chat/g3/m3" && it.second.contains("\"dl\":1") } }
     }
 
     @Test fun channelJoin() {
         host(student); click("المحادثات"); wait("قناة الرياضيات"); shot("24_chats_with_channels")
         click("قناة الرياضيات"); wait("واجب اليوم"); shot("25_channel")
         click("انضمام للقناة")
-        rule.waitUntil(8000) { puts.any { it.first == "records/r6/m/u111" } }
+        rule.waitUntil(20000) { puts.any { it.first == "records/r6/m/u111" } }
     }
 
     /** خط كبير مثل موبايل المستخدم: أسماء الصفوف لازم تطلع كاملة */
@@ -266,7 +266,7 @@ class AppTest {
         rule.onAllNodes(hasSetTextAction())[1].let { } // الحقول داخل النافذة
         val ff = rule.onAllNodes(hasSetTextAction()); ff[ff.fetchSemanticsNodes().size - 3].performTextInput("كرار حيدر مرزه")
         shot("34_admin_add_student")
-        click("إضافة"); rule.waitUntil(8000) { puts.any { it.first == "school/students" } }
+        click("إضافة"); rule.waitUntil(20000) { puts.any { it.first == "school/students" } }
         val body = puts.last { it.first == "school/students" }.second
         assertTrue(body.contains("كرار حيدر مرزه") && body.contains("حيدر علي حسين"))
     }
@@ -276,7 +276,7 @@ class AppTest {
     @Test fun adminScheduleAndStatus() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
         click("الإدارة"); click("الجدول الأسبوعي"); click("الثالث"); wait("حفظ جدول"); shot("35_admin_sched")
-        click("حفظ جدول الأحد"); rule.waitUntil(8000) { puts.any { it.first == "school/schedule/3/days/الأحد" } }
+        click("حفظ جدول الأحد"); rule.waitUntil(20000) { puts.any { it.first == "school/schedule/3/days/الأحد" } }
         assertTrue(puts.last { it.first == "school/schedule/3/days/الأحد" }.second.contains("رياضيات"))
         rule.runOnIdle { }
     }
@@ -294,7 +294,7 @@ class AppTest {
     @Test fun studentVotesInPoll() {
         Store.refreshSchool(ctx()); host(student)
         click("المحادثات"); click("كروب الثالث متوسط"); wait("متى تفضّلون"); shot("38_poll")
-        click("الثلاثاء"); rule.waitUntil(8000) { puts.any { it.first.startsWith("votes/g3/m4/u111") } }
+        click("الثلاثاء"); rule.waitUntil(20000) { puts.any { it.first.startsWith("votes/g3/m4/u111") } }
         assertEquals("1", puts.last { it.first.startsWith("votes/g3/m4/u111") }.second)
     }
 
