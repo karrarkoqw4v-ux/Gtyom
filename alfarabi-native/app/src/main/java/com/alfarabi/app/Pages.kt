@@ -49,13 +49,13 @@ fun annsFor(a: Account): List<Ann> {
 fun AnnCard(n: Ann) {
     val p = P
     Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
-        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().height(170.dp))
+        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { Viewer.img = n.image }, crop = false)
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Badge(Ic.mega, Tints[0].first, Tints[0].second, 34.dp); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) { T(n.title, 16.5.sp, FontWeight.ExtraBold); T(listOf(n.targetLabel, fmtDate(n.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 12.5.sp, FontWeight.SemiBold, p.tx3) }
             }
-            if (n.desc.isNotEmpty()) { Spacer(Modifier.height(8.dp)); T(n.desc, 15.sp, FontWeight.SemiBold, p.tx2) }
+            if (n.desc.isNotEmpty()) { Spacer(Modifier.height(8.dp)); MoreText(n.desc, 15.sp) }
         }
     }
 }
@@ -235,7 +235,7 @@ fun AnnsPage(a: Account, back: (() -> Unit)?) {
     Scroll {
         PageHead("الإعلانات", "إعلانات وتبليغات المدرسة", back)
         if (list.isEmpty() && imp.isEmpty()) Empty("لا توجد إعلانات حالياً")
-        imp.forEach { r -> AnnCard(Ann(r.id, r.s("title"), r.s("body"), "", "all", r.s("from"), r.ts)) }
+        imp.forEach { r -> AnnCard(Ann(r.id, r.s("title"), r.s("body"), r.s("img"), "all", r.s("from"), r.ts)) }
         list.forEach { AnnCard(it) }
     }
 }
