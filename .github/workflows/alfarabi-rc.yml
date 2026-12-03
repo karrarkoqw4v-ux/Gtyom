@@ -24,7 +24,7 @@ jobs:
           import re
           p='alfarabi/android/app/src/main/assets/index.html'
           s=open(p,encoding='utf8').read()
-                    s=s.replace('<script src="af-home.js','<script src="af-skin.js"></script><script src="af-ui2.js"></script><script src="af-ui3.js"></script>\n<script src="af-home.js',1)
+          s=s.replace('<script src="af-home.js','<script src="af-skin.js"></script><script src="af-ui2.js"></script><script src="af-ui3.js"></script><script src="af-home.js',1)
           assert 'af-ui3.js' in s
           open(p,'w',encoding='utf8').write(s)
           import json
