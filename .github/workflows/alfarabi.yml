@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/hala-yweuvu, claude/hala-c5per7, main]
-    paths: ["alfarabi/**", ".github/workflows/alfarabi.yml"]
+    paths: ["alfarabi/**", "!alfarabi/trial/**", "!alfarabi/trial-apk/**", ".github/workflows/alfarabi.yml"]
 permissions:
   contents: write
 jobs:

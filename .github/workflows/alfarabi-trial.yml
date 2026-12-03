@@ -1,6 +1,9 @@
 name: Build Alfarabi TRIAL APK (design preview, offline demo data, separate app)
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/hala-yweuvu]
+    paths: ["alfarabi/trial/BUILD"]
 permissions:
   contents: write
 jobs:
