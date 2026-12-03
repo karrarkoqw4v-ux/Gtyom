@@ -208,7 +208,7 @@ fun TextCard(t: String, tp: JSONObject) {
 
 /** نص طويل يطوى مع «عرض المزيد» */
 @Composable
-fun MoreText(t: String, size: androidx.compose.ui.unit.TextUnit = 15.5.sp) {
+fun MoreText(t: String, size: androidx.compose.ui.unit.TextUnit = 15.sp) {
     var open by remember(t) { mutableStateOf(false) }
     val long = t.length > 260 || t.count { it == '\n' } > 6
     T(if (long && !open) t.take(240).trimEnd() + "…" else t, size, FontWeight.SemiBold)

@@ -226,9 +226,23 @@ class AppTest {
     @Test fun deleteOwnMessage() {
         host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
         rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
-        wait("حذف هذه الرسالة"); shot("23_delete_ask")
-        click("حذف")
+        wait("خيارات الرسالة"); shot("23_msg_menu"); click("حذف الرسالة")
+        wait("حذف هذه الرسالة"); click("حذف")
         rule.waitUntil(20000) { puts.any { it.first == "chat/g3/m3" && it.second.contains("\"dl\":1") } }
+    }
+
+    @Test fun editAndReportMessage() {
+        host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شكراً أستاذ")
+        rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
+        click("تعديل الرسالة"); wait("حفظ")
+        rule.onAllNodes(hasSetTextAction()).let { n -> n[n.fetchSemanticsNodes().size - 1].performTextClearance(); n[n.fetchSemanticsNodes().size - 1].performTextInput("شكراً جزيلاً") }
+        click("حفظ")
+        rule.waitUntil(20000) { puts.any { it.first == "chat/g3/m3/t" && it.second.contains("شكراً جزيلاً") } && puts.any { it.first == "chat/g3/m3/ed" } }
+        wait("الواجب للصفحة")
+        rule.onNodeWithText("الواجب للصفحة", substring = true).performTouchInput { longClick() }
+        click("إبلاغ عن الرسالة"); click("سب وشتم"); shot("26_report"); click("إرسال البلاغ")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("\"k\":\"rp\"") && it.second.contains("سب وشتم") } }
+        wait("وصل البلاغ")
     }
 
     @Test fun channelJoin() {

@@ -132,6 +132,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "ad_rec:a" -> AdminRecords(a, "a", back)
         "ad_rec:lp" -> AdminRecords(a, "lp", back)
         "account" -> AccountPage(a, back)
+        "reports" -> ReportsPage(a, back)
         else -> Scroll { PageHead(r.title, "", back) }
     }
 }
@@ -251,10 +252,10 @@ fun MorePage(a: Account, nav: Nav) {
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
             }
         }
-        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("الأسئلة الوزارية", Ic.book, "ministry"))
+        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
-            if (a.role == "teacher") add(Triple("الدرجات", Ic.star, "grades")) else add(Triple("التحاضير", Ic.clip, "plans"))
+            if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else add(Triple("التحاضير", Ic.clip, "plans"))
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })

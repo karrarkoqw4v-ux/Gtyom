@@ -68,7 +68,7 @@ fun T(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.SemiBold,
     val st = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = sz, lineHeight = if (only) sz * 1.25f else if (lh == TextUnit.Unspecified) size * 1.6f else lh,
         lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None))
     if (only || !Emoji.has(text)) Text(text, modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st)
-    else Text(Emoji.styled(text, size * 1.3f), modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st)
+    else Text(Emoji.styled(text, size * 1.2f), modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st)
 }
 
 /** الإيموجي: نفس إيموجيات النظام الأصلية، بس أكبر وبالوسط مع الكتابة؛ والرسالة اللي كلها إيموجي تطلع كبيرة */

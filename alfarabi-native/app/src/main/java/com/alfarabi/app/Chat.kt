@@ -36,14 +36,14 @@ import java.util.Date
 import java.util.Locale
 
 /** رسالة محادثة: نفس بنية الويب chat/g<الغرفة>/m<id> */
-data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false, val q: String = "", val opts: List<String> = emptyList(), val deleted: Boolean = false)
+data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false, val q: String = "", val opts: List<String> = emptyList(), val deleted: Boolean = false, val edited: Boolean = false)
 
 object ChatApi {
     fun parse(it: JSONObject): Msg? {
         if (it.has("c") || it.optLong("ts") <= 0 || it.optBoolean("del")) return null
         return Msg(it.optLong("id", it.optLong("ts")), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
             it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
-            it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"))
+            it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"), it.has("ed"))
     }
     fun parseAll(o: JSONObject): List<Msg> = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.mapNotNull { parse(it) }.distinctBy { it.id.toString() + "_" + it.ts }.sortedBy { it.ts }.toList()
     fun load(c: Context, room: String, limit: Int = 80): List<Msg>? = loadRaw(c, room, limit)?.let { parseAll(it) }
@@ -74,6 +74,20 @@ object ChatApi {
             if (ev == "patch" && data is JSONObject) { val mm = m.optJSONObject(f) ?: JSONObject().also { m.put(f, it) }; for (x in data.keys()) mm.put(x, data.opt(x)) }
             else if (data == null || data == JSONObject.NULL) m.remove(f) else m.put(f, data)
         }
+    }
+    fun edit(c: Context, room: String, m: Msg, text: String? = null, img: String? = null): Boolean {
+        val base = "chat/g" + Net.okKey(room) + "/m${m.id}"
+        val a = text?.let { Net.put(c, "$base/t", JSONObject.quote(it)) } ?: true
+        val b = img?.let { Net.put(c, "$base/img", JSONObject.quote(it)) } ?: true
+        return a && b && Net.put(c, "$base/ed", "1")
+    }
+    val REASONS = listOf("كلمة غير أخلاقية", "كلام سيء", "سب وشتم", "إساءة لزميل أو تنمر", "إساءة لمدرس", "سخرية واستهزاء", "تهديد أو تخويف", "صور أو محتوى غير لائق", "أخرى")
+    fun report(c: Context, room: String, m: Msg, a: Account, why: String, note: String): Boolean {
+        val id = System.currentTimeMillis()
+        val txt = m.text.ifEmpty { if (m.img.isNotEmpty()) "[صورة]" else if (m.hasAud) "[رسالة صوتية]" else "" }
+        val gr = if (room.matches(Regex("^[1-5]$"))) room else a.grade
+        return Store.addRec(c, JSONObject().put("id", id).put("k", "rp").put("ts", id).put("g", room).put("gr", gr).put("mid", m.id).put("mt", txt.take(500))
+            .put("sn", m.name).put("su", m.uid).put("srole", m.role).put("rn", a.name).put("ru", a.uid).put("rr", a.role).put("why", why).put("nt", note.take(200)).put("st", "new"))
     }
     fun groupImg(g: String): String = Store.school?.groupImgs?.get(g) ?: ""
     fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList()): Msg? {
@@ -254,20 +268,12 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                         val nv = if (mine == i) null else i
                         votes = votes + (msg.id to ((votes[msg.id] ?: emptyMap()) - ("u" + Net.okKey(a.uid)) + (if (nv != null) mapOf(("u" + Net.okKey(a.uid)) to nv) else emptyMap())))
                         scope.launch { if (!withContext(Dispatchers.IO) { ChatApi.vote(c, room, msg.id, a.uid, nv) }) err = "ما انحفظ التصويت" }
-                    } else null) { if (!msg.deleted && (msg.uid == a.uid || a.role == "admin")) delAsk = msg }
+                    } else null) { if (!msg.deleted && !msg.poll) delAsk = msg }
                 }
             }
         }
         if (err.isNotEmpty() && msgs != null) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
-        delAsk?.let { d ->
-            Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp), pad = 12.dp) {
-                T("حذف هذه الرسالة عند الجميع؟", 15.sp, FontWeight.ExtraBold); Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { PrimaryBtn("حذف") { delAsk = null; scope.launch { if (withContext(Dispatchers.IO) { ChatApi.delete(c, room, d, a) }) msgs = msgs?.map { if (it.id == d.id) it.copy(deleted = true, text = "", img = "", aud = "", hasAud = false, poll = false) else it } else err = "تعذّر الحذف" } } }
-                    Box(Modifier.weight(1f)) { ChipFill("إلغاء", false) { delAsk = null } }
-                }
-            }
-        }
+        delAsk?.let { d -> MsgMenu(a, room, d, { delAsk = null }) { upd -> msgs = msgs?.map { if (it.id == d.id) upd(it) else it } } }
         if (recOn) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(8.dp))
@@ -333,7 +339,8 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
     val p = P
     val sh = if (me) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
     val fg = if (me) Color.White else p.tx
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
+        if (!me) { Avatar("", m.name, 32.dp, logo = m.role == "admin"); Spacer(Modifier.width(6.dp)) }
         Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, if (me) Color(0xDDFFFFFF) else p.tx2)
@@ -354,10 +361,100 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            if (!m.deleted && m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, fg, big = true)
-            T(TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
+            if (!m.deleted && m.text.isNotEmpty()) T(m.text, 15.sp, FontWeight.SemiBold, fg, big = true)
+            T((if (m.edited && !m.deleted) "تم التعديل · " else "") + TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
         }
     }
 }
 
 fun roleTag(r: String) = when (r) { "teacher" -> " · مدرّس"; "admin" -> " · الإدارة"; "parent" -> " · ولي أمر"; else -> "" }
+
+/** خيارات الرسالة (ضغطة مطوّلة) مثل النسخة القديمة: نسخ، تعديل الرسالة، تعديل الصورة، حذف، إبلاغ */
+@Composable
+fun MsgMenu(a: Account, room: String, m: Msg, dismiss: () -> Unit, update: ((Msg) -> Msg) -> Unit) {
+    val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
+    val mine = m.uid == a.uid; val staff = a.role == "teacher" || a.role == "admin"
+    var mode by remember { mutableStateOf("menu") }; var text by remember { mutableStateOf(m.text) }; var why by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true; val d = withContext(Dispatchers.IO) { Media.imageData(c, uri, 1100, 78) }
+            val ok = d != null && withContext(Dispatchers.IO) { ChatApi.edit(c, room, m, img = d) }
+            busy = false; if (ok) { update { it.copy(img = d!!, edited = true) }; dismiss() } else msg = "ما انحفظ التعديل"
+        }
+    }
+    when (mode) {
+        "menu" -> FormSheet("خيارات الرسالة", dismiss) {
+            val rows = buildList {
+                if (m.text.isNotEmpty()) add(Row3("نسخ النص", Ic.file, 1) {
+                    (c.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("msg", m.text)); dismiss()
+                })
+                if (mine && m.img.isNotEmpty()) add(Row3("تعديل الصورة", Ic.image, 2) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+                if (mine && !m.hasAud) add(Row3("تعديل الرسالة", Ic.edit, 3) { mode = "edit" })
+                if (mine || staff) add(Row3("حذف الرسالة", Ic.trash, 6) { mode = "del" })
+                if (!mine && a.role != "admin") add(Row3("إبلاغ عن الرسالة", Ic.shield, 0) { mode = "report" })
+            }
+            ListCard(rows); if (busy) Msg("جاري الحفظ...", true); Msg(msg)
+        }
+        "edit" -> FormSheet("تعديل الرسالة", dismiss) {
+            Area(text, { text = it }, "اكتب الرسالة"); Msg(msg)
+            PrimaryBtn("حفظ", busy = busy) {
+                val t = text.trim(); if (t.isEmpty() && m.img.isEmpty()) return@PrimaryBtn
+                busy = true; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.edit(c, room, m, text = t) }; busy = false; if (ok) { update { it.copy(text = t, edited = true) }; dismiss() } else msg = "ما انحفظ التعديل" }
+            }
+        }
+        "del" -> FormSheet("حذف هذه الرسالة عند الجميع؟", dismiss) {
+            Msg(msg)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { PrimaryBtn("حذف", busy = busy) { busy = true; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.delete(c, room, m, a) }; busy = false; if (ok) { update { it.copy(deleted = true, text = "", img = "", aud = "", hasAud = false, poll = false) }; dismiss() } else msg = "تعذّر الحذف" } } }
+                Box(Modifier.weight(1f)) { ChipFill("إلغاء", false) { dismiss() } }
+            }
+        }
+        "report" -> FormSheet("إبلاغ عن الرسالة", dismiss) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.field).padding(12.dp)) {
+                T(m.name, 13.sp, FontWeight.ExtraBold, p.acc); T(m.text.ifEmpty { if (m.img.isNotEmpty()) "[صورة]" else "[رسالة صوتية]" }.take(300), 14.5.sp, FontWeight.SemiBold)
+            }
+            T("سبب البلاغ", 15.sp, FontWeight.ExtraBold)
+            ChatApi.REASONS.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { r -> Box(Modifier.weight(1f)) { ChipFill(r, why == r) { why = r } } }; if (row.size == 1) Spacer(Modifier.weight(1f)) } }
+            Field(note, { note = it }, "اكتب ملاحظة (اختياري)", Ic.edit)
+            Msg(msg)
+            PrimaryBtn("إرسال البلاغ", busy = busy) {
+                if (why.isEmpty()) { msg = "اختر سبب البلاغ"; return@PrimaryBtn }
+                if (Store.recs.any { it.k == "rp" && it.s("ru") == a.uid && it.s("mid") == m.id.toString() && it.s("g") == room }) { msg = "سبق وأبلغت عن هذه الرسالة"; return@PrimaryBtn }
+                busy = true; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.report(c, room, m, a, why, note.trim()) }; busy = false; if (ok) { msg = ""; mode = "done" } else msg = "ما وصل البلاغ، حاول مرة ثانية" }
+            }
+            ChipFill("لا أريد إرسال بلاغ", false) { dismiss() }
+        }
+        else -> FormSheet("وصل البلاغ ✓", dismiss) { T("وصل البلاغ للإدارة والمدرس، شكراً لك.", 15.sp, FontWeight.SemiBold, p.tx2); PrimaryBtn("تمام") { dismiss() } }
+    }
+}
+
+/** بلاغات الطلبة (للمدرس والإدارة): سجلات k='rp' */
+@Composable
+fun ReportsPage(a: Account, back: () -> Unit) {
+    val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
+    var tick by remember { mutableIntStateOf(0) }; tick.let { }
+    LaunchedEffect(Unit) { if (withContext(Dispatchers.IO) { Store.refreshRecs(c) }) tick++ }
+    val list = Store.recs.filter { it.k == "rp" && (a.role == "admin" || a.grade.isEmpty() || it.s("gr").take(1) == a.grade.take(1)) }.sortedByDescending { it.ts }
+    Scroll {
+        PageHead("بلاغات الطلبة", "${list.count { it.s("st") == "new" }} بلاغ جديد", back)
+        if (list.isEmpty()) Empty("لا توجد بلاغات")
+        list.forEach { r ->
+            Glass(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T(r.s("why"), 16.sp, FontWeight.ExtraBold, if (r.s("st") == "new") Color(0xFFC0392B) else p.tx, Modifier.weight(1f))
+                    T(if (r.s("st") == "new") "جديد" else "تمت المراجعة", 12.sp, FontWeight.Bold, p.tx3)
+                }
+                T("المُبلَّغ عنه: " + r.s("sn") + roleTag(r.s("srole")) + " · " + ChatApi.roomName(r.s("g").ifEmpty { r.s("gr") }), 13.sp, FontWeight.SemiBold, p.tx2)
+                Spacer(Modifier.height(6.dp))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.field).padding(10.dp)) { T(r.s("mt"), 14.5.sp, FontWeight.SemiBold) }
+                if (r.s("nt").isNotEmpty()) T("ملاحظة: " + r.s("nt"), 13.sp, FontWeight.SemiBold, p.tx2)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T("من " + r.s("rn") + " · " + ago(r.ts), 12.sp, FontWeight.SemiBold, p.tx3, Modifier.weight(1f))
+                    if (r.s("st") == "new") T("تمت المراجعة ✓", 13.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { scope.launch { if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, "st", "\"done\"") }) { r.o.put("st", "done"); tick++ } } }.padding(6.dp))
+                    if (a.role == "admin") DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
+                }
+            }
+        }
+    }
+}
