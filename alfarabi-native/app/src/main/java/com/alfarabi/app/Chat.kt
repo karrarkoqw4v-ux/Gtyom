@@ -337,7 +337,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
         Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, if (me) Color(0xDDFFFFFF) else p.tx2)
-            else if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 300.dp).clip(RoundedCornerShape(16.dp)).clickable { Viewer.img = m.img }, crop = false); Spacer(Modifier.height(4.dp)) }
+            else if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 300.dp).clip(RoundedCornerShape(16.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.poll) {
                 val tot = votes.values.count { it in m.opts.indices }; val mine = votes["u" + Net.okKey(uid)]
@@ -354,7 +354,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            if (!m.deleted && m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, fg)
+            if (!m.deleted && m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, fg, big = true)
             T(TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
         }
     }

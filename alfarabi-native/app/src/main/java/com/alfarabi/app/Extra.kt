@@ -72,7 +72,7 @@ fun MinistryView(key: String, title: String, back: () -> Unit) {
         pages.forEachIndexed { i, d ->
             Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
                 if (d.isNullOrEmpty()) T("تعذّر تحميل الصفحة ${i + 1}", 14.sp, FontWeight.SemiBold, P.tx2, Modifier.padding(16.dp))
-                else NetImage(d, Modifier.fillMaxWidth(), crop = false)
+                else NetImage(d, Modifier.fillMaxWidth().clickable { Viewer.img = d }, crop = false, desc = "صورة")
             }
         }
         if (n > 0 && pages.size < n) Empty("جاري تحميل الصفحات ${pages.size + 1} من $n...")

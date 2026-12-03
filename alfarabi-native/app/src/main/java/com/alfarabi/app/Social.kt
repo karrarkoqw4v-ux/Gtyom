@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -86,27 +87,27 @@ object Viewer {
 fun ViewerOverlay() {
     val im = Viewer.img; val vd = Viewer.video
     if (im == null && vd == null) return
-    Dialog({ Viewer.img = null; Viewer.video = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (im != null) {
-                var bmp by remember(im) { mutableStateOf<Bitmap?>(null) }
-                LaunchedEffect(im) { bmp = withContext(Dispatchers.IO) { if (im.startsWith("/")) BitmapFactory.decodeFile(im) else Img.load(im) } }
-                var sc by remember { mutableFloatStateOf(1f) }; var ox by remember { mutableFloatStateOf(0f) }; var oy by remember { mutableFloatStateOf(0f) }
-                bmp?.let {
-                    Image(it.asImageBitmap(), null, Modifier.fillMaxSize().pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ -> sc = (sc * zoom).coerceIn(1f, 5f); if (sc > 1f) { ox += pan.x; oy += pan.y } else { ox = 0f; oy = 0f } }
-                    }.graphicsLayer(scaleX = sc, scaleY = sc, translationX = ox, translationY = oy), contentScale = ContentScale.Fit)
-                } ?: T("جاري التحميل...", 15.sp, FontWeight.Bold, Color.White, Modifier.align(Alignment.Center))
+    androidx.activity.compose.BackHandler { Viewer.img = null; Viewer.video = null }
+    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { } }) {
+        if (im != null) {
+            var bmp by remember(im) { mutableStateOf<Bitmap?>(null) }; var bad by remember(im) { mutableStateOf(false) }
+            LaunchedEffect(im) { bmp = withContext(Dispatchers.IO) { Img.load(im) }; bad = bmp == null }
+            var sc by remember(im) { mutableFloatStateOf(1f) }; var ox by remember(im) { mutableFloatStateOf(0f) }; var oy by remember(im) { mutableFloatStateOf(0f) }
+            val b = bmp
+            if (b != null) Image(b.asImageBitmap(), "الصورة", Modifier.fillMaxSize()
+                .pointerInput(im) { detectTapGestures(onDoubleTap = { if (sc > 1f) { sc = 1f; ox = 0f; oy = 0f } else sc = 2.5f }) }
+                .pointerInput(im) { detectTransformGestures { _, pan, zoom, _ -> sc = (sc * zoom).coerceIn(1f, 6f); if (sc > 1f) { ox += pan.x; oy += pan.y } else { ox = 0f; oy = 0f } } }
+                .graphicsLayer(scaleX = sc, scaleY = sc, translationX = ox, translationY = oy), contentScale = ContentScale.Fit)
+            else T(if (bad) "تعذّر فتح الصورة" else "جاري التحميل...", 15.sp, FontWeight.Bold, Color.White, Modifier.align(Alignment.Center))
+        }
+        if (vd != null) AndroidView({ ctx ->
+            android.widget.VideoView(ctx).apply {
+                val mc = android.widget.MediaController(ctx); mc.setAnchorView(this); setMediaController(mc)
+                setVideoPath(vd.absolutePath); setOnPreparedListener { start() }
             }
-            if (vd != null) AndroidView({ ctx ->
-                android.widget.VideoView(ctx).apply {
-                    val mc = android.widget.MediaController(ctx); mc.setAnchorView(this); setMediaController(mc)
-                    setVideoPath(vd.absolutePath); setOnPreparedListener { start() }
-                }
-            }, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding())
-            Box(Modifier.statusBarsPadding().padding(14.dp).size(44.dp).clip(CircleShape).background(Color(0x55FFFFFF)).clickable { Viewer.img = null; Viewer.video = null }, contentAlignment = Alignment.Center) {
-                Icon(Ic.x, "إغلاق", tint = Color.White, modifier = Modifier.size(22.dp))
-            }
+        }, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding())
+        Box(Modifier.statusBarsPadding().padding(14.dp).size(46.dp).clip(CircleShape).background(Color(0x66FFFFFF)).clickable { Viewer.img = null; Viewer.video = null }, contentAlignment = Alignment.Center) {
+            Icon(Ic.x, "إغلاق", tint = Color.White, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -118,7 +119,7 @@ fun PostMedia(o: JSONObject) {
     var prog by remember { mutableStateOf<Float?>(null) }; var err by remember { mutableStateOf("") }
     val img = o.optString("img", "")
     if (img.startsWith("data:image") || img.startsWith("http"))
-        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 380.dp).clickable { Viewer.img = img }, crop = false)
+        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 460.dp).clickable { Viewer.img = img }, crop = false, fill = true, desc = "صورة")
     val md = o.optJSONObject("md")
     if (md != null) {
         val k = md.optString("k"); val th = md.optString("th", "")
@@ -132,8 +133,11 @@ fun PostMedia(o: JSONObject) {
                 else when (k) { "img" -> Viewer.img = f.absolutePath; "vid" -> Viewer.video = f; else -> MediaDl.open(c, f, md.optString("t").ifEmpty { "*/*" }) }
             }
         }
-        if (k == "img" || k == "vid") Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 380.dp).background(Color(0x22000000)).clickable { openMd() }, contentAlignment = Alignment.Center) {
-            if (th.isNotEmpty()) NetImage(th, Modifier.fillMaxWidth().heightIn(max = 380.dp), crop = false)
+        var full by remember(md.optString("id")) { mutableStateOf<String?>(null) }
+        if (k == "img") LaunchedEffect(md.optString("id")) { full = withContext(Dispatchers.IO) { MediaDl.get(c, md) }?.absolutePath }
+        if (k == "img" || k == "vid") Box(Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 460.dp).background(Color(0x22000000)).clickable { val f = full; if (f != null) Viewer.img = f else openMd() }, contentAlignment = Alignment.Center) {
+            val src = full ?: th
+            if (src.isNotEmpty()) NetImage(src, Modifier.fillMaxWidth(), crop = false, fill = true, desc = "صورة")
             if (k == "vid") Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0x88000000)), contentAlignment = Alignment.Center) { T("▶", 26.sp, FontWeight.Bold, Color.White) }
             prog?.let { Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xAA000000)).padding(horizontal = 14.dp, vertical = 6.dp)) { T("جاري التحميل ${(it * 100).toInt()}%", 13.sp, FontWeight.Bold, Color.White) } }
         } else Row(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(p.field).clickable { openMd() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -154,29 +158,34 @@ fun PostMedia(o: JSONObject) {
             if (m.optString("t") == "v") Box(Modifier.fillMaxWidth().height(220.dp).background(Color.Black).clickable {
                 scope.launch { val f = withContext(Dispatchers.IO) { if (d.startsWith("data:")) MediaDl.fromData(c, o.optString("id") + "_$i", d, "mp4") else null }; if (f != null) Viewer.video = f else try { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(d))) } catch (_: Throwable) {} }
             }, contentAlignment = Alignment.Center) { Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0x88FFFFFF)), contentAlignment = Alignment.Center) { T("▶", 26.sp, FontWeight.Bold, Color.White) } }
-            else NetImage(d, Modifier.fillMaxWidth().heightIn(max = 420.dp).clickable { Viewer.img = d }, crop = false)
+            else NetImage(d, Modifier.fillMaxWidth().heightIn(max = 460.dp).clickable { Viewer.img = d }, crop = false, fill = true, desc = "صورة")
         }
     }
 }
 
 fun fsz(b: Long): String = when { b <= 0 -> ""; b < 1024 * 1024 -> "${b / 1024} ك.ب"; else -> "%.1f م.ب".format(b / 1048576f) }
 
-/** التفاعلات: map u<uid> -> رقم الإيموجي */
+/** التفاعلات مثل النسخة القديمة: تظهر بس المستخدمة مع العدد، وزر ➕ يفتح قائمة الإيموجيات */
 @Composable
 fun Reactions(set: List<String>, map: JSONObject?, uid: String, enabled: Boolean, onPick: (Int?) -> Unit) {
     val p = P
     val counts = IntArray(set.size); var mine: Int? = null
     map?.keys()?.forEach { k -> val v = map.optInt(k, -1); if (v in set.indices) { counts[v]++; if (k == "u" + Net.okKey(uid)) mine = v } }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        set.forEachIndexed { i, e ->
-            if (counts[i] > 0 || enabled) {
-                val on = mine == i
-                Row(Modifier.clip(RoundedCornerShape(50)).background(if (on) p.acc.copy(alpha = .22f) else p.field).border(1.5.dp, if (on) p.acc else Color.Transparent, RoundedCornerShape(50))
-                    .then(if (enabled) Modifier.clickable { onPick(if (on) null else i) } else Modifier).padding(horizontal = 11.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    T(e, 19.sp, FontWeight.Normal); if (counts[i] > 0) { Spacer(Modifier.width(5.dp)); T(counts[i].toString(), 14.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2) }
-                }
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        set.indices.filter { counts[it] > 0 }.sortedByDescending { counts[it] }.forEach { i ->
+            val on = mine == i
+            Row(Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(if (on) p.acc.copy(alpha = .22f) else p.field).border(1.5.dp, if (on) p.acc else Color.Transparent, RoundedCornerShape(50))
+                .then(if (enabled) Modifier.clickable { onPick(if (on) null else i) } else Modifier).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Text(set[i], fontSize = 17.sp); Spacer(Modifier.width(5.dp)); T(counts[i].toString(), 14.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2)
             }
         }
+        if (enabled) Box(Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(p.field).clickable { open = !open }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            T(if (open) "✕" else "＋ تفاعل", 13.sp, FontWeight.ExtraBold, p.tx2)
+        }
+    }
+    if (open && enabled) Row(Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp)) {
+        set.forEachIndexed { i, e -> Box(Modifier.size(42.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { open = false; onPick(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { androidx.compose.material3.Text(e, fontSize = 23.sp) } }
     }
 }
 

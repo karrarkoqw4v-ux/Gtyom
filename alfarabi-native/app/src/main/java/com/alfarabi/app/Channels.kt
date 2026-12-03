@@ -49,7 +49,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     tick.let { }
     val posts = Store.recs.filter { it.k == "cp" && it.s("ch") == id }.sortedBy { it.ts }
     val owner = ch != null && (isOwner(ch, a) || (isSys(ch) && a.role == "admin"))
-    var member by remember(ch) { mutableStateOf(ch != null && (isMember(ch, a) || isSys(ch))) }
+    var member by remember(ch) { mutableStateOf(ch != null && (isMember(ch, a) || isSys(ch) || (a.role == "student" && a.grade.isNotEmpty() && ch.s("gr") == a.grade))) }
     val list = rememberLazyListState()
     LaunchedEffect(posts.size) { if (posts.isNotEmpty()) list.scrollToItem(posts.lastIndex) }
     /* تسجيل المشاهدة مثل الويب: vw/u<uid> */

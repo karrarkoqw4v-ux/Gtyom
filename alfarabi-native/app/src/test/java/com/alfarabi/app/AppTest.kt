@@ -45,7 +45,7 @@ class AppTest {
       "r3":{"id":3,"k":"g","gr":"3","n":"محمد كاظم جواد","s":"العربي","v":"80","by":"سعد كريم جاسم","ts":${now - 3000}},
       "r4":{"id":4,"k":"a","gr":"3","n":"حيدر علي حسين","d":"الثلاثاء","by":"الإدارة","ts":${now - 4000}},
       "r6":{"id":6,"k":"ch","cn":"قناة الرياضيات","cd":"قناة مادة الرياضيات","s":"math3","gr":"3","o":"902","on":"علي صادق محمد","sj":"الرياضيات","m":{"u902":"902"},"ts":${now - 9000}},
-      "r7":{"id":7,"k":"cp","ch":6,"ts":${now - 8000},"t":"واجب اليوم: تمارين الصفحة 45 كاملة"},
+      "r7":{"id":7,"k":"cp","ch":6,"ts":${now - 8000},"t":"واجب اليوم: تمارين الصفحة 45 كاملة","img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR4nO3NMQ0AAAgDsMnEDVaRggw4mvRvputExGKxWCwWi8VisVj8N150iwpJeUrDJgAAAABJRU5ErkJggg=="},
       "r5":{"id":5,"k":"lp","gr":"3","title":"المعادلات التربيعية","d":"مراجعة القانون العام وحل تمارين الصفحة 45.","s":"الرياضيات","by":"علي صادق","tid":"77","ts":${now - 5000}}}""")
     private val chat = JSONObject("""{
       "m1":{"id":1,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 600000},"t":"السلام عليكم شباب، منو حل واجب الرياضيات؟"},
@@ -232,10 +232,10 @@ class AppTest {
     }
 
     @Test fun channelJoin() {
-        host(student); click("المحادثات"); wait("قناة الرياضيات"); shot("24_chats_with_channels")
+        host(parent); click("المحادثات"); wait("قناة الرياضيات"); shot("24_chats_with_channels")
         click("قناة الرياضيات"); wait("واجب اليوم"); shot("25_channel")
         click("انضمام للقناة")
-        rule.waitUntil(20000) { puts.any { it.first == "records/r6/m/u111" } }
+        rule.waitUntil(20000) { puts.any { it.first == "records/r6/m/u555" } }
     }
 
     /** خط كبير مثل موبايل المستخدم: أسماء الصفوف لازم تطلع كاملة */
@@ -249,6 +249,18 @@ class AppTest {
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }
 
     @Suppress("FunctionName") private fun Espresso_back() { androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle() }
+
+    @Test fun channelImageOpensAndReacts() {
+        host(student); click("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم")
+        rule.waitUntil(15000) { rule.onAllNodesWithContentDescription("صورة").fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithContentDescription("صورة")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitUntil(15000) { rule.onAllNodesWithContentDescription("إغلاق").fetchSemanticsNodes().isNotEmpty() }
+        shot("50_viewer")
+        rule.onAllNodesWithContentDescription("إغلاق")[0].performClick()
+        click("＋ تفاعل"); click("🔥")
+        rule.waitUntil(15000) { puts.any { it.first.contains("/rx/u") && it.second == "2" } }
+        shot("51_reacted")
+    }
 
     @Test fun liveChatEventsAndEmoji() {
         val m = JSONObject()

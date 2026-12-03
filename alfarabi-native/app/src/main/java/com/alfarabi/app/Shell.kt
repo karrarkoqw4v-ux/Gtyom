@@ -72,6 +72,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
             k == "update" -> nav.go(Route("settings"))
         }
     }
+    Box(Modifier.fillMaxSize()) {
     WarmBg {
         val top = nav.stack.lastOrNull()
         AnimatedContent(top ?: Route("tab:" + nav.tab), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "nav") { r ->
@@ -83,6 +84,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
     ViewerOverlay()
+    }
 }
 
 @Composable

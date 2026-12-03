@@ -62,8 +62,8 @@ val Cairo = FontFamily(
 
 @Composable
 fun T(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.SemiBold, color: Color = P.tx, modifier: Modifier = Modifier,
-      align: TextAlign? = null, lines: Int = Int.MAX_VALUE, lh: TextUnit = TextUnit.Unspecified) {
-    val only = Emoji.only(text)
+      align: TextAlign? = null, lines: Int = Int.MAX_VALUE, lh: TextUnit = TextUnit.Unspecified, big: Boolean = false) {
+    val only = big && Emoji.only(text)
     val sz = if (only) size * (if (Emoji.count(text) <= 3) 2.6f else 1.8f) else size
     val st = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = sz, lineHeight = if (only) sz * 1.25f else if (lh == TextUnit.Unspecified) size * 1.6f else lh,
         lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None))

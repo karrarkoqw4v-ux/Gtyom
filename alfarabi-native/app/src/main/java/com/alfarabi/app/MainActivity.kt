@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +75,8 @@ object Img {
     fun load(src: String): Bitmap? {
         cache.get(src)?.let { return it }
         val b = try {
-            if (src.startsWith("data:")) { val raw = Base64.decode(src.substringAfter(","), Base64.DEFAULT); BitmapFactory.decodeByteArray(raw, 0, raw.size) }
+            if (src.startsWith("/")) { val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(src, o); var sm = 1; while (maxOf(o.outWidth, o.outHeight) / sm > 2400) sm *= 2; BitmapFactory.decodeFile(src, BitmapFactory.Options().apply { inSampleSize = sm }) }
+            else if (src.startsWith("data:")) { val raw = Base64.decode(src.substringAfter(","), Base64.DEFAULT); BitmapFactory.decodeByteArray(raw, 0, raw.size) }
             else if (src.startsWith("http")) URL(src).openStream().use { decodeSampled(it.readBytes()) } else null
         } catch (_: Throwable) { null }
         if (b != null) cache.put(src, b); return b
@@ -87,8 +89,9 @@ object Img {
 }
 
 @Composable
-fun NetImage(src: String, modifier: Modifier, crop: Boolean = true) {
+fun NetImage(src: String, modifier: Modifier, crop: Boolean = true, fill: Boolean = false, desc: String? = null) {
     var bmp by remember(src) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(src) { if (src.isNotEmpty()) bmp = withContext(Dispatchers.IO) { Img.load(src) } }
-    bmp?.let { Image(it.asImageBitmap(), null, modifier, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
+    /* fill: الصورة تاخذ عرض البطاقة كامل بنسبة أبعادها الحقيقية */
+    bmp?.let { Image(it.asImageBitmap(), desc, if (fill && it.width > 0) modifier.aspectRatio(it.width.toFloat() / it.height) else modifier, contentScale = if (crop || fill) ContentScale.Crop else ContentScale.Fit) }
 }

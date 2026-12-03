@@ -49,7 +49,7 @@ fun annsFor(a: Account): List<Ann> {
 fun AnnCard(n: Ann) {
     val p = P
     Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
-        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { Viewer.img = n.image }, crop = false)
+        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { Viewer.img = n.image }, crop = false, desc = "صورة")
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Badge(Ic.mega, Tints[0].first, Tints[0].second, 34.dp); Spacer(Modifier.width(10.dp))
