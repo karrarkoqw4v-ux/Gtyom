@@ -84,7 +84,14 @@ class MuteReceiver : BroadcastReceiver() {
 }
 
 class DeclineReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Notifier.cancel(c, "call") }
+    override fun onReceive(c: Context, i: Intent) {
+        Notifier.cancel(c, "call")
+        val r = goAsync()
+        Thread { try { if (Call.active) android.os.Handler(android.os.Looper.getMainLooper()).post { Call.decline(c) } else {
+            val a = Store.session(c); val g = i.getStringExtra("g") ?: ""; val cid = i.getStringExtra("cid") ?: ""
+            if (a != null && g.isNotEmpty()) { val id = System.currentTimeMillis() * 1000; Net.put(c, "chat/g" + Net.okKey(g) + "/m$id", org.json.JSONObject().put("id", id).put("u", a.uid).put("n", a.name).put("c", "cd").put("cid", cid.toLongOrNull() ?: 0L).put("ts", System.currentTimeMillis()).toString()) }
+        } } finally { r.finish() } }.start()
+    }
 }
 
 

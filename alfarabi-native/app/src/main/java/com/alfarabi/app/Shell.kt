@@ -90,6 +90,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
     }
     ViewerOverlay()
     ComposerOverlay(a)
+        CallOverlay(a)
     }
 }
 

@@ -161,10 +161,12 @@ object Sync {
             if (ts <= last || m.opt("u")?.toString() == u.uid) continue
             val age = System.currentTimeMillis() - ts
             if (cv == "cr") {
-                if (false && age <= 45_000 && calls[cid] == null) {
+                if (age <= 45_000 && calls[cid] == null && g.startsWith("d") && !g.startsWith("dsup_")) {
                     calls[cid] = true
                     val uid = m.opt("u")?.toString() ?: ""
-                    Notifier.call(c, m.optString("n", "مكالمة"), photoOf(c, base, uid), cid, key.substring(1))
+                    val nm = m.optString("n", "مكالمة")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { Call.incoming(g, nm, uid, cid.toLongOrNull() ?: 0L) }
+                    if (!AppState.fg) Notifier.call(c, nm, photoOf(c, base, uid), cid, g)
                 }
                 continue
             }

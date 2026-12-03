@@ -44,11 +44,14 @@ data class Msg(val id: Long, val uid: String, val name: String, val role: String
                /** الرد على رسالة: rp = {id, n, t} (نفس النسخة القديمة x.rp.n) */
                val rpId: Long = 0, val rpN: String = "", val rpT: String = "",
                /** مشاركة حساب شخص: pf = {u, n, g, r} */
-               val pfU: String = "", val pfN: String = "", val pfG: String = "")
+               val pfU: String = "", val pfN: String = "", val pfG: String = "",
+               /** سجل مكالمة: ce انتهت / cd رفض (ad = المدة) */
+               val call: String = "")
 
 object ChatApi {
     fun parse(it: JSONObject): Msg? {
-        if (it.has("c") || it.optLong("ts") <= 0 || it.optBoolean("del")) return null
+        if (it.optLong("ts") <= 0 || it.optBoolean("del")) return null
+        if (it.has("c")) { val cv = it.optString("c"); return if (cv == "ce" || cv == "cd") Msg(it.optLong("id", it.optLong("ts")), it.opt("u")?.toString() ?: "", it.optString("n"), "", it.optLong("ts"), "", "", false, ad = it.optInt("dur", 0), call = cv) else null }
         return Msg(it.optLong("id", it.optLong("ts")), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
             it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
             it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"), it.has("ed"),
@@ -217,7 +220,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     var replyTo by remember { mutableStateOf<Msg?>(null) }
     var pollForm by remember { mutableStateOf(false) }
     var recOn by remember { mutableStateOf(false) }; var recSecs by remember { mutableIntStateOf(0) }
-    fun added(m: Msg?) { if (m == null) err = "ما انرسلت، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()) + m; scope.launch { list.scrollToItem((msgs?.size ?: 1) - 1) } } }
+    fun added(m: Msg?) { if (m == null) err = "ما انرسلت، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()).filter { it.id != m.id } + m } }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             err = "جاري إرسال الصورة..."
@@ -258,7 +261,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     }
     LaunchedEffect(Unit) { while (true) { delay(5000); if (msgs?.any { it.poll } == true) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it } } }
     /* الرسالة المحذوفة تختفي نهائياً (بالكروب والخاص) */
-    val shown = msgs?.filter { !it.deleted }
+    val shown = msgs?.filter { !it.deleted }?.distinctBy { it.id.toString() + "_" + it.ts }
     val count = shown?.size ?: 0
     var flash by remember { mutableLongStateOf(0L) }
     var attach by remember { mutableStateOf(false) }
@@ -275,7 +278,10 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     val canPoll = a.role == "teacher" || a.role == "admin"
     val chatSt = remember(room) { ChatStyle.load(c, room) }
     val dm = room.startsWith("d")
+    /* البصمة: بالخاص للجميع، وبالكروبات للإدارة والمدرسين فقط */
+    val canVoice = dm || a.role == "teacher" || a.role == "admin"
     val other = if (dm && !room.startsWith("dsup_")) room.removePrefix("d").split("~").firstOrNull { it != a.uid } ?: "" else ""
+    var callAsk by remember { mutableStateOf(false) }
     fun openInfo() { if (!dm) AppState.open = "nav" to "ginfo:$room" else if (other.isNotEmpty() && other != "admin") AppState.open = "nav" to "user:$other\u0001$title" }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         /* ---- الرأس: صورة + اسم + عدد الأعضاء، والضغط يفتح معلومات الكروب ---- */
@@ -290,6 +296,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                         12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                 }
             }
+            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
             if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
@@ -298,7 +305,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(Modifier.clip(RoundedCornerShape(24.dp)).background(p.gl2).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (m != null && err.isEmpty()) { Avatar(if (dm) "" else ChatApi.groupImg(room), title, 64.dp, logo = true); Spacer(Modifier.height(10.dp)) }
+                    if (m != null && err.isEmpty()) { if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 64.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 64.dp, logo = true); Spacer(Modifier.height(10.dp)) }
                     T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد" }, 15.sp, FontWeight.ExtraBold, align = androidx.compose.ui.text.style.TextAlign.Center)
                     if (m != null && err.isEmpty()) T("أرسل أول رسالة وابدأ المحادثة 👋", 13.5.sp, FontWeight.SemiBold, p.tx2)
                 }
@@ -371,6 +378,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).clickable {
                 val t = text.trim()
                 if (t.isEmpty()) {
+                    if (!canVoice) return@clickable
                     if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
                     else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
                     return@clickable
@@ -380,13 +388,13 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     val sent = withContext(Dispatchers.IO) { ChatApi.send(c, room, a, t, rp = rp) }
                     if (sent == null) { text = t; replyTo = rp; err = "ما انرسلت الرسالة، حاول مرة ثانية" } else added(sent)
                 }
-            }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank()) Ic.mic else Ic.send, if (text.isBlank()) "تسجيل صوت" else "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
+            }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank() && canVoice) Ic.mic else Ic.send, if (text.isBlank() && canVoice) "تسجيل صوت" else "إرسال", tint = if (text.isBlank() && !canVoice) Color(0x99FFFFFF) else Color.White, modifier = Modifier.size(22.dp)) }
         }
     }
     if (attach) FormSheet("إرسال", { attach = false }) {
         ListCard(buildList {
             add(Row3("صورة من المعرض", Ic.image, 1, "صورة تنرسل للمحادثة") { attach = false; picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) })
-            add(Row3("رسالة صوتية", Ic.mic, 2, "سجّل وأرسل") { attach = false
+            if (canVoice) add(Row3("رسالة صوتية", Ic.mic, 2, "سجّل وأرسل") { attach = false
                 if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) })
             if (canPoll) add(Row3("سؤال للطلبة", Ic.poll, 3, "استطلاع بخيارات والطلبة يصوّتون") { attach = false; pollForm = true })
         })
@@ -432,6 +440,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
            first: Boolean = true, last: Boolean = true, group: Boolean = true, flash: Boolean = false,
            onReply: (() -> Unit)? = null, onJump: (Long) -> Unit = {}, onUser: (String, String) -> Unit = { _, _ -> }, onLong: () -> Unit = {}) {
     val p = P; val st = LocalChatSt.current
+    if (m.call.isNotEmpty()) { CallLog(m, me); return }
     val big = 20.dp; val small = 6.dp; val tail = 3.dp
     /* RTL: start = يمين. رسائلي على اليمين وذيلها تحت يمين */
     val sh = if (me) RoundedCornerShape(topStart = if (first) big else small, topEnd = big, bottomEnd = big, bottomStart = if (last) tail else small)
@@ -509,6 +518,18 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
         }
         if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) Box(Modifier.clip(CircleShape).clickable { onUser(m.uid, m.name) }) { UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") } else Spacer(Modifier.width(34.dp)) }
     }
+    }
+}
+
+/** سجل مكالمة داخل المحادثة */
+@Composable
+fun CallLog(m: Msg, me: Boolean) {
+    val p = P; val dc = m.call == "cd"; val ok = !dc && m.ad > 0
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Row(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xCC2A2420) else Color(0xEEFFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ic.phone, null, tint = if (ok) Color(0xFF16A36A) else Color(0xFFE5484D), modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+            T((if (dc) (if (me) "رفضتَ المكالمة" else "رُفضت المكالمة") else if (ok) "مكالمة صوتية · %d:%02d".format(m.ad / 60, m.ad % 60) else "مكالمة فائتة") + " · " + TF.format(Date(m.ts)), 12.5.sp, FontWeight.Bold, p.tx2)
+        }
     }
 }
 

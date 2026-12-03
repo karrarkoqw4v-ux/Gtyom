@@ -97,7 +97,7 @@ class AppTest {
         val c = ApplicationProvider.getApplicationContext<Context>()
         Store.prefs(c).edit().clear().commit(); Store.school = null; Store.recs = emptyList(); Store.dark = false
     }
-    @After fun down() { srv.close(); Net.override = null }
+    @After fun down() { srv.close(); Net.override = null; Call.clear() }
 
     private fun ctx() = ApplicationProvider.getApplicationContext<Context>()
     private fun shot(n: String) { rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png") }
@@ -391,12 +391,32 @@ class AppTest {
         click("حذف الرسالة"); wait("حذف هذه الرسالة"); click("حذف")
         rule.waitUntil(20000) { rule.onAllNodesWithText("شكراً أستاذ", substring = true).fetchSemanticsNodes().isEmpty() }
         assertTrue(rule.onAllNodesWithText("تم حذف", substring = true).fetchSemanticsNodes().isEmpty())
+        // إرسال رسالة بعد الحذف (كان يطلّع من التطبيق)
+        assertTrue(rule.onAllNodesWithContentDescription("تسجيل صوت").fetchSemanticsNodes().isEmpty())
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("رسالة بعد الحذف")
+        rule.onNodeWithContentDescription("إرسال").performClick()
+        wait("رسالة بعد الحذف")
         rule.onAllNodesWithText("محمد كاظم جواد")[0].performClick()
         wait("المستوى بالمدرسة"); wait("متفوق"); shot("90_user_profile")
         click("مشاركة الحساب"); wait("إرسال للكروب"); shot("91_share_sheet"); click("إرسال للكروب")
         rule.waitUntil(20000) { puts.toList().any { it.first.startsWith("chat/g3/m") && it.second.contains("\"pf\"") } }
         wait("تم إرسال الحساب")
         click("مراسلة"); wait("محادثة خاصة"); shot("92_dm_from_profile")
+    }
+
+    @Test fun voiceCallScreens() {
+        host(student); click("المحادثات"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("93_dm_header_call")
+        assertTrue(rule.onAllNodesWithContentDescription("تسجيل صوت").fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithContentDescription("اتصال صوتي").performClick()
+        wait("يرن"); shot("94_call_out")
+        rule.waitUntil(20000) { puts.toList().any { it.second.contains("\"c\":\"cr\"") } }
+        rule.onNodeWithContentDescription("إنهاء").performClick(); wait("تم الإلغاء")
+        rule.waitUntil(20000) { puts.toList().any { it.second.contains("\"c\":\"ce\"") } }
+        rule.waitUntil(8000) { !Call.active }
+        rule.runOnIdle { Call.incoming("d111~901", "سعد كريم جاسم", "901", 777L) }
+        wait("مكالمة صوتية واردة"); shot("95_call_in")
+        rule.onNodeWithContentDescription("رفض").performClick(); rule.waitUntil(20000) { puts.toList().any { it.second.contains("\"c\":\"cd\"") } }
+        rule.waitUntil(8000) { !Call.active }
     }
 
     @Test fun chatDesignDark() {

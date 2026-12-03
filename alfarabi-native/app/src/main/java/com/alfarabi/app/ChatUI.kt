@@ -325,9 +325,12 @@ fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -
                 Spacer(Modifier.width(10.dp)); T("حسب ${evs.size} تقييم من المدرّسين", 13.sp, FontWeight.SemiBold, p.tx2)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (uid != a.uid) Box(Modifier.weight(1f)) { PrimaryBtn("مراسلة") { nav.go(Route("room", ChatApi.dmKey(a, uid), name)) } }
-            Box(Modifier.weight(1f)) { ChipFill("مشاركة الحساب", false) { share = true } }
+        /* أزرار الملف: نفس الحجم والشكل (مثل تيليجرام) */
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val dmk = ChatApi.dmKey(a, uid)
+            if (uid != a.uid) ProfAct(Ic.chat, "مراسلة", true, Modifier.weight(1f)) { nav.go(Route("room", dmk, name)) }
+            if (uid != a.uid && Call.canCall(dmk, a)) ProfAct(Ic.phone, "اتصال", false, Modifier.weight(1f)) { Call.start(c, dmk, name, uid) }
+            ProfAct(Ic.share, "مشاركة الحساب", false, Modifier.weight(1f)) { share = true }
         }
         Msg(msg, msg.startsWith("تم"))
     }
@@ -336,5 +339,15 @@ fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -
         ListCard(rooms.mapIndexed { i, g -> Row3(ChatApi.roomName(g), Ic.users, i, "إرسال للكروب", img = ChatApi.groupImg(g)) {
             share = false; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.send(c, g, a, "👤 $name", pf = JSONObject().put("u", uid).put("n", name).put("g", grade).put("r", role)) } != null; msg = if (ok) "تم إرسال الحساب للكروب ✓" else "ما انرسل، تأكد من الإنترنت" }
         } } + listOf(Row3("خارج التطبيق", Ic.share, 7, "واتساب، تيليجرام...") { share = false; MediaDl.share(c, "$name — " + listOf(if (role == "teacher") "مدرّس" else "طالب", gradeName(grade)).filter { it.isNotEmpty() }.joinToString(" · ") + "\nثانوية الفارابي الأهلية للبنين") }))
+    }
+}
+
+@Composable
+private fun ProfAct(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(20.dp)
+    Column(modifier.fillMaxHeight().clip(sh).then(if (main) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).clickable { onClick() }.padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(icon, label, tint = if (main) Color.White else p.acc, modifier = Modifier.size(24.dp)); Spacer(Modifier.height(6.dp))
+        T(label, 14.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
     }
 }
