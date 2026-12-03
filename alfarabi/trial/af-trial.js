@@ -29,6 +29,6 @@
     var db = { accounts: [{ role: 'student', name: me.name, accountId: me.accountId, password: 'demo', grade: '1', email: 'student.trial@alfarabi.local', fuid: '', pass: '', photo: '', createdAt: now }] };
     var ls = localStorage;
     ls.setItem('alfarabi_school_v1', JSON.stringify(SD)); ls.setItem('alfarabi_chat_v2', JSON.stringify(chat)); ls.setItem('alfarabi_db_v1', JSON.stringify(db));
-    ls.setItem('alfarabi_session', 'student.trial@alfarabi.local'); ls.setItem('alfarabi_sess_acc', JSON.stringify(db.accounts[0]));
+    if (location.hash !== '#login') { ls.setItem('alfarabi_session', 'student.trial@alfarabi.local'); ls.setItem('alfarabi_sess_acc', JSON.stringify(db.accounts[0])); } else { ls.removeItem('alfarabi_session'); ls.removeItem('alfarabi_sess_acc'); }
   } catch (e) {}
 })();
