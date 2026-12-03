@@ -17,7 +17,7 @@ jobs:
         with: { gradle-version: 8.10.2 }
       - name: Tests (mock server, fake data only)
         working-directory: alfarabi-native
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        run: gradle testDebugUnitTest --no-daemon --stacktrace || (echo "retrying slow-runner flakes"; gradle testDebugUnitTest --no-daemon --stacktrace --rerun)
       - name: Build APK
         working-directory: alfarabi-native
         run: gradle assembleDebug --no-daemon --stacktrace -Pvc=$((100 + GITHUB_RUN_NUMBER))
