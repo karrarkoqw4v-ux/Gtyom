@@ -133,6 +133,10 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "ad_rec:lp" -> AdminRecords(a, "lp", back)
         "account" -> AccountPage(a, back)
         "reports" -> ReportsPage(a, back)
+        "evals" -> EvalsPage(a, back)
+        "kid" -> KidPage(a, back)
+        "mkch" -> MakeChannelPage(a, nav, back)
+        "support" -> SupportPage(a, nav, back)
         else -> Scroll { PageHead(r.title, "", back) }
     }
 }
@@ -246,7 +250,7 @@ fun MorePage(a: Account, nav: Nav) {
         PageHead("المزيد", "", null)
         Glass(Modifier.fillMaxWidth(), pad = 14.dp, onClick = { nav.go(Route("account")) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(54.dp).clip(CircleShape).background(P.accB), contentAlignment = Alignment.Center) { T(a.first.take(1), 22.sp, FontWeight.ExtraBold, Color.White) }
+                UserAvatar(a.uid, a.name, 54.dp, admin = a.role == "admin")
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { T(a.name, 17.sp, FontWeight.ExtraBold, lines = 1); T(a.roleName + (if (a.grade.isNotEmpty()) " · " + gradeName(a.grade) else ""), 13.5.sp, FontWeight.SemiBold, P.tx2) }
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
@@ -255,11 +259,11 @@ fun MorePage(a: Account, nav: Nav) {
         val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
-            if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else add(Triple("التحاضير", Ic.clip, "plans"))
+            if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); add(Triple("التحاضير", Ic.clip, "plans")) }
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
-        ListCard(listOf(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
+        ListCard(listOf(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }, Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
     }
 }
 

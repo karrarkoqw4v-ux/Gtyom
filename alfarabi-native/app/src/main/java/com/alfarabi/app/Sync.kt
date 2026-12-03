@@ -42,12 +42,12 @@ object Sync {
     private fun sleep(ms: Long) { try { Thread.sleep(ms) } catch (_: InterruptedException) {} }
     private fun p(c: Context) = Store.prefs(c)
 
-    private class U(val uid: String, val role: String, val grade: String, val name: String, val child: String)
+    private class U(val uid: String, val role: String, val grade: String, val name: String, val child: String, val stage: List<String> = emptyList())
     private fun user(c: Context): U? {
         val a = Store.session(c) ?: return null
         var g = a.grade
         if (a.role == "parent" && g.isEmpty()) g = Store.school?.students?.firstOrNull { Match.sameStudentName(it.name, a.child) }?.grade ?: ""
-        return U(a.uid, a.role, g, a.name, a.child)
+        return U(a.uid, a.role, g, a.name, a.child, if (a.role == "teacher") a.stageGrades else emptyList())
     }
 
     // ---------- شبكة ----------
@@ -78,6 +78,7 @@ object Sync {
         g.startsWith("d") -> g.substring(1).split("~").contains(u.uid)
         u.role == "admin" -> false
         u.role == "parent" -> g == "p"
+        u.role == "teacher" -> g in u.stage || g == u.grade
         else -> g == (u.grade.ifEmpty { "2" })
     }
 

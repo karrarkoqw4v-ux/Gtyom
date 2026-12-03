@@ -96,8 +96,10 @@ fun rememberPublisher(): (JSONObject, (Boolean) -> Unit) -> Unit {
 fun GradeForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
     var st by remember { mutableStateOf("") }; var ex by remember { mutableStateOf("") }; var v by remember { mutableStateOf("") }; var nt by remember { mutableStateOf("") }
     var pick by remember { mutableStateOf(false) }; var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    var gg by remember { mutableStateOf(a.grade.take(1).takeIf { it in a.stageGrades } ?: a.stageGrades.first()) }
     val pub = rememberPublisher()
     FormSheet("نشر درجة · " + a.subject, dismiss) {
+        GradePick(gg, a.stageGrades) { gg = it; st = "" }
         SelectField(st.ifEmpty { "اختيار الطالب" }, st.isNotEmpty(), Ic.user) { pick = true }
         Field(ex, { ex = it }, "نوع الامتحان (مثلاً: الشهر الأول)", Ic.clip)
         Field(v, { v = it.take(6) }, "الدرجة", Ic.star, kb = KeyboardType.Number)
@@ -107,19 +109,21 @@ fun GradeForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
             if (st.isEmpty()) { msg = "اختر الطالب"; return@PrimaryBtn }
             if (v.isBlank()) { msg = "اكتب الدرجة"; return@PrimaryBtn }
             val id = System.currentTimeMillis(); busy = true
-            pub(JSONObject().put("id", id).put("k", "g").put("gr", a.grade).put("n", st).put("s", a.subject).put("v", v.trim()).put("nt", nt.trim()).put("ex", ex.trim()).put("ts", id).put("by", a.name)) { ok ->
+            pub(JSONObject().put("id", id).put("k", "g").put("gr", gg).put("n", st).put("s", a.subject).put("v", v.trim()).put("nt", nt.trim()).put("ex", ex.trim()).put("ts", id).put("by", a.name)) { ok ->
                 busy = false; if (ok) done() else msg = "ما انحفظت، تأكد من الإنترنت" }
         }
     }
-    if (pick) PickSheet("طلاب " + gradeName(a.grade), myStudents(a), st, { pick = false }) { st = it; pick = false }
+    if (pick) PickSheet("طلاب " + gradeName(gg), studentsOf(gg), st, { pick = false }) { st = it; pick = false }
 }
 
 @Composable
 fun AbsenceForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
     var st by remember { mutableStateOf("") }; var d by remember { mutableStateOf(todayName().takeIf { it in DAYS5 } ?: "الأحد") }
     var pick by remember { mutableStateOf(false) }; var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    var gg by remember { mutableStateOf(a.grade.take(1).takeIf { it in a.stageGrades } ?: a.stageGrades.first()) }
     val pub = rememberPublisher()
-    FormSheet("تسجيل غياب · " + gradeName(a.grade), dismiss) {
+    FormSheet("تسجيل غياب · " + a.subject, dismiss) {
+        GradePick(gg, a.stageGrades) { gg = it; st = "" }
         SelectField(st.ifEmpty { "اختيار الطالب" }, st.isNotEmpty(), Ic.user) { pick = true }
         T("اليوم", 14.sp, FontWeight.Bold, P.tx2)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { DAYS5.take(3).forEach { x -> Box(Modifier.weight(1f)) { ChipFill(x, d == x) { d = x } } } }
@@ -128,11 +132,11 @@ fun AbsenceForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
         PrimaryBtn("تسجيل الغياب", busy = busy) {
             if (st.isEmpty()) { msg = "اختر الطالب"; return@PrimaryBtn }
             val id = System.currentTimeMillis(); busy = true
-            pub(JSONObject().put("id", id).put("k", "a").put("gr", a.grade).put("n", st).put("d", d).put("ts", id).put("by", a.name)) { ok ->
+            pub(JSONObject().put("id", id).put("k", "a").put("gr", gg).put("n", st).put("d", d).put("ts", id).put("by", a.name)) { ok ->
                 busy = false; if (ok) done() else msg = "ما انحفظ، تأكد من الإنترنت" }
         }
     }
-    if (pick) PickSheet("طلاب " + gradeName(a.grade), myStudents(a), st, { pick = false }) { st = it; pick = false }
+    if (pick) PickSheet("طلاب " + gradeName(gg), studentsOf(gg), st, { pick = false }) { st = it; pick = false }
 }
 
 @Composable

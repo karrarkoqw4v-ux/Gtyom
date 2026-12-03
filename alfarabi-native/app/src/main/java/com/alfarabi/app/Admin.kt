@@ -108,7 +108,7 @@ object AdminAuth {
     }
 }
 
-val Account.stageGrades: List<String> get() = if (o.optString("stage") == "prep") PREP else MID
+val Account.stageGrades: List<String> get() = if (o.optString("stage") == "prep" || (o.optString("stage").isEmpty() && grade.take(1).let { it == "4" || it == "5" })) PREP else MID
 
 /* =====================================================================
    الكتابة على بيانات المدرسة: نقرأ آخر نسخة من الحقل ونعدّل ونرجعه (نفس مسارات الويب)

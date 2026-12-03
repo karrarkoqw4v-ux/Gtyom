@@ -133,6 +133,7 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     val rooms = buildList {
         when (a.role) {
             "parent" -> add(RoomItem("p", "كروب ولي الأمر", "أولياء أمور الطلاب والإدارة", 2))
+            "teacher" -> a.stageGrades.forEach { g -> add(RoomItem(g, ChatApi.roomName(g), "طلاب " + gradeName(g) + " ومدرّسوه", g.toInt())) }
             "admin" -> { a.stageGrades.forEach { g -> add(RoomItem(g, ChatApi.roomName(g), "طلاب ومدرّسو الصف", g.toInt())) }; add(RoomItem("p", "كروب ولي الأمر", "أولياء أمور الطلاب", 2)) }
             else -> if (a.grade.isNotEmpty()) add(RoomItem(a.grade, ChatApi.roomName(a.grade), if (a.role == "teacher") "كروب طلابك" else "زملاؤك ومدرّسو الصف", 0))
         }
@@ -340,7 +341,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
     val sh = if (me) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
     val fg = if (me) Color.White else p.tx
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
-        if (!me) { Avatar("", m.name, 32.dp, logo = m.role == "admin"); Spacer(Modifier.width(6.dp)) }
+        if (!me) { UserAvatar(m.uid, m.name, 32.dp, admin = m.role == "admin"); Spacer(Modifier.width(6.dp)) }
         Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, if (me) Color(0xDDFFFFFF) else p.tx2)

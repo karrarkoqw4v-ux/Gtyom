@@ -188,6 +188,7 @@ class AppTest {
         host(parent); wait("حصص اليوم"); shot("40_parent_home")
         click("الدرجات"); wait("92"); shot("41_parent_grades")
         click("المحادثات"); wait("كروب ولي الأمر"); shot("42_parent_chats")
+        click("المزيد"); click("تفاصيل الطالب"); wait("المستوى"); shot("43_parent_kid")
     }
 
     @Test fun prepStageGrades() {
@@ -221,6 +222,22 @@ class AppTest {
         val r = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
         assertEquals("g", r.getString("k")); assertEquals("محمد كاظم جواد", r.getString("n")); assertEquals("88", r.getString("v")); assertEquals("العربي", r.getString("s")); assertEquals("3", r.getString("gr"))
         wait("88"); shot("35_grade_published")
+    }
+
+    @Test fun teacherStageGroupsAndEvals() {
+        host(teacher); click("المحادثات"); wait(ChatApi.roomName("1")); wait(ChatApi.roomName("2")); shot("36_teacher_stage_groups")
+        click("المزيد"); click("تقييم الطلاب"); wait("حفظ التقييم")
+        click("اختر الطالب"); click("محمد كاظم جواد"); click("جيد جداً"); click("حفظ التقييم")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("\"k\":\"ev\"") } }
+        val r = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
+        assertEquals(4, r.getInt("lv")); assertEquals("محمد كاظم جواد", r.getString("n")); assertEquals("3", r.getString("gr")); shot("37_evals")
+    }
+
+    @Test fun supportAndMakeChannel() {
+        host(teacher); click("المزيد"); click("إنشاء قناة مادة"); wait("إنشاء القناة"); shot("38_mkch")
+        rule.onAllNodes(hasSetTextAction())[2].performTextInput("arabic3")
+        click("إنشاء القناة")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("arabic3") } }
     }
 
     @Test fun deleteOwnMessage() {

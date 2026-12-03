@@ -97,13 +97,13 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
     tick.let { }
     val list = Store.recs.filter { it.k == "g" }.filter { r ->
-        if (a.role == "teacher") Match.norm(r.s("by")) == Match.norm(a.name) || (Match.gradeEq(r.s("gr"), a.grade) && Match.subjKey(r.s("s")) == Match.subjKey(a.subject))
+        if (a.role == "teacher") Match.norm(r.s("by")) == Match.norm(a.name) || (a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } && Match.subjKey(r.s("s")) == Match.subjKey(a.subject))
         else Match.same(who(a), r.s("n"))
     }
     var sub by remember { mutableStateOf("") }
     val subjects = list.map { it.s("s") }.filter { it.isNotEmpty() }.distinct()
     Scroll {
-        PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + gradeName(a.grade) else "درجات " + who(a), back)
+        PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
         if (a.role == "teacher") AddBtn("نشر درجة") { form = true }
         if (subjects.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", sub == "") { sub = "" }
@@ -138,10 +138,10 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
     var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
     tick.let { }
     val list = Store.recs.filter { it.k == "a" }.filter { r ->
-        if (a.role == "teacher") Match.gradeEq(r.s("gr"), a.grade) else Match.same(who(a), r.s("n"))
+        if (a.role == "teacher") a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } else Match.same(who(a), r.s("n"))
     }
     Scroll {
-        PageHead("الغيابات", if (a.role == "teacher") gradeName(a.grade) else who(a), back)
+        PageHead("الغيابات", if (a.role == "teacher") a.stageGrades.joinToString("، ") { gradeName(it) } else who(a), back)
         if (a.role == "teacher") AddBtn("تسجيل غياب") { form = true }
         if (list.isEmpty()) Empty(if (a.role == "teacher") "لا توجد غيابات مسجلة" else "لا توجد غيابات مسجلة 👏")
         list.forEach { r ->
@@ -279,7 +279,7 @@ fun AccountPage(a: Account, back: () -> Unit) {
     Scroll {
         PageHead("حسابي", "", back)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(96.dp).clip(CircleShape).background(P.accB), contentAlignment = Alignment.Center) { T(a.first.take(1), 40.sp, FontWeight.ExtraBold, Color.White) }
+            ProfilePhoto(a)
             Spacer(Modifier.height(10.dp)); T(a.name, 22.sp, FontWeight.ExtraBold, align = TextAlign.Center); T(a.roleName, 14.sp, FontWeight.SemiBold, P.tx2)
         }
         val rows = buildList {
