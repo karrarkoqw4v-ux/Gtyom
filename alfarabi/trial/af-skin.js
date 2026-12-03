@@ -111,8 +111,8 @@
     '.card,.card.compact{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:100%!important;max-width:none!important;padding:0!important;display:flex;flex-direction:column;gap:14px}' +
     '.card[hidden]{display:none!important}' +
     '.card>.back{position:static!important;align-self:flex-start;width:42px!important;height:42px!important;border-radius:50%!important;display:grid!important;place-items:center;margin:0!important;background:var(--sk-gl2)!important;border:1px solid var(--sk-bd)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important}' +
-    '.logo{width:92px!important;height:92px!important;border-radius:30px!important;margin:0 auto!important;background:var(--sk-gl2)!important;border:1px solid var(--sk-bd)!important;box-shadow:0 8px 28px rgba(0,0,0,.12)!important;display:grid;place-items:center;overflow:hidden;flex:none}' +
-    '.logo img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:0!important;padding:10px}' +
+    '.logo{position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;width:100px!important;height:100px!important;border-radius:50%!important;margin:0 auto!important;background:var(--sk-gl2)!important;border:1px solid var(--sk-bd)!important;box-shadow:0 8px 28px rgba(0,0,0,.12)!important;display:grid;place-items:center;overflow:hidden;flex:none}' +
+    '.logo img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:50%!important;padding:6px;background:#fff}' +
     '.title,.card h1{font-size:34px!important;font-weight:800!important;line-height:1.25!important;text-align:right!important;margin:0!important;letter-spacing:-.3px}' +
     '#loginCard>.title,#loginCard>.subtitle{text-align:right!important}' +
     '.subtitle,.hint{font-size:15.5px!important;line-height:1.8!important;text-align:right!important;color:var(--sk-mu)!important;margin:-8px 0 0!important}' +
@@ -140,12 +140,12 @@
     '.s-grades{display:flex;flex-wrap:wrap;gap:8px}.grade{border-radius:22px!important;padding:8px 16px!important;font-size:15px!important;font-weight:700!important}' +
     '.error,.s-status,.t-status{text-align:right}' +
     '.welcome{justify-content:center;min-height:calc(100vh - 80px);align-items:center;text-align:center;gap:16px}' +
-    '.welcome .wl-logo{width:120px!important;height:120px!important;border-radius:40px!important;margin:0 auto!important}' +
+    '.welcome .wl-logo{width:130px!important;height:130px!important;border-radius:50%!important;margin:0 auto!important}' +
     '.welcome .wl-glow,.welcome .wl-hi,.welcome .wl-bar{display:none!important}' +
     '.welcome .wl-t,.welcome .wl-s{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--sk-tx)!important;text-align:center!important;animation:none!important;opacity:1!important}' +
     '.welcome .wl-t{font-size:30px!important;font-weight:800!important;margin:0!important}.welcome .wl-s{font-size:16px!important;font-weight:500!important;color:var(--sk-mu)!important;margin:0!important}' +
     '.welcome .wl-go{width:calc(100% - 32px)!important;position:absolute;bottom:0}' +
-    '.card:not(.welcome)>.logo{display:none!important}.lvlbtn,.lvl{opacity:1!important;filter:none!important;animation:none!important}' +
+    '.card:not(#studentCard):not(#teacherCard):not(#parentCard):not(#adminCard):not(.welcome)>.logo{display:none!important}.lvlbtn,.lvl{opacity:1!important;filter:none!important;animation:none!important}' +
     '#loginCard>.logo{display:none!important}#lvlMid{background:transparent!important;border:0!important;color:var(--sk-tx)!important}#lvlMid .lvl-t,#lvlMid *{color:var(--sk-tx)!important}#lvlMid .lvl-t small{color:var(--sk-mu)!important}#lvlMid .lvl-ico,#lvlMid .lvl-ico *{color:#fff!important;stroke:#fff!important}#lvlMid small,#lvlMid span{color:inherit}' +
     '.pv-stage,.pv-steps,.pv-msg{color:var(--sk-tx)!important}' +
     '.sheet,.dlg,.modal{border-radius:30px!important}' ;
