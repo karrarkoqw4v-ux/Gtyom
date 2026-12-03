@@ -407,7 +407,7 @@
   }
 
   window.AFChatLoad = function (g, cb) {
-    loadRoom(g, cb, 150);
+    loadRoom(g, cb, 80);
   };
 
   /* بث حي (SSE) لعدة غرف بنفس الوقت: المفتوحة أولاً ثم صف الطالب وأحدث المحادثات (حتى 4).
@@ -575,7 +575,7 @@
           if (window.AFAccountsNow) window.AFAccountsNow(4000);
         } catch (e) {}
         maintainRoomStream();
-        activeGroups().forEach(function (g) { loadRoom(g, null, 150); });
+        activeGroups().forEach(function (g) { loadRoom(g, null, 80); });
         discoverRemoteRooms();
         verifyOutgoing(true);
         var b0 = document.getElementById('afNet');
@@ -679,7 +679,7 @@
     raceEndpoints(function () {
       maintainRoomStream();
       activeGroups().forEach(function (g) {
-        loadRoom(g, null, 150);
+        loadRoom(g, null, 80);
       });
       discoverRemoteRooms();
       verifyOutgoing(true);

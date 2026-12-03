@@ -7,7 +7,7 @@
   /* ======================= المستخدم (طالب/مدرس/ولي أمر) ======================= */
   try {
     var src = window.userMain && window.userMain.toString();
-    if (src) {
+    if (false && src) {
       var n0 = 0;
       var r = function (a, b) { if (src.indexOf(a) < 0) { try { console.warn('af-sched2 miss: ' + a.slice(0, 60)); } catch (e) { } return; } src = src.split(a).join(b); n0++; };
       /* دالتا الدوام والأوقات بحسب إعدادات الصف */
