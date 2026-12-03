@@ -262,7 +262,8 @@ class AppTest {
         click("دخول"); wait("غير صحيحة")
         f[1].performTextClearance(); f[1].performTextInput("secret123")
         click("دخول"); wait("إدارة المدرسة"); shot("31_admin_home")
-        click("لوحة الإدارة".let { "الإدارة" }); wait("لوحة الإدارة"); shot("32_admin_panel")
+        repeat(5) { if (rule.onAllNodesWithText("لوحة الإدارة").fetchSemanticsNodes().isEmpty()) { Thread.sleep(500); click("الإدارة") } }
+        wait("لوحة الإدارة"); shot("32_admin_panel")
         click("الطلاب"); click("الثالث"); wait("حيدر علي حسين"); shot("33_admin_students")
         click("إضافة طالب"); wait("إضافة طالب ·")
         rule.onAllNodes(hasSetTextAction())[1].let { } // الحقول داخل النافذة
