@@ -43,6 +43,7 @@ class Nav {
 data class TabDef(val label: String, val icon: ImageVector, val key: String)
 
 fun tabsFor(a: Account) = when (a.role) {
+    "admin" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الإدارة", Ic.shield, "manage"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("الملازم", Ic.file, "handouts"), TabDef("المزيد", Ic.grid, "more"))
     "teacher" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("التحاضير", Ic.clip, "plans"), TabDef("المزيد", Ic.grid, "more"))
     else -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("الدرجات", Ic.star, "grades"), TabDef("المزيد", Ic.grid, "more"))
 }
@@ -53,6 +54,8 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
     val ver = rememberDataVersion()
     val act = LocalContext.current as? android.app.Activity
     BackHandler { if (!nav.back()) act?.moveTaskToBack(true) }
+    val ctx = LocalContext.current
+    if (a.role == "admin") LaunchedEffect(a) { if (!kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdminAuth.stillValid(ctx, a) }) onLogout() }
     val tabs = tabsFor(a)
     WarmBg {
         val top = nav.stack.lastOrNull()
@@ -62,13 +65,15 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
                 else PageScreen(r, a, nav, dark, onDark, onLogout)
             }
         }
-        if (top == null || (top.k != "room" && top.k != "chan")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
+        if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
 }
 
 @Composable
 fun TabScreen(key: String, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () -> Unit) = when (key) {
-    "home" -> Home(a, nav)
+    "home" -> if (a.role == "admin") AdminHome(a, nav) else Home(a, nav)
+    "manage" -> AdminPanel(a, nav, null)
+    "handouts" -> HandoutsPage(a, nav, null)
     "sched" -> SchedulePage(a, null)
     "chats" -> ChatsPage(a, nav, null)
     "grades" -> GradesPage(a, null)
@@ -92,6 +97,22 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "ministry" -> MinistryPage(a, nav, back)
         "min" -> MinistryView(r.arg, r.title, back)
         "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
+        "handouts" -> HandoutsPage(a, nav, back)
+        "hd" -> HandoutView(a, r.arg, r.title, back)
+        "manage" -> AdminPanel(a, nav, back)
+        "ad_st" -> AdminPeople(a, false, back)
+        "ad_te" -> AdminPeople(a, true, back)
+        "ad_status" -> AdminStatus(a, back)
+        "ad_sched" -> AdminSchedule(a, back)
+        "ad_ann" -> AdminAnns(a, back)
+        "ad_days" -> AdminDays(back)
+        "ad_ver" -> AdminVerify(a, back)
+        "ad_page" -> AdminSchoolPage(back)
+        "ad_acc" -> AdminAccounts(a, nav, back)
+        "ad_pass" -> AdminPassword(a, back)
+        "ad_rec:g" -> AdminRecords(a, "g", back)
+        "ad_rec:a" -> AdminRecords(a, "a", back)
+        "ad_rec:lp" -> AdminRecords(a, "lp", back)
         "account" -> AccountPage(a, back)
         else -> Scroll { PageHead(r.title, "", back) }
     }
@@ -151,12 +172,13 @@ fun Home(a: Account, nav: Nav) {
                 15.sp, FontWeight.SemiBold, p.tx2)
             if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
         }
+        UpdateCard(auto = true)
         TodayCard(grade, nav)
         val tiles = when (a.role) {
             "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
                 Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"))
             else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("صفحة المدرسة", Ic.school, "school"))
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
         }
         tiles.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -187,7 +209,9 @@ fun TodayCard(grade: String, nav: Nav) {
             Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
-        if (lessons.isEmpty()) T(if (day == "الجمعة" || day == "السبت") "عطلة نهاية الأسبوع" else "لا يوجد جدول منشور لهذا اليوم", 14.sp, FontWeight.SemiBold, p.tx2)
+        val hol = Store.school?.days?.get(day)
+        if (hol?.first == "holiday") T("عطلة" + (if (hol.second.isNotEmpty()) " — " + hol.second else ""), 15.sp, FontWeight.ExtraBold, p.acc)
+        else if (lessons.isEmpty()) T(if (day == "الجمعة" || day == "السبت") "عطلة نهاية الأسبوع" else "لا يوجد جدول منشور لهذا اليوم", 14.sp, FontWeight.SemiBold, p.tx2)
         else lessons.forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(p.field), contentAlignment = Alignment.Center) { T("${i + 1}", 13.sp, FontWeight.ExtraBold, p.acc) }
@@ -209,10 +233,11 @@ fun MorePage(a: Account, nav: Nav) {
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
             }
         }
-        val items = buildList {
+        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("الأسئلة الوزارية", Ic.book, "ministry"))
+        else buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
             if (a.role == "teacher") add(Triple("الدرجات", Ic.star, "grades")) else add(Triple("التحاضير", Ic.clip, "plans"))
-            add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
+            add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
         ListCard(listOf(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))

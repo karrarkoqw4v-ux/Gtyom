@@ -15,8 +15,8 @@ android {
         if (!official) applicationIdSuffix = ".n"
         minSdk = 26
         targetSdk = 34
-        versionCode = 100
-        versionName = "6.0.0-native"
+        versionCode = (project.findProperty("vc") as String?)?.toInt() ?: 100
+        versionName = "6.0." + ((project.findProperty("vc") as String?)?.toInt()?.minus(100) ?: 0) + "-native"
     }
     signingConfigs {
         getByName("debug") {

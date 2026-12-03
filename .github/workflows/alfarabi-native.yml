@@ -20,14 +20,16 @@ jobs:
         run: gradle testDebugUnitTest --no-daemon --stacktrace
       - name: Build APK
         working-directory: alfarabi-native
-        run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Save APK (does NOT touch dist/latest.json)
+        run: gradle assembleDebug --no-daemon --stacktrace -Pvc=$((100 + GITHUB_RUN_NUMBER))
+      - name: Save APK + native-only update manifest (does NOT touch the official dist/latest.json)
         run: |
           mkdir -p alfarabi-native/apk
           cp alfarabi-native/app/build/outputs/apk/debug/app-debug.apk alfarabi-native/apk/alfarabi-native.apk
+          VC=$((100 + GITHUB_RUN_NUMBER)); SHA=$(sha256sum alfarabi-native/apk/alfarabi-native.apk | cut -d' ' -f1); SZ=$(stat -c%s alfarabi-native/apk/alfarabi-native.apk)
+          printf '{"versionCode":%s,"versionName":"6.0.%s-native","url":"https://raw.githubusercontent.com/%s/%s/alfarabi-native/apk/alfarabi-native.apk","sha256":"%s","size":%s}\n' "$VC" "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$SHA" "$SZ" > alfarabi-native/apk/latest.json
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add -f alfarabi-native/apk/alfarabi-native.apk
+          git add -f alfarabi-native/apk/alfarabi-native.apk alfarabi-native/apk/latest.json
           git commit -m "Native test APK [skip ci]" || exit 0
           git pull --rebase origin "$GITHUB_REF_NAME" || true
           git push origin "HEAD:$GITHUB_REF_NAME"

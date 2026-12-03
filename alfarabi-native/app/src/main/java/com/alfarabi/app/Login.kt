@@ -122,7 +122,7 @@ fun LoginFlow(onIn: (Account) -> Unit) {
                 "teacher" -> TeacherLogin(grades, ::back, onIn)
                 "parent" -> ParentLogin(grades, ::back, onIn)
                 "myacc" -> MyAccount(::back, onIn)
-                "admin" -> AdminNote(::back)
+                "admin" -> AdminLogin(stage, ::back, onIn)
             }
         }
     }
@@ -330,10 +330,4 @@ private fun ParentLogin(grades: List<String>, back: () -> Unit, onIn: (Account) 
         }
         Busy({ Auth.parentPrev(c, ch, pw) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
     }
-}
-
-@Composable
-private fun AdminNote(back: () -> Unit) {
-    PageHead("الإدارة", "", back)
-    Empty("لوحة الإدارة بالنسخة الأصلية قيد البناء. حالياً ادخل للإدارة من التطبيق الحالي.")
 }

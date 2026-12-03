@@ -35,7 +35,7 @@ import java.util.Date
 import java.util.Locale
 
 /** رسالة محادثة: نفس بنية الويب chat/g<الغرفة>/m<id> */
-data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false)
+data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false, val q: String = "", val opts: List<String> = emptyList())
 
 object ChatApi {
     fun load(c: Context, room: String, limit: Int = 80): List<Msg>? {
@@ -43,19 +43,32 @@ object ChatApi {
         val o = Net.obj(t) ?: return emptyList()
         return o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { !it.has("c") && it.optLong("ts") > 0 && !it.optBoolean("del") }.map {
             Msg(it.optLong("id"), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
-                it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"))
+                it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
+                it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() })
         }.sortedBy { it.ts }.toList()
     }
-    fun send(c: Context, room: String, a: Account, text: String, img: String = ""): Msg? {
+    fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList()): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
         if (img.isNotEmpty()) j.put("img", img)
-        return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString())) Msg(ts, a.uid, a.name, a.role, ts, text, img, false) else null
+        if (aud.isNotEmpty()) j.put("aud", aud).put("ad", ad)
+        if (opts.isNotEmpty()) j.put("q", q).put("o", org.json.JSONArray(opts.map { JSONObject().put("t", it) }))
+        return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString(), 60000)) Msg(ts, a.uid, a.name, a.role, ts, text, img, aud.isNotEmpty(), aud, ad, opts.isNotEmpty(), q, opts) else null
     }
+    /** الأصوات: votes/g<الغرفة>/m<id>/u<uid> = رقم الخيار (نفس الويب) */
+    fun votes(c: Context, room: String): Map<Long, Map<String, Int>>? {
+        val o = Net.obj(Net.get(c, "votes/g" + Net.okKey(room)) ?: return null) ?: return emptyMap()
+        return o.keys().asSequence().mapNotNull { k -> k.removePrefix("m").toLongOrNull()?.let { id -> id to (o.optJSONObject(k)?.let { v -> v.keys().asSequence().associateWith { u -> v.optInt(u, -1) } } ?: emptyMap()) } }.toMap()
+    }
+    fun vote(c: Context, room: String, id: Long, uid: String, i: Int?): Boolean = Net.put(c, "votes/g" + Net.okKey(room) + "/m$id/u" + Net.okKey(uid), i?.toString() ?: "null")
+    /** المحادثات الخاصة الموجودة للإدارة */
+    fun adminDms(c: Context): List<String> = Net.obj(Net.get(c, "chat", "?shallow=true"))?.keys()?.asSequence()?.filter { it.startsWith("gd") && it.contains("admin") }?.map { it.removePrefix("g") }?.toList() ?: emptyList()
+    fun dmKey(a: Account, other: String) = "d" + listOf(a.uid, other).sorted().joinToString("~")
     fun delete(c: Context, room: String, id: Long): Boolean = Net.put(c, "chat/g" + Net.okKey(room) + "/m$id", "null")
 
     /** صورة من المعرض: تصغير وضغط ثم data:URL (نفس شكل الويب عند عدم توفر رافع الصور) */
-    fun imageData(c: Context, uri: android.net.Uri): String? = try {
+    fun imageData(c: Context, uri: android.net.Uri): String? = Media.imageData(c, uri)
+    private fun imageDataOld(c: Context, uri: android.net.Uri): String? = try {
         val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
         var sm = 1; while (maxOf(o.outWidth, o.outHeight) / sm > 2000) sm *= 2
@@ -75,16 +88,23 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     val rooms = buildList {
         when (a.role) {
             "parent" -> add(RoomItem("p", "كروب ولي الأمر", "أولياء أمور الطلاب والإدارة", 2))
+            "admin" -> { a.stageGrades.forEach { g -> add(RoomItem(g, ChatApi.roomName(g), "طلاب ومدرّسو الصف", g.toInt())) }; add(RoomItem("p", "كروب ولي الأمر", "أولياء أمور الطلاب", 2)) }
             else -> if (a.grade.isNotEmpty()) add(RoomItem(a.grade, ChatApi.roomName(a.grade), if (a.role == "teacher") "كروب طلابك" else "زملاؤك ومدرّسو الصف", 0))
         }
     }
     val c = LocalContext.current
-    var teachers by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    if (a.role == "teacher") LaunchedEffect(Unit) {
-        teachers = withContext(Dispatchers.IO) {
-            val t = Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22teacher%22") ?: Net.get(c, "accounts")
-            val o = Net.obj(t) ?: JSONObject()
-            o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { it.optString("role") == "teacher" && !it.optBoolean("kicked") && (it.opt("createdAt")?.toString() ?: "") != a.uid }.toList()
+    var people by remember { mutableStateOf<List<JSONObject>?>(null) }
+    var dms by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            if (a.role == "admin") { dms = ChatApi.adminDms(c); people = accountsAll(c) ?: emptyList() }
+            else {
+                val all = Net.obj(Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22teacher%22") ?: Net.get(c, "accounts"))
+                people = all?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }?.filter {
+                    it.optString("role") == "teacher" && !it.optBoolean("kicked") && (it.opt("createdAt")?.toString() ?: "") != a.uid &&
+                        (a.role == "teacher" || it.optString("grade").isEmpty() || it.optString("grade").contains(if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade))
+                } ?: emptyList()
+            }
         }
     }
     Scroll {
@@ -95,41 +115,68 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             T("القنوات", 19.sp, FontWeight.ExtraBold)
             ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · ")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
         }
-        if (a.role == "teacher") {
-            T("محادثة المدرّسين", 19.sp, FontWeight.ExtraBold)
-            if (teachers.isEmpty()) Empty("جاري التحميل...")
-            else ListCard(teachers.mapIndexed { i, t ->
-                val other = t.opt("createdAt")?.toString() ?: t.optString("name")
-                val k = "d" + listOf(a.uid, other).sorted().joinToString("~")
-                Row3(t.optString("name"), Ic.teacher, i + 3, t.optString("subject")) { nav.go(Route("room", k, t.optString("name"))) }
+        if (a.role == "admin") {
+            T("المحادثات الخاصة", 19.sp, FontWeight.ExtraBold)
+            val p = people
+            if (p == null) Empty("جاري التحميل...")
+            else if (dms.isEmpty()) Empty("لا توجد محادثات خاصة. تقدر تراسل أي شخص من «حسابات المستخدمين»")
+            else ListCard(dms.mapIndexed { i, k ->
+                val other = k.removePrefix("d").split("~").firstOrNull { it != "admin" } ?: ""
+                val acc = p.firstOrNull { (it.opt("createdAt")?.toString() ?: "") == other }
+                val nm = acc?.optString("name") ?: "مستخدم"
+                Row3(nm, Ic.user, i + 2, acc?.let { x -> listOf(x.optString("role").let { r -> when (r) { "student" -> "طالب"; "teacher" -> "مدرّس"; "parent" -> "ولي أمر"; else -> "" } }, gradeName(x.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ") } ?: "") { nav.go(Route("room", k, nm)) }
             })
+        } else {
+            T(if (a.role == "teacher") "محادثة المدرّسين" else "مراسلة المدرّسين والإدارة", 19.sp, FontWeight.ExtraBold)
+            val rows = mutableListOf(Row3("إدارة المدرسة", Ic.shield, 0, "مراسلة خاصة مع الإدارة") { nav.go(Route("room", ChatApi.dmKey(a, "admin"), "إدارة المدرسة")) })
+            val p = people
+            if (p != null) p.sortedBy { it.optString("name") }.forEachIndexed { i, t ->
+                val other = t.opt("createdAt")?.toString() ?: t.optString("name")
+                rows.add(Row3(t.optString("name"), Ic.teacher, i + 3, listOf(t.optString("subject"), gradeName(t.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ")) { nav.go(Route("room", ChatApi.dmKey(a, other), t.optString("name"))) })
+            }
+            ListCard(rows)
+            if (p == null) Empty("جاري تحميل المدرّسين...")
         }
     }
 }
+
+fun accountsAll(c: Context): List<JSONObject>? = Net.obj(Net.get(c, "accounts", timeout = 30000))?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }
 
 @Composable
 fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
     var msgs by remember { mutableStateOf<List<Msg>?>(null) }
+    var votes by remember { mutableStateOf<Map<Long, Map<String, Int>>>(emptyMap()) }
     var text by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     var delAsk by remember { mutableStateOf<Msg?>(null) }
+    var pollForm by remember { mutableStateOf(false) }
+    var recOn by remember { mutableStateOf(false) }; var recSecs by remember { mutableIntStateOf(0) }
+    fun added(m: Msg?) { if (m == null) err = "ما انرسلت، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()) + m; scope.launch { list.scrollToItem((msgs?.size ?: 1) - 1) } } }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             err = "جاري إرسال الصورة..."
-            val sent = withContext(Dispatchers.IO) { ChatApi.imageData(c, uri)?.let { ChatApi.send(c, room, a, "", it) } }
-            if (sent == null) err = "ما انرسلت الصورة، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()) + sent; list.scrollToItem((msgs?.size ?: 1) - 1) }
+            added(withContext(Dispatchers.IO) { ChatApi.imageData(c, uri)?.let { ChatApi.send(c, room, a, "", it) } })
         }
     }
+    val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } else err = "اسمح للتطبيق باستخدام المايكروفون حتى ترسل رسالة صوتية"
+    }
+    LaunchedEffect(recOn) { while (recOn) { recSecs = Recorder.elapsed(); if (recSecs >= 120) break; delay(300) } }
+    DisposableEffect(Unit) { onDispose { if (Recorder.on) Recorder.stop(false) } }
     LaunchedEffect(room) {
         while (true) {
             val m = withContext(Dispatchers.IO) { ChatApi.load(c, room) }
-            if (m != null) { val grew = (msgs?.size ?: -1) != m.size; msgs = m; err = ""; if (grew && m.isNotEmpty()) list.scrollToItem(m.lastIndex) }
-            else if (msgs == null) err = "تعذّر تحميل الرسائل، تأكد من الإنترنت"
+            if (m != null) {
+                val grew = (msgs?.size ?: -1) != m.size; msgs = m; err = ""
+                if (m.any { it.poll }) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it }
+                if (grew && m.isNotEmpty()) list.scrollToItem(m.lastIndex)
+            } else if (msgs == null) err = "تعذّر تحميل الرسائل، تأكد من الإنترنت"
             delay(3000)
         }
     }
+    val canPoll = a.role == "teacher" || a.role == "admin"
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BackCircle(back); Spacer(Modifier.width(10.dp))
@@ -145,7 +192,14 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد، ابدأ المحادثة" }, 14.sp, FontWeight.SemiBold, p.tx2)
                 }
             } else LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(m, key = { it.id.toString() + it.ts }) { Bubble(it, it.uid == a.uid) { if (it.uid == a.uid) delAsk = it } }
+                items(m, key = { it.id.toString() + it.ts }) { msg ->
+                    Bubble(msg, msg.uid == a.uid, votes[msg.id] ?: emptyMap(), a.uid, onVote = if (a.role == "student") { i ->
+                        val mine = votes[msg.id]?.get("u" + Net.okKey(a.uid))
+                        val nv = if (mine == i) null else i
+                        votes = votes + (msg.id to ((votes[msg.id] ?: emptyMap()) - ("u" + Net.okKey(a.uid)) + (if (nv != null) mapOf(("u" + Net.okKey(a.uid)) to nv) else emptyMap())))
+                        scope.launch { if (!withContext(Dispatchers.IO) { ChatApi.vote(c, room, msg.id, a.uid, nv) }) err = "ما انحفظ التصويت" }
+                    } else null) { if (msg.uid == a.uid || a.role == "admin") delAsk = msg }
+                }
             }
         }
         if (err.isNotEmpty() && msgs != null) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
@@ -158,10 +212,22 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
+        if (recOn) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x22C0392B)).padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
+                T("● جاري التسجيل  ${recSecs / 60}:${"%02d".format(recSecs % 60)}", 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B))
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
+                val r = Recorder.stop(true); recOn = false
+                if (r == null) err = "التسجيل قصير جداً" else scope.launch { err = "جاري إرسال الرسالة الصوتية..."; added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", aud = r.first, ad = r.second) }) }
+            }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
+        } else Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
                 picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx, modifier = Modifier.size(22.dp)) }
+            }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx, modifier = Modifier.size(21.dp)) }
+            if (canPoll) { Spacer(Modifier.width(6.dp)); Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { pollForm = true }, contentAlignment = Alignment.Center) { Icon(Ic.poll, "سؤال للطلبة", tint = p.tx, modifier = Modifier.size(21.dp)) } }
             Spacer(Modifier.width(8.dp))
             val sh = RoundedCornerShape(26.dp)
             Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
@@ -171,14 +237,35 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
-                val t = text.trim(); if (t.isEmpty()) return@clickable
+                val t = text.trim()
+                if (t.isEmpty()) {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
+                    else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
+                    return@clickable
+                }
                 text = ""
                 scope.launch {
                     val sent = withContext(Dispatchers.IO) { ChatApi.send(c, room, a, t) }
-                    if (sent == null) { text = t; err = "ما انرسلت الرسالة، حاول مرة ثانية" }
-                    else { msgs = (msgs ?: emptyList()) + sent; list.scrollToItem((msgs?.size ?: 1) - 1) }
+                    if (sent == null) { text = t; err = "ما انرسلت الرسالة، حاول مرة ثانية" } else added(sent)
                 }
-            }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
+            }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank()) Ic.mic else Ic.send, if (text.isBlank()) "تسجيل صوت" else "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
+        }
+    }
+    if (pollForm) PollForm({ pollForm = false }) { q, o -> pollForm = false; scope.launch { added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", q = q, opts = o) }) } }
+}
+
+@Composable
+private fun PollForm(dismiss: () -> Unit, send: (String, List<String>) -> Unit) {
+    var q by remember { mutableStateOf("") }; val o = remember { mutableStateListOf("", "") }; var msg by remember { mutableStateOf("") }
+    FormSheet("سؤال للطلبة", dismiss) {
+        Field(q, { q = it }, "اكتب السؤال", Ic.poll)
+        o.forEachIndexed { i, v -> Field(v, { o[i] = it }, "الخيار ${i + 1}", Ic.check) }
+        if (o.size < 6) Chip("+ إضافة خيار", false) { o.add("") }
+        Msg(msg)
+        PrimaryBtn("نشر السؤال") {
+            val opts = o.map { it.trim() }.filter { it.isNotEmpty() }
+            if (q.isBlank() || opts.size < 2) { msg = "اكتب السؤال وخيارين على الأقل"; return@PrimaryBtn }
+            send(q.trim(), opts)
         }
     }
 }
@@ -186,16 +273,31 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
 private val TF = SimpleDateFormat("h:mm a", Locale("ar"))
 
 @Composable
-fun Bubble(m: Msg, me: Boolean, onLong: () -> Unit = {}) {
+fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: String = "", onVote: ((Int) -> Unit)? = null, onLong: () -> Unit = {}) {
     val p = P
     val sh = if (me) RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp) else RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+    val fg = if (me) Color.White else p.tx
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End) {
         Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 260.dp).clip(RoundedCornerShape(16.dp)), crop = false); Spacer(Modifier.height(4.dp)) }
             if (m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
-            if (m.poll) T("📊 استطلاع", 13.sp, FontWeight.Bold, if (me) Color.White else p.acc)
-            if (m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, if (me) Color.White else p.tx)
+            if (m.poll) {
+                val tot = votes.values.count { it in m.opts.indices }; val mine = votes["u" + Net.okKey(uid)]
+                T("📊 " + m.q.ifEmpty { "سؤال" }, 15.5.sp, FontWeight.ExtraBold, fg)
+                T("سؤال · $tot صوت" + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx2)
+                m.opts.forEachIndexed { i, t ->
+                    val n = votes.values.count { it == i }; val pc = if (tot > 0) n * 100 / tot else 0
+                    Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (me) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.clickable { onVote(i) } else Modifier)) {
+                        Box(Modifier.matchParentSize()) { if (pc > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(pc / 100f).background(if (me) Color(0x33FFFFFF) else p.acc.copy(alpha = .18f))) }
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T((if (mine == i) "✓ " else "") + t, 14.5.sp, FontWeight.Bold, fg, Modifier.weight(1f)); T("$n ($pc%)", 12.5.sp, FontWeight.Bold, if (me) Color(0xDDFFFFFF) else p.tx2)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            if (m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, fg)
             T(TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
         }
     }

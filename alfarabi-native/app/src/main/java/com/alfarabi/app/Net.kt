@@ -21,7 +21,7 @@ object Net {
 
     private fun call(url: String, method: String, body: String? = null, timeout: Int = 12000): String? = try {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 8000; c.readTimeout = timeout; c.requestMethod = method; c.useCaches = false
+        c.connectTimeout = 8000; c.readTimeout = maxOf(timeout, 12000); c.requestMethod = method; c.useCaches = false
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(body.toByteArray()) } }
         if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
     } catch (_: Throwable) { null }
@@ -35,15 +35,21 @@ object Net {
         return null
     }
 
-    fun get(ctx: Context, path: String, query: String = ""): String? {
-        val b = base(ctx) ?: return null
-        return call("$b/$path.json$query", "GET")
+    /** ترميز الحروف العربية والمسافات بالمسار (أسماء الأيام مثلاً) */
+    fun enc(path: String): String = buildString {
+        for (b in path.toByteArray(Charsets.UTF_8)) { val i = b.toInt() and 0xff; if (i > 126 || i == 32 || i == '%'.code) append("%%%02X".format(i)) else append(i.toChar()) }
     }
 
-    fun put(ctx: Context, path: String, json: String): Boolean {
-        val b = base(ctx) ?: return false
-        return call("$b/$path.json", "PUT", json) != null
+    fun get(ctx: Context, path: String, query: String = "", timeout: Int = 12000): String? {
+        val b = base(ctx) ?: return null
+        return call("$b/${enc(path)}.json$query", "GET", null, timeout)
     }
+
+    fun put(ctx: Context, path: String, json: String, timeout: Int = 12000): Boolean {
+        val b = base(ctx) ?: return false
+        return call("$b/${enc(path)}.json", "PUT", json, timeout) != null
+    }
+    fun str(s: String) = JSONObject.quote(s)
 
     fun q(s: String): String = URLEncoder.encode(s, "UTF-8")
     fun okKey(s: String) = s.replace(Regex("[.#$\\[\\]/]"), "_")

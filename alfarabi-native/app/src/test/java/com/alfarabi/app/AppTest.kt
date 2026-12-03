@@ -50,7 +50,13 @@ class AppTest {
     private val chat = JSONObject("""{
       "m1":{"id":1,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 600000},"t":"السلام عليكم شباب، منو حل واجب الرياضيات؟"},
       "m2":{"id":2,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 500000},"t":"الواجب للصفحة 45 فقط، وبالتوفيق للجميع"},
-      "m3":{"id":3,"u":"111","n":"حيدر علي حسين","r":"student","ts":${now - 400000},"t":"شكراً أستاذ 🌹"}}""")
+      "m3":{"id":3,"u":"111","n":"حيدر علي حسين","r":"student","ts":${now - 400000},"t":"شكراً أستاذ 🌹"},
+      "m4":{"id":4,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 300000},"t":"","q":"متى تفضّلون امتحان العربي؟","o":[{"t":"الأحد"},{"t":"الثلاثاء"}]}}""")
+    private val votes = JSONObject("""{"m4":{"u900":0,"u902":1,"u903":1}}""")
+    private val handouts = JSONObject("""{"h1":{"id":"h1","name":"ملزمة الرياضيات الشاملة","teacher":"علي صادق","cat":"ملزمة منهجية","grade":"3","upd":${now - 9000},"fv":1,"pages":120,"size":5242880,"chunks":5,"rat":{"u900":5,"u901":4}},
+      "h2":{"id":"h2","name":"أسئلة وزارية فيزياء","teacher":"سعد كريم جاسم","cat":"أسئلة وزارية","grade":"3","upd":${now - 19000},"fv":1,"pages":40,"size":1048576,"chunks":1,"by":"901"}}""")
+    private val creds by lazy { JSONObject().put("school", JSONObject().put("e", "test@school.iq").put("s", "00112233445566778899aabbccddeeff").put("h", AdminAuth.pbkdf2("secret123", "00112233445566778899aabbccddeeff", 1000)).put("it", 1000).put("ts", 5)) }
+    private fun walk(path: String): String { var x: Any? = school; for (k in path.split("/").drop(1)) x = when (x) { is JSONObject -> x.opt(k); is org.json.JSONArray -> x.opt(k.toIntOrNull() ?: -1); else -> null }; return when (x) { null -> "null"; is String -> JSONObject.quote(x); else -> x.toString() } }
     private val accounts = JSONObject("""{"a111":{"role":"student","name":"حيدر علي حسين","accountId":"S100","grade":"3","email":"x","createdAt":111},
       "a901":{"role":"teacher","name":"سعد كريم جاسم","subject":"العربي","grade":"3","email":"y","createdAt":901},
       "a902":{"role":"teacher","name":"علي صادق محمد","subject":"الرياضيات","grade":"3","email":"z","createdAt":902}}""")
@@ -70,7 +76,9 @@ class AppTest {
                     val path = uri.path.removeSuffix(".json").trimStart('/')
                     val body = if (method == "PUT") { val b = String(raw, Charsets.UTF_8); puts.add(path to b); b } else when {
                         path == "school" -> school.toString(); path == "school/name" -> "\"x\""; path == "records" -> recs.toString()
-                        path == "chat/g3" -> chat.toString(); path == "accounts" -> if ((uri.rawQuery ?: "").contains("email")) "{}" else accounts.toString()
+                        path == "chat/g3" -> chat.toString(); path == "votes/g3" -> votes.toString(); path == "handouts" -> handouts.toString(); path == "config/creds" -> creds.toString()
+                        path.startsWith("handouts/") -> handouts.optJSONObject(path.removePrefix("handouts/"))?.toString() ?: "null"
+                        path.startsWith("school/") -> walk(path); path == "accounts" -> if ((uri.rawQuery ?: "").contains("email")) "{}" else accounts.toString()
                         else -> "null"
                     }
                     val out = body.toByteArray(Charsets.UTF_8)
@@ -96,14 +104,14 @@ class AppTest {
             }
         }
     }
-    private fun wait(text: String) = rule.waitUntil(8000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun wait(text: String) = try { rule.waitUntil(8000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}; throw e }
     private fun click(text: String) {
         wait(text)
         val exact = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         val all = rule.onAllNodesWithText(text, substring = !exact)
         val n = all[all.fetchSemanticsNodes().size - 1]
         try { n.performScrollTo() } catch (_: Throwable) {}
-        n.performClick(); rule.waitForIdle()
+        try { n.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) } catch (_: Throwable) { n.performClick() }; rule.waitForIdle()
     }
 
     @Test fun emailsMatchWeb() {
@@ -239,4 +247,59 @@ class AppTest {
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }
 
     @Suppress("FunctionName") private fun Espresso_back() { androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle() }
+
+    @Test fun pbkdf2MatchesStandard() {
+        // متجه اختبار PBKDF2-HMAC-SHA256 المعروف ("password","salt",1)
+        assertEquals("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", AdminAuth.pbkdf2("password", "73616c74", 1))
+    }
+
+    @Test fun adminLoginAndManage() {
+        host(null); click("الإدارة"); shot("30_admin_login")
+        val f = rule.onAllNodes(hasSetTextAction())
+        f[0].performTextInput("test@school.iq"); f[1].performTextInput("wrong")
+        click("دخول"); wait("غير صحيحة")
+        f[1].performTextClearance(); f[1].performTextInput("secret123")
+        click("دخول"); wait("إدارة المدرسة"); shot("31_admin_home")
+        click("لوحة الإدارة".let { "الإدارة" }); wait("لوحة الإدارة"); shot("32_admin_panel")
+        click("الطلاب"); click("الثالث"); wait("حيدر علي حسين"); shot("33_admin_students")
+        click("إضافة طالب"); wait("إضافة طالب ·")
+        rule.onAllNodes(hasSetTextAction())[1].let { } // الحقول داخل النافذة
+        val ff = rule.onAllNodes(hasSetTextAction()); ff[ff.fetchSemanticsNodes().size - 3].performTextInput("كرار حيدر مرزه")
+        shot("34_admin_add_student")
+        click("إضافة"); rule.waitUntil(8000) { puts.any { it.first == "school/students" } }
+        val body = puts.last { it.first == "school/students" }.second
+        assertTrue(body.contains("كرار حيدر مرزه") && body.contains("حيدر علي حسين"))
+    }
+
+    private val admin = Account(JSONObject("""{"role":"admin","name":"إدارة المدرسة","createdAt":"admin","arole":"school","stage":"mid","cv":5,"email":"test@school.iq"}"""))
+
+    @Test fun adminScheduleAndStatus() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("الإدارة"); click("الجدول الأسبوعي"); click("الثالث"); wait("حفظ جدول"); shot("35_admin_sched")
+        click("حفظ جدول الأحد"); rule.waitUntil(8000) { puts.any { it.first == "school/schedule/3/days/الأحد" } }
+        assertTrue(puts.last { it.first == "school/schedule/3/days/الأحد" }.second.contains("رياضيات"))
+        rule.runOnIdle { }
+    }
+
+    @Test fun adminRecordsAndAnns() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("الإدارة"); click("درجات الامتحانات"); click("الثالث"); wait("92"); shot("36_admin_grades")
+    }
+
+    @Test fun handoutsAndPoll() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(student)
+        click("الملازم"); wait("ملزمة الرياضيات الشاملة"); shot("37_handouts")
+    }
+
+    @Test fun studentVotesInPoll() {
+        Store.refreshSchool(ctx()); host(student)
+        click("المحادثات"); click("كروب الثالث متوسط"); wait("متى تفضّلون"); shot("38_poll")
+        click("الثلاثاء"); rule.waitUntil(8000) { puts.any { it.first.startsWith("votes/g3/m4/u111") } }
+        assertEquals("1", puts.last { it.first.startsWith("votes/g3/m4/u111") }.second)
+    }
+
+    @Test fun studentDirectMessages() {
+        Store.refreshSchool(ctx()); host(student)
+        click("المحادثات"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
+    }
 }

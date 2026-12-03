@@ -212,9 +212,12 @@ fun SchoolPage(back: () -> Unit) {
             T("${s?.students?.size ?: 0} طالب · ${s?.teachers?.size ?: 0} مدرّس", 14.sp, FontWeight.SemiBold, p.tx2)
         }
         val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
+        if (!s?.bio.isNullOrBlank()) Glass(Modifier.fillMaxWidth()) { T(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center) }
         if (phones.isNotEmpty()) ListCard(phones.mapIndexed { i, ph ->
-            Row3(ph, Ic.phone, 2, "اتصال بالمدرسة") { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
+            Row3(ph, Ic.phone, 2, s?.phoneLabels?.getOrNull(i)?.ifBlank { null } ?: "اتصال بالمدرسة") { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
         })
+        val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
+        if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.second))) } catch (_: Throwable) {} } })
         val anns = s?.anns ?: emptyList()
         if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
     }
@@ -247,8 +250,9 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
             Row3("حسابي", Ic.user, 1, a.name) { nav.go(Route("account")) },
             Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) }
         ))
-        BioRow(a)
-        ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية 6.0", onClick = null)))
+        if (a.role != "admin") BioRow(a)
+        UpdateCard()
+        ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية " + appVersion(LocalContext.current), onClick = null)))
         ListCard(listOf(Row3("تسجيل الخروج", Ic.out, 6) { ask = true }))
         if (ask) Glass(Modifier.fillMaxWidth()) {
             T("متأكد تريد تسجيل الخروج؟", 17.sp, FontWeight.ExtraBold); Spacer(Modifier.height(12.dp))
@@ -283,3 +287,5 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
         Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
 }
+
+fun appVersion(c: android.content.Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "6.0" } catch (_: Throwable) { "6.0" }

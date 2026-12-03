@@ -9,8 +9,12 @@ val DAYS5 = listOf("الأحد", "الاثنين", "الثلاثاء", "الأر
 val GN = mapOf("1" to "الأول متوسط", "2" to "الثاني متوسط", "3" to "الثالث متوسط", "4" to "الرابع العلمي", "5" to "الخامس العلمي")
 fun gradeName(g: String) = GN[g] ?: g
 
-data class Student(val name: String, val accountId: String, val password: String, val grade: String)
-data class Teacher(val name: String, val accountId: String, val grade: String, val subject: String)
+data class Student(val name: String, val accountId: String, val password: String, val grade: String, val status: String = "") {
+    val stopped get() = status == "disabled" || status == "inactive"
+}
+data class Teacher(val name: String, val accountId: String, val grade: String, val subject: String, val status: String = "", val ver: Boolean = false) {
+    val stopped get() = status == "disabled" || status == "inactive"
+}
 data class Ann(val id: String, val title: String, val desc: String, val image: String, val target: String, val targetLabel: String, val ts: Long)
 data class Rec(val o: JSONObject) {
     val k get() = o.optString("k"); val id get() = o.optString("id"); val ts get() = o.optLong("ts")
@@ -19,7 +23,8 @@ data class Rec(val o: JSONObject) {
 
 class School(
     val name: String, val logo: String, val students: List<Student>, val teachers: List<Teacher>,
-    val schedule: Map<String, Map<String, List<String>>>, val anns: List<Ann>, val phones: List<String>
+    val schedule: Map<String, Map<String, List<String>>>, val anns: List<Ann>, val phones: List<String>,
+    val phoneLabels: List<String> = emptyList(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList()
 )
 
 data class Account(val o: JSONObject) {
@@ -85,10 +90,11 @@ object Store {
 
     fun parseSchool(o: JSONObject): School {
         val students = Net.objs(o.opt("students")).map {
-            Student(it.optString("name"), (it.optString("accountId").ifEmpty { it.optString("accountID").ifEmpty { it.optString("id") } }).trim(), it.optString("password").trim(), it.optString("grade"))
+            Student(it.optString("name"), (it.optString("accountId").ifEmpty { it.optString("accountID").ifEmpty { it.optString("id") } }).trim(), it.optString("password").trim(), it.optString("grade"), it.optString("status"))
         }
         val teachers = Net.objs(o.opt("teachers")).map {
-            Teacher(it.optString("name"), (it.optString("accountId").ifEmpty { it.optString("account_id").ifEmpty { it.optString("id") } }).trim(), it.optString("grade"), it.optString("subject"))
+            Teacher(it.optString("name"), (it.optString("accountId").ifEmpty { it.optString("account_id").ifEmpty { it.optString("id") } }).trim(), it.optString("grade"), it.optString("subject"), it.optString("status"),
+                it.optInt("ver") == 1 && (it.optLong("vu") == 0L || it.optLong("vu") > System.currentTimeMillis()))
         }
         val sched = HashMap<String, Map<String, List<String>>>()
         o.optJSONObject("schedule")?.let { sc ->
@@ -105,7 +111,10 @@ object Store {
                 it.optString("target", "all"), it.optString("targetLabel"), it.optLong("createdAt", it.optLong("ts")))
         }.sortedByDescending { it.ts }
         return School(o.optString("name").ifEmpty { "ثانوية الفارابي الأهلية للبنين" }, o.optString("logo"), students, teachers, sched, anns,
-            Net.list(info.opt("phones")).map { it.toString() })
+            Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("v") else it.toString() },
+            Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("t") else "" },
+            info.optJSONObject("schoolDays")?.let { d -> d.keys().asSequence().associateWith { k -> (d.optJSONObject(k)?.optString("status") ?: "") to (d.optJSONObject(k)?.optString("note") ?: "") } } ?: emptyMap(),
+            info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") })
     }
 }
 

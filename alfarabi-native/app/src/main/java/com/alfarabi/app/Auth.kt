@@ -46,7 +46,7 @@ object Auth {
         return find(school(c)) ?: (if (Store.refreshSchool(c)) find(Store.school) else null)
     }
     fun enterStudent(c: Context, st: Student): Res =
-        enter(c, JSONObject().put("role", "student").put("name", st.name).put("accountId", st.accountId).put("password", st.password).put("grade", st.grade))
+        if (st.stopped) Res(err = "نعتذر منك، تم إيقاف حسابك من إدارة المدرسة. يرجى التواصل مع الإدارة.") else enter(c, JSONObject().put("role", "student").put("name", st.name).put("accountId", st.accountId).put("password", st.password).put("grade", st.grade))
 
     fun student(c: Context, name: String, id0: String, pw0: String, grade: String): Res {
         val id = id0.trim().uppercase(); val pw = pw0.trim()
@@ -68,17 +68,19 @@ object Auth {
             }
             return Res(err = r)
         }
+        if (st.stopped) return Res(err = "نعتذر منك، تم إيقاف حسابك من إدارة المدرسة. يرجى التواصل مع الإدارة.")
         return enter(c, JSONObject().put("role", "student").put("name", st.name).put("accountId", st.accountId).put("password", st.password).put("grade", st.grade))
     }
 
     fun teacher(c: Context, name: String, id0: String, grade: String, subject: String): Res {
         val id = id0.trim().uppercase()
-        if (!Regex("^[A-Z][A-Z0-9]{3,5}$").matches(id)) return Res(err = "اكتب معرّف حسابك الصحيح كما أعطته لك الإدارة")
+        if (!Regex("^[A-Z][A-Z0-9]{3,7}$").matches(id)) return Res(err = "اكتب معرّف حسابك الصحيح كما أعطته لك الإدارة")
         if (Match.norm(name).split(" ").filter { it.isNotEmpty() }.size < 3) return Res(err = "يرجى كتابة الاسم الثلاثي كاملاً")
         if (grade.isEmpty()) return Res(err = "يرجى اختيار الصف")
         if (subject.isEmpty()) return Res(err = "يرجى اختيار المادة الدراسية")
         fun ok(s: School?) = s?.teachers?.any { Match.norm(it.name) == Match.norm(name) && Match.gradeEq(it.grade, grade) && Match.subjKey(it.subject) == Match.subjKey(subject) && it.accountId.uppercase() == id } == true
         if (!ok(school(c)) && !(Store.refreshSchool(c) && ok(Store.school))) return Res(err = "البيانات غير مطابقة لسجل المدرّسين، راجع الإدارة")
+        if (Store.school?.teachers?.any { it.accountId.uppercase() == id && it.stopped } == true) return Res(err = "نعتذر منك، تم إيقاف حسابك من إدارة المدرسة. يرجى التواصل مع الإدارة.")
         return enter(c, JSONObject().put("role", "teacher").put("name", name.trim()).put("accountId", id).put("grade", grade).put("subject", subject))
     }
 
