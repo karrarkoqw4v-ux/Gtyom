@@ -104,7 +104,9 @@ class AppTest {
             }
         }
     }
-    private fun wait(text: String) = try { rule.waitUntil(25000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}; throw e }
+    private fun wait(text: String) = try { rule.waitUntil(25000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}
+        val seen = try { rule.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text } }.take(40) } catch (_: Throwable) { emptyList() }
+        throw AssertionError("waited for [$text]; screen shows: $seen", e) }
     private fun click(text: String) {
         wait(text)
         val exact = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
