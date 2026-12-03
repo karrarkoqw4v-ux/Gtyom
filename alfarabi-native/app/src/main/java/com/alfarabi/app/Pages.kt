@@ -107,6 +107,7 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
         }
         val shown = list.filter { sub.isEmpty() || it.s("s") == sub }
         if (shown.isEmpty()) Empty("لا توجد درجات منشورة بعد")
+        if (a.role != "teacher" && sub.isEmpty()) EvalsSection(a)
         shown.forEach { r ->
             Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

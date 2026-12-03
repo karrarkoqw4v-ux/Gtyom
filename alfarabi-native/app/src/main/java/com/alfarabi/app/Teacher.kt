@@ -37,7 +37,7 @@ import org.json.JSONObject
 @Composable
 fun AddBtn(text: String, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(22.dp)
-    Row(Modifier.fillMaxWidth().height(54.dp).clip(sh).background(p.accB).clickable { onClick() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 0.dp).clip(sh).background(p.accB).clickable { onClick() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         Icon(Ic.plus, null, tint = Color.White, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)); T(text, 16.sp, FontWeight.ExtraBold, Color.White)
     }
 }

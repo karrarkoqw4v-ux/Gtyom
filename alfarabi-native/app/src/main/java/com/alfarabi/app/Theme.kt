@@ -108,9 +108,9 @@ val Tints = listOf(
 fun PrimaryBtn(text: String, modifier: Modifier = Modifier, busy: Boolean = false, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(22.dp)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState()
-    Box(modifier.fillMaxWidth().height(56.dp).scale(if (pressed) .97f else 1f).shadow(12.dp, sh, spotColor = Color(0x55C4573A)).clip(sh).background(p.accB)
+    Box(modifier.fillMaxWidth().heightIn(min = 56.dp).scale(if (pressed) .97f else 1f).shadow(12.dp, sh, spotColor = Color(0x55C4573A)).clip(sh).background(p.accB)
         .clickable(src, null, enabled = !busy) { onClick() }, contentAlignment = Alignment.Center) {
-        T(if (busy) "جاري التحقق..." else text, 17.sp, FontWeight.Bold, Color.White)
+        T(if (busy) "جاري التحقق..." else text, 17.sp, FontWeight.Bold, Color.White, Modifier.padding(vertical = 10.dp), TextAlign.Center)
     }
 }
 

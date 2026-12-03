@@ -39,7 +39,7 @@ import androidx.fragment.app.FragmentActivity
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, hint: String, icon: ImageVector, password: Boolean = false, kb: KeyboardType = KeyboardType.Text) {
     val p = P; val sh = RoundedCornerShape(20.dp)
-    Row(Modifier.fillMaxWidth().height(58.dp).clip(sh).background(p.field).border(1.dp, p.glb, sh).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(sh).background(p.field).border(1.dp, p.glb, sh).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) T(hint, 15.sp, FontWeight.SemiBold, p.tx3)
@@ -53,13 +53,19 @@ fun Field(value: String, onChange: (String) -> Unit, hint: String, icon: ImageVe
 
 @Composable
 fun GradePick(sel: String, grades: List<String> = MID, onPick: (String) -> Unit) {
+    val p = P
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        T("الصف", 14.sp, FontWeight.Bold, P.tx2)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            grades.take(3).forEach { g -> Box(Modifier.weight(1f)) { ChipFill(gradeName(g), sel == g) { onPick(g) } } }
-        }
-        if (grades.size > 3) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            grades.drop(3).forEach { g -> Box(Modifier.weight(1f)) { ChipFill(gradeName(g), sel == g) { onPick(g) } } }
+        T("الصف", 14.sp, FontWeight.Bold, p.tx2)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            grades.forEach { g ->
+                val on = sel == g; val sh = RoundedCornerShape(18.dp)
+                val parts = gradeName(g).split(" ", limit = 2)
+                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.field).border(1.dp, p.glb, sh))
+                    .clickable { onPick(g) }.padding(vertical = 8.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    T(parts[0], 16.sp, FontWeight.ExtraBold, if (on) Color.White else p.tx, align = TextAlign.Center, lh = 22.sp)
+                    if (parts.size > 1) T(parts[1], 12.sp, FontWeight.SemiBold, if (on) Color(0xE6FFFFFF) else p.tx2, align = TextAlign.Center, lh = 16.sp)
+                }
+            }
         }
     }
 }
@@ -67,9 +73,9 @@ fun GradePick(sel: String, grades: List<String> = MID, onPick: (String) -> Unit)
 @Composable
 fun ChipFill(text: String, on: Boolean, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().height(46.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.field).border(1.dp, p.glb, sh))
-        .clickable { onClick() }, contentAlignment = Alignment.Center) {
-        T(text, 13.5.sp, FontWeight.Bold, if (on) Color.White else p.tx, lines = 1)
+    Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.field).border(1.dp, p.glb, sh))
+        .clickable { onClick() }.padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+        T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx, align = TextAlign.Center, lh = 20.sp)
     }
 }
 
@@ -258,7 +264,7 @@ private fun TeacherLogin(grades: List<String>, back: () -> Unit, onIn: (Account)
 @Composable
 fun SelectField(text: String, filled: Boolean, icon: ImageVector, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(20.dp)
-    Row(Modifier.fillMaxWidth().height(58.dp).clip(sh).background(p.field).border(1.dp, p.glb, sh).clickable { onClick() }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(sh).background(p.field).border(1.dp, p.glb, sh).clickable { onClick() }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
         T(text, 16.sp, if (filled) FontWeight.Bold else FontWeight.SemiBold, if (filled) p.tx else p.tx3, Modifier.weight(1f), lines = 1)
         Icon(Ic.down, null, tint = p.tx3, modifier = Modifier.size(20.dp))

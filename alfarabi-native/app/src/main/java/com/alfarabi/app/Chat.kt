@@ -35,7 +35,7 @@ import java.util.Date
 import java.util.Locale
 
 /** رسالة محادثة: نفس بنية الويب chat/g<الغرفة>/m<id> */
-data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean)
+data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false)
 
 object ChatApi {
     fun load(c: Context, room: String, limit: Int = 80): List<Msg>? {
@@ -43,7 +43,7 @@ object ChatApi {
         val o = Net.obj(t) ?: return emptyList()
         return o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { !it.has("c") && it.optLong("ts") > 0 && !it.optBoolean("del") }.map {
             Msg(it.optLong("id"), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
-                it.optString("img", ""), it.has("aud"))
+                it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"))
         }.sortedBy { it.ts }.toList()
     }
     fun send(c: Context, room: String, a: Account, text: String, img: String = ""): Msg? {
@@ -193,7 +193,8 @@ fun Bubble(m: Msg, me: Boolean, onLong: () -> Unit = {}) {
         Column(Modifier.widthIn(max = 300.dp).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }.clip(sh).then(if (me) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             if (!me) T(m.name + roleTag(m.role), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1)
             if (m.img.isNotEmpty()) { NetImage(m.img, Modifier.widthIn(max = 260.dp).heightIn(max = 260.dp).clip(RoundedCornerShape(16.dp)), crop = false); Spacer(Modifier.height(4.dp)) }
-            if (m.hasAud && m.text.isEmpty()) T("🎤 رسالة صوتية", 15.sp, FontWeight.SemiBold, if (me) Color.White else p.tx)
+            if (m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
+            if (m.poll) T("📊 استطلاع", 13.sp, FontWeight.Bold, if (me) Color.White else p.acc)
             if (m.text.isNotEmpty()) T(m.text, 15.5.sp, FontWeight.SemiBold, if (me) Color.White else p.tx)
             T(TF.format(Date(m.ts)), 11.sp, FontWeight.SemiBold, if (me) Color(0xCCFFFFFF) else p.tx3)
         }

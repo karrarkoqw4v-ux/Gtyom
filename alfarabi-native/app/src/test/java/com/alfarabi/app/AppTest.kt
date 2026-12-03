@@ -121,7 +121,7 @@ class AppTest {
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("حسين علي حيدر")   // ترتيب مختلف: لازم يقبله مثل الويب
         f[1].performTextInput("s100"); f[2].performTextInput("p123")
-        click("الثالث متوسط"); click("دخول")
+        click("الثالث"); click("دخول")
         wait("حصص اليوم"); shot("03_after_login_home")
         val acc = puts.firstOrNull { it.first.startsWith("accounts/a") }
         assertTrue("account created on first login", acc != null)
@@ -132,7 +132,7 @@ class AppTest {
         host(null); click("المرحلة المتوسطة"); click("طالب")
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("حيدر علي حسين"); f[1].performTextInput("S100"); f[2].performTextInput("WRONG")
-        click("الثالث متوسط"); click("دخول"); wait("كلمة السر غير صحيحة"); shot("04_wrong_pw")
+        click("الثالث"); click("دخول"); wait("كلمة السر غير صحيحة"); shot("04_wrong_pw")
         assertTrue(puts.isEmpty())
     }
 
@@ -181,8 +181,8 @@ class AppTest {
     }
 
     @Test fun prepStageGrades() {
-        host(null); click("المرحلة الإعدادية"); click("طالب"); wait("الرابع العلمي"); shot("05_prep_student")
-        assertTrue(rule.onAllNodesWithText("الأول متوسط").fetchSemanticsNodes().isEmpty())
+        host(null); click("المرحلة الإعدادية"); click("طالب"); wait("الرابع"); shot("05_prep_student")
+        assertTrue(rule.onAllNodesWithText("الأول").fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun myAccountScreen() {
@@ -195,7 +195,7 @@ class AppTest {
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("سعد كريم جاسم"); f[1].performTextInput("T1001")
         click("اختيار المادة"); wait("اختر الصف أولاً")
-        click("الثالث متوسط"); click("اختيار المادة"); wait("مواد الثالث متوسط"); shot("07_subject_sheet")
+        click("الثالث"); click("اختيار المادة"); wait("مواد الثالث متوسط"); shot("07_subject_sheet")
         click("اللغة العربية والأدب"); shot("08_teacher_filled")
         click("دخول"); wait("حصص اليوم"); shot("09_teacher_in")
         val acc = JSONObject(puts.first { it.first.startsWith("accounts/a") }.second)
@@ -226,6 +226,14 @@ class AppTest {
         click("قناة الرياضيات"); wait("واجب اليوم"); shot("25_channel")
         click("انضمام للقناة")
         rule.waitUntil(8000) { puts.any { it.first == "records/r6/m/u111" } }
+    }
+
+    /** خط كبير مثل موبايل المستخدم: أسماء الصفوف لازم تطلع كاملة */
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi", fontScale = 1.3f)
+    @Test fun bigFontGrades() {
+        host(null); click("المرحلة المتوسطة"); click("طالب"); wait("الثالث"); shot("60_bigfont_student")
+        rule.onAllNodesWithText("الثالث").assertCountEquals(1)
+        rule.onAllNodesWithText("متوسط").assertCountEquals(3)
     }
 
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }

@@ -89,6 +89,8 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "chats" -> ChatsPage(a, nav, back)
         "room" -> ChatRoom(a, r.arg, r.title, back)
         "chan" -> ChannelPage(a, r.arg, r.title, back)
+        "ministry" -> MinistryPage(a, nav, back)
+        "min" -> MinistryView(r.arg, r.title, back)
         "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
         "account" -> AccountPage(a, back)
         else -> Scroll { PageHead(r.title, "", back) }
@@ -105,17 +107,17 @@ fun Scroll(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
     val p = P; val sh = RoundedCornerShape(30.dp)
-    Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().height(68.dp)
+    Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 68.dp)
         .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xF02A2420) else Color(0xF2FFFAF3)).border(1.dp, p.glb, sh)
         .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEachIndexed { i, t ->
             val on = i == sel
-            Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { onSel(i) },
+            Column(Modifier.weight(1f).padding(vertical = 8.dp).clickable(remember { MutableInteractionSource() }, null) { onSel(i) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.size(width = 46.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).then(if (on) Modifier.background(p.accB) else Modifier), contentAlignment = Alignment.Center) {
                     Icon(t.icon, t.label, tint = if (on) Color.White else p.tx2, modifier = Modifier.size(21.dp))
                 }
-                T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1)
+                T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1, align = TextAlign.Center)
             }
         }
     }
@@ -160,8 +162,8 @@ fun Home(a: Account, nav: Nav) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { ci, t ->
                     val ti = Tints[(ri * 2 + ci) % Tints.size]
-                    Glass(Modifier.weight(1f).height(118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
-                        Badge(t.second, ti.first, ti.second, 44.dp); Spacer(Modifier.weight(1f)); T(t.first, 16.sp, FontWeight.ExtraBold, lines = 1)
+                    Glass(Modifier.weight(1f).heightIn(min = 118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
+                        Badge(t.second, ti.first, ti.second, 44.dp); Spacer(Modifier.height(14.dp)); T(t.first, 16.sp, FontWeight.ExtraBold)
                     }
                 }
             }
@@ -210,7 +212,7 @@ fun MorePage(a: Account, nav: Nav) {
         val items = buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
             if (a.role == "teacher") add(Triple("الدرجات", Ic.star, "grades")) else add(Triple("التحاضير", Ic.clip, "plans"))
-            add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("صفحة المدرسة", Ic.school, "school"))
+            add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
         ListCard(listOf(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
@@ -227,7 +229,7 @@ fun ListCard(rows: List<Row3>) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).then(if (r.onClick != null) Modifier.clickable { r.onClick.invoke() } else Modifier)
                 .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val t = Tints[r.tint % Tints.size]; Badge(r.icon, t.first, t.second, 38.dp); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { T(r.title, 16.sp, FontWeight.Bold, lines = 1); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
+                Column(Modifier.weight(1f)) { T(r.title, 16.sp, FontWeight.Bold, lines = 2); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
                 if (r.trailing != null) r.trailing.invoke() else if (r.onClick != null) Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(18.dp))
             }
             if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 10.dp).height(1.dp).background(p.sep))

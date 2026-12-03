@@ -26,11 +26,16 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.loadTheme(this); Store.loadCached(this)
+        try { Notify.schedule(this) } catch (_: Throwable) {}
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         applyBars()
         setContent {
             var dark by remember { mutableStateOf(Store.dark) }
             var acc by remember { mutableStateOf(Store.session(this)) }
-            CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val den = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl,
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1.15f))) {
                 val a = acc
                 if (a == null) LoginFlow { acc = it }
                 else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { Store.logout(this); acc = null })
