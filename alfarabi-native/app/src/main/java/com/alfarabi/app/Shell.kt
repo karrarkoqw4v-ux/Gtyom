@@ -57,6 +57,21 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
     val ctx = LocalContext.current
     if (a.role == "admin") LaunchedEffect(a) { if (!kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdminAuth.stillValid(ctx, a) }) onLogout() }
     val tabs = tabsFor(a)
+    val op = AppState.open
+    LaunchedEffect(op) {
+        val (k, tag) = op ?: return@LaunchedEffect
+        AppState.open = null
+        when {
+            tag.startsWith("chat:") -> { val g = tag.removePrefix("chat:"); nav.go(Route("room", g, if (g.startsWith("d")) (if (g.startsWith("dsup_")) "الدعم" else "محادثة خاصة") else ChatApi.roomName(g))) }
+            tag.startsWith("chan:") -> { val id = tag.removePrefix("chan:"); nav.go(Route("chan", id, Store.recs.firstOrNull { it.id == id }?.s("cn") ?: "القناة")) }
+            tag.startsWith("plan:") -> nav.go(Route("plans"))
+            tag.startsWith("ann:") || tag.startsWith("imp:") -> nav.go(Route("anns"))
+            tag.startsWith("rec:") -> nav.go(Route("grades"))
+            tag.startsWith("sch:") || tag.startsWith("day:") -> nav.go(Route("sched"))
+            tag.startsWith("cc:") -> nav.go(Route("chats"))
+            k == "update" -> nav.go(Route("settings"))
+        }
+    }
     WarmBg {
         val top = nav.stack.lastOrNull()
         AnimatedContent(top ?: Route("tab:" + nav.tab), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "nav") { r ->
@@ -67,6 +82,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         }
         if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
+    ViewerOverlay()
 }
 
 @Composable
@@ -244,7 +260,7 @@ fun MorePage(a: Account, nav: Nav) {
     }
 }
 
-class Row3(val title: String, val icon: ImageVector, val tint: Int, val sub: String = "", val trailing: (@Composable () -> Unit)? = null, val onClick: (() -> Unit)?)
+class Row3(val title: String, val icon: ImageVector, val tint: Int, val sub: String = "", val trailing: (@Composable () -> Unit)? = null, val img: String? = null, val onClick: (() -> Unit)?)
 
 @Composable
 fun ListCard(rows: List<Row3>) {
@@ -253,11 +269,22 @@ fun ListCard(rows: List<Row3>) {
         rows.forEachIndexed { i, r ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).then(if (r.onClick != null) Modifier.clickable { r.onClick.invoke() } else Modifier)
                 .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                val t = Tints[r.tint % Tints.size]; Badge(r.icon, t.first, t.second, 38.dp); Spacer(Modifier.width(12.dp))
+                val t = Tints[r.tint % Tints.size]; if (r.img != null) Avatar(r.img, r.title, 44.dp) else Badge(r.icon, t.first, t.second, 38.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { T(r.title, 16.sp, FontWeight.Bold, lines = 2); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
                 if (r.trailing != null) r.trailing.invoke() else if (r.onClick != null) Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(18.dp))
             }
             if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 10.dp).height(1.dp).background(p.sep))
         }
+    }
+}
+
+/** صورة دائرية: صورة الكروب/القناة/الشخص، وإذا ما موجودة شعار المدرسة (للكروبات) أو أول حرف */
+@Composable
+fun Avatar(img: String, name: String, size: androidx.compose.ui.unit.Dp = 44.dp, logo: Boolean = true) {
+    val p = P
+    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(if (img.isEmpty() && !logo) Tints[((name.firstOrNull()?.code ?: 0) % Tints.size)].first else androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+        if (img.isNotEmpty()) NetImage(img, Modifier.fillMaxSize())
+        else if (logo) { val l = Store.school?.logo ?: ""; if (l.isNotEmpty()) NetImage(l, Modifier.fillMaxSize()) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(size * .12f)) }
+        else T(name.trim().take(1), (size.value * .42f).sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White)
     }
 }

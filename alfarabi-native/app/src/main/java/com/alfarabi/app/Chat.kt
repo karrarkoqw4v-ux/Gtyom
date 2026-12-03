@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -38,15 +39,43 @@ import java.util.Locale
 data class Msg(val id: Long, val uid: String, val name: String, val role: String, val ts: Long, val text: String, val img: String, val hasAud: Boolean, val aud: String = "", val ad: Int = 0, val poll: Boolean = false, val q: String = "", val opts: List<String> = emptyList(), val deleted: Boolean = false)
 
 object ChatApi {
-    fun load(c: Context, room: String, limit: Int = 80): List<Msg>? {
-        val t = Net.get(c, "chat/g" + Net.okKey(room), "?orderBy=%22%24key%22&limitToLast=$limit") ?: return null
-        val o = Net.obj(t) ?: return emptyList()
-        return o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { !it.has("c") && it.optLong("ts") > 0 && !it.optBoolean("del") }.map {
-            Msg(it.optLong("id"), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
-                it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
-                it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"))
-        }.sortedBy { it.ts }.toList()
+    fun parse(it: JSONObject): Msg? {
+        if (it.has("c") || it.optLong("ts") <= 0 || it.optBoolean("del")) return null
+        return Msg(it.optLong("id", it.optLong("ts")), it.opt("u")?.toString() ?: "", it.optString("n"), it.optString("r"), it.optLong("ts"), it.optString("t", ""),
+            it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
+            it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"))
     }
+    fun parseAll(o: JSONObject): List<Msg> = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.mapNotNull { parse(it) }.distinctBy { it.id.toString() + "_" + it.ts }.sortedBy { it.ts }.toList()
+    fun load(c: Context, room: String, limit: Int = 80): List<Msg>? = loadRaw(c, room, limit)?.let { parseAll(it) }
+    fun loadRaw(c: Context, room: String, limit: Int = 80): JSONObject? {
+        val t = Net.get(c, "chat/g" + Net.okKey(room), "?orderBy=%22%24key%22&limitToLast=$limit", 45000) ?: return null
+        return Net.obj(t) ?: JSONObject()
+    }
+    /** نسخة محفوظة بالجهاز حتى تفتح المحادثة فوراً بدون انتظار */
+    private fun cacheFile(c: Context, room: String) = java.io.File(c.filesDir, "chat_" + Net.okKey(room).replace(Regex("[^A-Za-z0-9_~-]"), "_") + ".json")
+    fun cached(c: Context, room: String): JSONObject? = try { cacheFile(c, room).takeIf { it.exists() }?.readText()?.let { JSONObject(it) } } catch (_: Throwable) { null }
+    fun saveCache(c: Context, room: String, o: JSONObject) { try { cacheFile(c, room).writeText(o.toString()) } catch (_: Throwable) {} }
+    /** يطبّق حدث البث المباشر على نسخة الرسائل */
+    fun applyEvent(map: JSONObject, ev: String, path: String, data: Any?) {
+        val parts = path.trim('/').split('/').filter { it.isNotEmpty() }
+        if (parts.isEmpty()) {
+            if (ev == "put") { val ks = map.keys().asSequence().toList(); ks.forEach { map.remove(it) } }
+            if (data is JSONObject) for (k in data.keys()) { val v = data.opt(k); if (v == null || v == JSONObject.NULL) map.remove(k) else map.put(k, v) }
+            return
+        }
+        val k = parts[0]
+        if (parts.size == 1) {
+            if (ev == "put") { if (data == null || data == JSONObject.NULL) map.remove(k) else map.put(k, data) }
+            else if (data is JSONObject) { val m = map.optJSONObject(k) ?: JSONObject().also { map.put(k, it) }; for (f in data.keys()) { val v = data.opt(f); if (v == null || v == JSONObject.NULL) m.remove(f) else m.put(f, v) } }
+        } else {
+            var m = map.optJSONObject(k) ?: JSONObject().also { map.put(k, it) }
+            for (i in 1 until parts.size - 1) m = m.optJSONObject(parts[i]) ?: JSONObject().also { x -> m.put(parts[i], x) }
+            val f = parts.last()
+            if (ev == "patch" && data is JSONObject) { val mm = m.optJSONObject(f) ?: JSONObject().also { m.put(f, it) }; for (x in data.keys()) mm.put(x, data.opt(x)) }
+            else if (data == null || data == JSONObject.NULL) m.remove(f) else m.put(f, data)
+        }
+    }
+    fun groupImg(g: String): String = Store.school?.groupImgs?.get(g) ?: ""
     fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList()): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
@@ -111,11 +140,11 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     }
     Scroll {
         PageHead("المحادثات", "", back)
-        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub) { nav.go(Route("room", r.key, r.title)) } })
+        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
         val chs = channelsFor(a)
         if (chs.isNotEmpty()) {
             T("القنوات", 19.sp, FontWeight.ExtraBold)
-            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · ")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
+            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
         }
         if (a.role == "admin") {
             T("المحادثات الخاصة", 19.sp, FontWeight.ExtraBold)
@@ -167,25 +196,49 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
         if (ok) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } else err = "اسمح للتطبيق باستخدام المايكروفون حتى ترسل رسالة صوتية"
     }
     LaunchedEffect(recOn) { while (recOn) { recSecs = Recorder.elapsed(); if (recSecs >= 120) break; delay(300) } }
-    DisposableEffect(Unit) { onDispose { if (Recorder.on) Recorder.stop(false) } }
+    DisposableEffect(Unit) { AppState.room = room; onDispose { AppState.room = null; if (Recorder.on) Recorder.stop(false) } }
     LaunchedEffect(room) {
+        /* 1) النسخة المحفوظة تطلع فوراً  2) بث مباشر من القاعدة (مثل واتساب)  3) إذا البث ما اشتغل نرجع للتحديث كل كم ثانية */
+        val map = withContext(Dispatchers.IO) { ChatApi.cached(c, room) } ?: JSONObject()
+        if (map.length() > 0) msgs = ChatApi.parseAll(map)
+        var lastSave = 0L
         while (true) {
-            val m = withContext(Dispatchers.IO) { ChatApi.load(c, room) }
-            if (m != null) {
-                val grew = (msgs?.size ?: -1) != m.size; msgs = m; err = ""
-                if (m.any { it.poll }) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it }
-                if (grew && m.isNotEmpty()) list.scrollToItem(m.lastIndex)
-            } else if (msgs == null) err = "تعذّر تحميل الرسائل، تأكد من الإنترنت"
-            delay(3000)
+            var events = 0
+            val alive = this
+            withContext(Dispatchers.IO) {
+                Net.stream(c, "chat/g" + Net.okKey(room), "?orderBy=%22%24key%22&limitToLast=80", { alive.isActive }) { ev, path, data ->
+                    synchronized(map) { ChatApi.applyEvent(map, ev, path, data) }
+                    events++
+                    val l = synchronized(map) { ChatApi.parseAll(map) }
+                    msgs = l; err = ""
+                    if (System.currentTimeMillis() - lastSave > 4000) { lastSave = System.currentTimeMillis(); synchronized(map) { ChatApi.saveCache(c, room, JSONObject(map.toString())) } }
+                }
+            }
+            if (events == 0) {
+                val raw = withContext(Dispatchers.IO) { ChatApi.loadRaw(c, room) }
+                if (raw != null) { synchronized(map) { map.keys().asSequence().toList().forEach { map.remove(it) }; raw.keys().forEach { k -> map.put(k, raw.opt(k)) } }; msgs = ChatApi.parseAll(map); err = ""; withContext(Dispatchers.IO) { ChatApi.saveCache(c, room, raw) } }
+                else if (msgs == null) err = "تعذّر تحميل الرسائل، تأكد من الإنترنت"
+            } else withContext(Dispatchers.IO) { synchronized(map) { ChatApi.saveCache(c, room, JSONObject(map.toString())) } }
+            if (msgs?.any { it.poll } == true) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it }
+            delay(if (events == 0) 3000 else 1500)
         }
     }
+    LaunchedEffect(Unit) { while (true) { delay(5000); if (msgs?.any { it.poll } == true) withContext(Dispatchers.IO) { ChatApi.votes(c, room) }?.let { votes = it } } }
+    val count = msgs?.size ?: 0
+    LaunchedEffect(count) { if (count > 0) list.scrollToItem(count - 1) }
     val canPoll = a.role == "teacher" || a.role == "admin"
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BackCircle(back); Spacer(Modifier.width(10.dp))
-            Glass(Modifier.weight(1f), radius = 24.dp, pad = 10.dp) {
-                T(title, 16.5.sp, FontWeight.ExtraBold, lines = 1)
-                T(msgs?.let { "${it.size} رسالة" } ?: "جاري التحميل...", 12.5.sp, FontWeight.SemiBold, p.tx2)
+            Glass(Modifier.weight(1f), radius = 24.dp, pad = 8.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val dm = room.startsWith("d")
+                    Avatar(if (dm) "" else ChatApi.groupImg(room), title, 42.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم"); Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        T(title, 16.5.sp, FontWeight.ExtraBold, lines = 1)
+                        T(msgs?.let { m -> if (dm) "محادثة خاصة" else "${m.map { it.uid }.distinct().size} مشارك · ${m.size} رسالة" } ?: "جاري التحميل...", 12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
+                    }
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {

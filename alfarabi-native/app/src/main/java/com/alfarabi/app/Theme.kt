@@ -63,8 +63,34 @@ val Cairo = FontFamily(
 @Composable
 fun T(text: String, size: TextUnit = 15.sp, w: FontWeight = FontWeight.SemiBold, color: Color = P.tx, modifier: Modifier = Modifier,
       align: TextAlign? = null, lines: Int = Int.MAX_VALUE, lh: TextUnit = TextUnit.Unspecified) {
-    Text(text, modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align,
-        style = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = size, lineHeight = if (lh == TextUnit.Unspecified) size * 1.55f else lh))
+    val only = Emoji.only(text)
+    val sz = if (only) size * (if (Emoji.count(text) <= 3) 2.6f else 1.8f) else size
+    val st = TextStyle(fontFamily = Cairo, fontWeight = w, fontSize = sz, lineHeight = if (only) sz * 1.25f else if (lh == TextUnit.Unspecified) size * 1.6f else lh,
+        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None))
+    if (only || !Emoji.has(text)) Text(text, modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st)
+    else Text(Emoji.styled(text, size * 1.3f), modifier, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align, style = st)
+}
+
+/** الإيموجي: نفس إيموجيات النظام الأصلية، بس أكبر وبالوسط مع الكتابة؛ والرسالة اللي كلها إيموجي تطلع كبيرة */
+object Emoji {
+    private fun isEm(cp: Int) = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF || cp in 0x2300..0x23FF || cp == 0x200D || cp == 0xFE0F || cp == 0x20E3 || cp in 0xE0020..0xE007F || cp == 0x2122 || cp == 0x00A9 || cp == 0x00AE || cp in 0x2190..0x21FF || cp in 0x3030..0x303D
+    fun has(s: String): Boolean { var i = 0; while (i < s.length) { val cp = s.codePointAt(i); if (cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF) return true; i += Character.charCount(cp) }; return false }
+    fun only(s: String): Boolean {
+        val t = s.trim(); if (t.isEmpty() || t.length > 40 || !has(t)) return false
+        var i = 0; while (i < t.length) { val cp = t.codePointAt(i); if (!isEm(cp) && !Character.isWhitespace(cp)) return false; i += Character.charCount(cp) }; return true
+    }
+    fun count(s: String): Int { var n = 0; var i = 0; var prevJ = false; while (i < s.length) { val cp = s.codePointAt(i); if ((cp >= 0x1F000 && cp !in 0x1F3FB..0x1F3FF || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF) && !prevJ) n++; prevJ = cp == 0x200D; i += Character.charCount(cp) }; return n }
+    fun styled(s: String, big: TextUnit): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+        var i = 0
+        while (i < s.length) {
+            val cp = s.codePointAt(i); val n = Character.charCount(cp)
+            if (isEm(cp) && (cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF || cp == 0x200D || cp == 0xFE0F || cp == 0x20E3)) {
+                var j = i + n
+                while (j < s.length) { val c2 = s.codePointAt(j); if (isEm(c2) && c2 !in 0x2190..0x21FF) j += Character.charCount(c2) else break }
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = big)); append(s.substring(i, j)); pop(); i = j
+            } else { append(s.substring(i, i + n)); i += n }
+        }
+    }
 }
 
 /** خلفية دافئة بطبقات إضاءة ناعمة */

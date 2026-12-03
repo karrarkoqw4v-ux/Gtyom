@@ -250,6 +250,19 @@ class AppTest {
 
     @Suppress("FunctionName") private fun Espresso_back() { androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle() }
 
+    @Test fun liveChatEventsAndEmoji() {
+        val m = JSONObject()
+        ChatApi.applyEvent(m, "put", "/", JSONObject("""{"m1":{"id":1,"u":"5","n":"أ","ts":1,"t":"هلا"},"mT5":{"c":"t","ts":0}}"""))
+        assertEquals(1, ChatApi.parseAll(m).size)
+        ChatApi.applyEvent(m, "put", "/m2", JSONObject("""{"id":2,"u":"6","n":"ب","ts":2,"t":"😂😂"}"""))
+        ChatApi.applyEvent(m, "patch", "/m1", JSONObject("""{"t":"معدلة"}"""))
+        ChatApi.applyEvent(m, "put", "/m2/dl", 1)
+        val l = ChatApi.parseAll(m)
+        assertEquals(listOf("معدلة", "😂😂"), l.map { it.text }); assertTrue(l[1].deleted)
+        ChatApi.applyEvent(m, "put", "/m1", null); assertEquals(1, ChatApi.parseAll(m).size)
+        assertTrue(Emoji.only("😂😂")); assertTrue(!Emoji.only("هلا 😂")); assertTrue(Emoji.has("هلا 😂")); assertEquals(2, Emoji.count("👍🏻❤️"))
+    }
+
     @Test fun pbkdf2MatchesStandard() {
         // متجه اختبار PBKDF2-HMAC-SHA256 المعروف ("password","salt",1)
         assertEquals("120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", AdminAuth.pbkdf2("password", "73616c74", 1))

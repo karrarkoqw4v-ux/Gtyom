@@ -169,20 +169,12 @@ private fun Roles(stage: String, pick: (String) -> Unit) {
 private fun MyAccount(back: () -> Unit, onIn: (Account) -> Unit) {
     val c = LocalContext.current; val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf("") }; var found by remember { mutableStateOf<Student?>(null) }; var busy by remember { mutableStateOf(false) }
+    var scan by remember { mutableStateOf(false) }
+    if (scan && found == null) { ScanCard({ scan = false }) { found = it; scan = false }; return }
     PageHead("معرفة حسابي", "اختر طريقة التحقق من هويتك", back)
     val st = found
     if (st == null) {
-        RoleRow("مسح باركود البطاقة", "وجّه الكاميرا نحو باركود بطاقتك المدرسية", Ic.scan, 2) {
-            msg = ""
-            try {
-                com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(c).startScan()
-                    .addOnSuccessListener { b ->
-                        val raw = b.rawValue ?: ""; busy = true
-                        scope.launch { val r = withContext(Dispatchers.IO) { Auth.byCode(c, raw) }; busy = false; if (r != null) found = r else msg = "هذا الباركود غير موجود في قائمة الطلاب" }
-                    }
-                    .addOnFailureListener { msg = "تعذّر تشغيل الماسح، تأكد من تحديث خدمات Google" }
-            } catch (_: Throwable) { msg = "الماسح غير متاح على هذا الجهاز" }
-        }
+        RoleRow("مسح باركود البطاقة", "بالكاميرا أو من صورة بالجهاز", Ic.scan, 2) { msg = ""; scan = true }
         RoleRow("الدخول بالبصمة", if (Bio.saved(c)) Bio.savedName(c) else "فعّلها أولاً من داخل حسابك: الإعدادات ← الدخول بالبصمة", Ic.fp, 3) {
             msg = ""; (c as? FragmentActivity)?.let { a -> Bio.login(a) { acc, m -> if (acc != null) onIn(acc) else msg = m } }
         }

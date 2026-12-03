@@ -54,6 +54,26 @@ object Net {
     }
     fun str(s: String) = JSONObject.quote(s)
 
+    /** بث مباشر (SSE) من القاعدة: يستدعي onEvent(نوع الحدث، المسار، البيانات) لين ما alive يرجع false أو ينقطع الاتصال */
+    fun stream(ctx: Context, path: String, query: String, alive: () -> Boolean, onEvent: (String, String, Any?) -> Unit): Boolean {
+        val b = base(ctx) ?: return false
+        return try {
+            val c = URL("$b/${enc(path)}.json$query").openConnection() as HttpURLConnection
+            c.connectTimeout = 10000; c.readTimeout = 70000; c.setRequestProperty("Accept", "text/event-stream"); c.useCaches = false
+            if (c.responseCode !in 200..299) { c.disconnect(); return false }
+            val r = c.inputStream.bufferedReader(); var ev = ""
+            while (alive()) {
+                val line = r.readLine() ?: break
+                if (line.startsWith("event:")) ev = line.substring(6).trim()
+                else if (line.startsWith("data:") && (ev == "put" || ev == "patch")) {
+                    try { val o = JSONObject(line.substring(5).trim()); onEvent(ev, o.optString("path", "/"), o.opt("data")) } catch (_: Throwable) {}
+                } else if (ev == "cancel" || ev == "auth_revoked") break
+            }
+            try { c.disconnect() } catch (_: Throwable) {}
+            true
+        } catch (_: Throwable) { false }
+    }
+
     fun q(s: String): String = URLEncoder.encode(s, "UTF-8")
     fun okKey(s: String) = s.replace(Regex("[.#$\\[\\]/]"), "_")
 

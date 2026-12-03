@@ -26,7 +26,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.loadTheme(this); Store.loadCached(this)
-        try { Notify.schedule(this) } catch (_: Throwable) {}
+        try { androidx.work.WorkManager.getInstance(this).cancelUniqueWork("afn_check") } catch (_: Throwable) {}
+        AppState.startService(this); AppState.fromIntent(intent)
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         applyBars()
@@ -37,11 +38,15 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl,
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1.15f))) {
                 val a = acc
-                if (a == null) LoginFlow { acc = it }
-                else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { Store.logout(this); acc = null })
+                if (a == null) LoginFlow { acc = it; AppState.startService(this) }
+                else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { AppState.stopService(this); Store.logout(this); acc = null })
             }
         }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); AppState.fromIntent(intent) }
+    override fun onResume() { super.onResume(); AppState.fg = true }
+    override fun onPause() { super.onPause(); AppState.fg = false }
 
     private fun applyBars() {
         val s = if (Store.dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)

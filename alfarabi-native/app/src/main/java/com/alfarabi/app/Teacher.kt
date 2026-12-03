@@ -136,19 +136,29 @@ fun AbsenceForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
 }
 
 @Composable
-fun PlanForm(a: Account, dismiss: () -> Unit, done: () -> Unit) {
-    var t by remember { mutableStateOf("") }; var d by remember { mutableStateOf("") }
+fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
+    var t by remember { mutableStateOf(old?.s("title") ?: "") }; var d by remember { mutableStateOf(old?.s("d") ?: "") }
+    val grades = if (a.grade.take(1) in listOf("4", "5")) listOf("4", "5") else listOf("1", "2", "3")
+    var g by remember { mutableStateOf(old?.s("gr")?.take(1) ?: a.grade.take(1).ifEmpty { "" }) }
+    var h by remember { mutableIntStateOf(old?.s("hrs")?.toIntOrNull() ?: 24) }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val pub = rememberPublisher()
-    FormSheet("تحضير جديد · " + gradeName(a.grade), dismiss) {
-        Field(t, { t = it }, "عنوان الدرس", Ic.clip)
-        Area(d, { d = it }, "تفاصيل التحضير والواجب")
+    val c = LocalContext.current; val scope = rememberCoroutineScope()
+    FormSheet(if (old != null) "تعديل التحضير" else "تحضير جديد", dismiss) {
+        Field(t, { t = it }, "عنوان الموضوع", Ic.clip)
+        Area(d, { d = it }, "اكتب الموضوع كاملاً: ما سيقرؤه الطلاب والتفاصيل...")
+        T("الصف", 15.sp, FontWeight.ExtraBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> Chip(gradeName(x), g == x) { g = x } } }
+        T("مدة النشر", 15.sp, FontWeight.ExtraBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
         Msg(msg)
-        PrimaryBtn("نشر التحضير", busy = busy) {
-            if (t.isBlank()) { msg = "اكتب عنوان الدرس"; return@PrimaryBtn }
-            val id = System.currentTimeMillis(); busy = true
-            pub(JSONObject().put("id", id).put("k", "lp").put("ts", id).put("gr", a.grade).put("title", t.trim()).put("d", d.trim()).put("s", a.subject).put("by", a.name).put("tid", a.uid)) { ok ->
-                busy = false; if (ok) done() else msg = "ما انحفظ، تأكد من الإنترنت" }
+        PrimaryBtn(if (old != null) "حفظ التعديل" else "نشر التحضير", busy = busy) {
+            if (t.isBlank() || d.isBlank()) { msg = "اكتب العنوان والتحضير"; return@PrimaryBtn }
+            if (g.isEmpty()) { msg = "حدد الصف"; return@PrimaryBtn }
+            val now = System.currentTimeMillis(); val id = old?.o?.opt("id") ?: now; busy = true
+            val r = (old?.o?.let { JSONObject(it.toString()) } ?: JSONObject().put("id", id).put("k", "lp").put("ts", now).put("s", a.subject).put("by", a.name).put("tid", a.uid))
+                .put("gr", g).put("title", t.trim()).put("d", d.trim()).put("hrs", h).put("exp", now + h * 3600000L)
+            if (old != null) r.put("ed", now)
+            scope.launch { val ok = withContext(Dispatchers.IO) { Plans.save(c, r) }; busy = false; if (ok) done() else msg = "ما انحفظ، تأكد من الإنترنت" }
         }
     }
 }

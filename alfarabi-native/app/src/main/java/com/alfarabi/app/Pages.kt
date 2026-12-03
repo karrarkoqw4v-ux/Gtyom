@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -156,34 +160,72 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
     if (form) AbsenceForm(a, { form = false }) { form = false; tick++ }
 }
 
+/** التحاضير: سجلات k='lp' + نسخة احتياطية بمسار plans/p<id> (نفس الويب)، وتختفي بعد مدة النشر */
+object Plans {
+    @Volatile var extra: List<Rec> = emptyList()
+    fun refresh(c: android.content.Context) {
+        val o = Net.obj(Net.get(c, "plans") ?: return) ?: JSONObject()
+        extra = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { it.has("id") }.map { Rec(JSONObject(it.toString()).put("k", "lp").also { x -> if (!x.has("ts")) x.put("ts", x.opt("id")) }) }.toList()
+    }
+    fun all(): List<Rec> {
+        val now = System.currentTimeMillis()
+        val ids = HashSet<String>(); val out = ArrayList<Rec>()
+        (Store.recs.filter { it.k == "lp" } + extra).forEach { r -> if (ids.add(r.id)) out.add(r) }
+        return out.filter { it.o.optLong("exp") == 0L || it.o.optLong("exp") > now }.sortedByDescending { it.ts }
+    }
+    fun left(exp: Long): String { val h = (exp - System.currentTimeMillis()) / 3600000; return if (exp <= 0) "" else if (h < 1) "ينتهي خلال أقل من ساعة" else if (h < 24) "باقي $h ساعة" else "باقي ${h / 24} يوم" }
+    fun save(c: android.content.Context, r: JSONObject): Boolean {
+        val ok = Store.addRec(c, r)
+        val copy = JSONObject(r.toString()); copy.remove("k")
+        val ok2 = Net.put(c, "plans/p" + r.opt("id"), copy.toString())
+        if (ok || ok2) extra = extra.filter { it.id != r.opt("id").toString() } + Rec(r)
+        return ok || ok2
+    }
+    fun delete(c: android.content.Context, id: String): Boolean {
+        val a = Store.delRec(c, id); val b = Net.put(c, "plans/p$id", "null")
+        extra = extra.filter { it.id != id }; return a || b
+    }
+}
+
 @Composable
 fun PlansPage(a: Account, back: (() -> Unit)?) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
-    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }; var edit by remember { mutableStateOf<Rec?>(null) }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Plans.refresh(c) }; tick++ }
     tick.let { }
-    val now = System.currentTimeMillis()
-    val list = Store.recs.filter { it.k == "lp" && (it.o.optLong("exp") == 0L || it.o.optLong("exp") > now) }.filter { r ->
-        if (a.role == "teacher") r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name) else Match.gradeEq(r.s("gr"), a.grade) || r.s("gr") == a.grade
+    val isT = a.role == "teacher"
+    val myGrade = if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade
+    val list = Plans.all().filter { r ->
+        if (isT) r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name)
+        else if (a.role == "admin") true
+        else r.s("gr").take(1) == myGrade.take(1) || Match.gradeEq(myGrade, r.s("gr").take(1))
     }
     Scroll {
-        PageHead("التحاضير", gradeName(a.grade) + if (a.role == "teacher") " · " + a.subject else "", back)
-        if (a.role == "teacher") AddBtn("تحضير جديد") { form = true }
-        if (list.isEmpty()) Empty("لا توجد تحاضير منشورة بعد")
+        PageHead("تحاضير الدروس", if (isT) "منشوراتي · " + a.subject else gradeName(myGrade), back)
+        if (isT) AddBtn("تحضير جديد") { edit = null; form = true }
+        if (list.isEmpty()) Empty("لا توجد تحاضير منشورة حالياً")
         list.forEach { r ->
             Glass(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Badge(Ic.clip, Tints[3].first, Tints[3].second, 40.dp); Spacer(Modifier.width(12.dp))
+                    Badge(Ic.clip, Tints[3].first, Tints[3].second, 42.dp); Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        T(r.s("title").ifEmpty { "تحضير" }, 16.5.sp, FontWeight.ExtraBold)
-                        T(listOf(r.s("s"), if (r.s("by").isNotEmpty()) "أ. " + r.s("by") else "", fmtDate(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
+                        T(r.s("title").ifEmpty { "تحضير" }, 17.sp, FontWeight.ExtraBold)
+                        T(listOf(r.s("s"), if (r.s("by").isNotEmpty()) "الأستاذ " + r.s("by") else "", if (isT || a.role == "admin") gradeName(r.s("gr").take(1)) else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
                     }
-                    if (a.role == "teacher" && (r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name))) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
-                if (r.s("d").isNotEmpty()) { Spacer(Modifier.height(10.dp)); T(r.s("d"), 15.sp, FontWeight.SemiBold, p.tx) }
+                if (r.s("d").isNotEmpty()) { Spacer(Modifier.height(10.dp)); MoreText(r.s("d"), 15.5.sp) }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T(listOf(ago(r.ts), Plans.left(r.o.optLong("exp")), if (r.o.optLong("ed") > 0) "معدّل" else "").filter { it.isNotEmpty() }.joinToString(" · "), 12.5.sp, FontWeight.SemiBold, p.tx3, Modifier.weight(1f))
+                    if (isT && (r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name))) {
+                        T("تعديل", 13.5.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { edit = r; form = true }.padding(8.dp))
+                        DelIcon { scope.launch { withContext(Dispatchers.IO) { Plans.delete(c, r.id) }; tick++ } }
+                    }
+                }
             }
         }
     }
-    if (form) PlanForm(a, { form = false }) { form = false; tick++ }
+    if (form) PlanForm(a, edit, { form = false }) { form = false; tick++ }
 }
 
 @Composable
@@ -201,8 +243,11 @@ fun AnnsPage(a: Account, back: (() -> Unit)?) {
 @Composable
 fun SchoolPage(back: () -> Unit) {
     val p = P; val s = Store.school; val c = LocalContext.current
+    var cm by remember { mutableStateOf<Rec?>(null) }
+    cm?.let { r -> PostComments(r) { cm = null } }
     Scroll {
         Row { BackCircle(back) }
+        if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(26.dp)))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(120.dp).shadow(16.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, Color.White, CircleShape)) {
                 if (!s?.logo.isNullOrEmpty()) NetImage(s!!.logo, Modifier.fillMaxSize())
@@ -213,22 +258,17 @@ fun SchoolPage(back: () -> Unit) {
             T("${s?.students?.size ?: 0} طالب · ${s?.teachers?.size ?: 0} مدرّس", 14.sp, FontWeight.SemiBold, p.tx2)
         }
         val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
+        if (!s?.loc.isNullOrBlank()) T("📍 " + s!!.loc, 14.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
         if (!s?.bio.isNullOrBlank()) Glass(Modifier.fillMaxWidth()) { T(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center) }
         if (phones.isNotEmpty()) ListCard(phones.mapIndexed { i, ph ->
             Row3(ph, Ic.phone, 2, s?.phoneLabels?.getOrNull(i)?.ifBlank { null } ?: "اتصال بالمدرسة") { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
         })
         val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
         if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.second))) } catch (_: Throwable) {} } })
-        val posts = Store.recs.filter { it.k == "p" && it.s("t").isNotBlank() }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" }.thenByDescending { it.ts })
-        if (posts.isNotEmpty()) {
-            T("منشورات المدرسة", 19.sp, FontWeight.ExtraBold)
-            posts.take(10).forEach { r ->
-                Glass(Modifier.fillMaxWidth()) {
-                    T((if (r.s("pin") == "1") "📌 " else "") + fmtDate(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3)
-                    Spacer(Modifier.height(6.dp)); T(r.s("t"), 15.sp, FontWeight.SemiBold)
-                }
-            }
-        }
+        val posts = Store.recs.filter { it.k == "p" }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" || it.s("pin") == "true" }.thenByDescending { it.ts })
+        T("كل المنشورات", 19.sp, FontWeight.ExtraBold)
+        if (posts.isEmpty()) Empty("لا توجد منشورات بعد")
+        posts.take(30).forEach { r -> key(r.id) { SchoolPost(r, onComments = { cm = r }) } }
         val anns = s?.anns ?: emptyList()
         if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
     }
@@ -300,3 +340,115 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 fun appVersion(c: android.content.Context): String = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "6.0" } catch (_: Throwable) { "6.0" }
+
+val EMS = listOf("👍", "❤️", "😆", "😢", "😡")
+
+/** منشور صفحة المدرسة: إعجاب (5 تفاعلات)، تعليقات، مشاركة، صور وفيديو */
+@Composable
+fun SchoolPost(r: Rec, onComments: () -> Unit) {
+    val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
+    val me = Store.session(c); val uid = me?.uid ?: ""; val key = "u" + Net.okKey(uid)
+    var likes by remember(r.id) { mutableStateOf(r.o.optJSONObject("likes") ?: JSONObject()) }
+    var shares by remember(r.id) { mutableIntStateOf(r.o.optJSONObject("shares")?.length() ?: 0) }
+    var pick by remember { mutableStateOf(false) }
+    val mine = if (likes.has(key)) likes.optInt(key, -1) else -1
+    fun setLike(i: Int?) {
+        val nx = JSONObject(likes.toString()); if (i == null) nx.remove(key) else nx.put(key, i); likes = nx; r.o.put("likes", nx); pick = false
+        scope.launch { withContext(Dispatchers.IO) { Store.setRec(c, r.id, "likes/$key", i?.toString() ?: "null") } }
+    }
+    Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar("", Store.school?.name ?: "", 44.dp); Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                T((Store.school?.name ?: "ثانوية الفارابي") + " ✔️", 15.5.sp, FontWeight.ExtraBold, lines = 1)
+                T((if (r.s("pin") == "1" || r.s("pin") == "true") "📌 مثبّت · " else "") + ago(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3)
+            }
+        }
+        val tp = r.o.optJSONObject("tp"); val t = r.s("t")
+        if (tp != null && t.isNotEmpty()) TextCard(t, tp) else if (t.isNotEmpty()) Column(Modifier.padding(horizontal = 14.dp)) { MoreText(t) }
+        Spacer(Modifier.height(6.dp)); PostMedia(r.o)
+        // ملخص التفاعلات
+        val counts = IntArray(EMS.size); likes.keys().forEach { k -> val v = likes.optInt(k, -1); if (v in EMS.indices) counts[v]++ }
+        val tot = counts.sum(); val nc = Net.list(r.o.opt("comments")).sumOf { 1 + ((it as? JSONObject)?.let { x -> Net.list(x.opt("rp")).size } ?: 0) }
+        if (tot > 0 || nc > 0 || shares > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tot > 0) { T(EMS.indices.sortedByDescending { counts[it] }.filter { counts[it] > 0 }.take(3).joinToString("") { EMS[it] }, 15.sp, FontWeight.Normal); Spacer(Modifier.width(4.dp)); T("$tot", 13.sp, FontWeight.Bold, p.tx2) }
+            Spacer(Modifier.weight(1f))
+            T(listOf(if (nc > 0) "$nc تعليق" else "", if (shares > 0) "$shares مشاركة" else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
+        }
+        if (pick) Row(Modifier.padding(horizontal = 14.dp).clip(RoundedCornerShape(50)).background(p.field).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            EMS.forEachIndexed { i, e -> Box(Modifier.size(46.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { setLike(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { T(e, 26.sp, FontWeight.Normal) } }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(p.sep))
+        Row(Modifier.fillMaxWidth().padding(4.dp)) {
+            @Composable fun Act(label: String, icon: @Composable () -> Unit, on: Boolean, modifier: Modifier) {
+                Row(modifier.clip(RoundedCornerShape(16.dp)).padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    icon(); Spacer(Modifier.width(6.dp)); T(label, 14.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2)
+                }
+            }
+            Act(if (mine >= 0) listOf("أعجبني", "أحببته", "أضحكني", "أحزنني", "أغضبني")[mine] else "أعجبني", { if (mine >= 0) T(EMS[mine], 18.sp, FontWeight.Normal) else T("👍", 18.sp, FontWeight.Normal) }, mine >= 0,
+                Modifier.weight(1f).pointerInput(mine) { detectTapGestures(onTap = { setLike(if (mine >= 0) null else 0) }, onLongPress = { pick = !pick }) })
+            Act("تعليق", { Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(19.dp)) }, false, Modifier.weight(1f).clickable { onComments() })
+            Act("مشاركة", { Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(19.dp)) }, false, Modifier.weight(1f).clickable {
+                if (r.o.optJSONObject("shares")?.has(key) != true) { shares++; (r.o.optJSONObject("shares") ?: JSONObject().also { r.o.put("shares", it) }).put(key, 1); scope.launch { withContext(Dispatchers.IO) { Store.setRec(c, r.id, "shares/$key", "1") } } }
+                MediaDl.share(c, ((Store.school?.name ?: "") + "\n\n" + t).trim())
+            })
+        }
+        T("اضغط مطوّلاً على «أعجبني» لاختيار تفاعل", 11.sp, FontWeight.SemiBold, p.tx3, Modifier.padding(start = 16.dp, bottom = 8.dp))
+    }
+}
+
+/** تعليقات منشور المدرسة: records/r<id>/comments/c<id> مع الردود rp */
+@Composable
+fun PostComments(r: Rec, dismiss: () -> Unit) {
+    val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
+    val me = Store.session(c) ?: return
+    var list by remember(r.id) { mutableStateOf(Net.objs(r.o.opt("comments")).sortedBy { it.optLong("ts") }) }
+    var text by remember { mutableStateOf("") }; var rp by remember { mutableStateOf<JSONObject?>(null) }; var msg by remember { mutableStateOf("") }
+    val admin = me.role == "admin"
+    FormSheet("التعليقات", dismiss) {
+        if (list.isEmpty()) T("لا توجد تعليقات، كن أول من يعلّق", 14.sp, FontWeight.SemiBold, p.tx2)
+        list.forEach { cm ->
+            @Composable fun One(x: JSONObject, reply: Boolean, parent: JSONObject?) {
+                Row(Modifier.padding(start = if (reply) 40.dp else 0.dp), verticalAlignment = Alignment.Top) {
+                    Avatar("", x.optString("n"), 34.dp, logo = x.optInt("a") == 1); Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Column(Modifier.clip(RoundedCornerShape(18.dp)).background(p.field).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            T(x.optString("n") + (if (x.optInt("a") == 1) " ✔️" else ""), 13.sp, FontWeight.ExtraBold, p.acc)
+                            if (x.optString("to").isNotEmpty()) T("رداً على " + x.optString("to"), 11.5.sp, FontWeight.Bold, p.tx3)
+                            T(x.optString("t"), 15.sp, FontWeight.SemiBold)
+                        }
+                        Row { T(ago(x.optLong("ts")), 11.5.sp, FontWeight.SemiBold, p.tx3, Modifier.padding(6.dp))
+                            if (!reply) T("رد", 12.5.sp, FontWeight.ExtraBold, p.tx2, Modifier.clickable { rp = x }.padding(6.dp))
+                            if (x.opt("u")?.toString() == me.uid || admin) T("حذف", 12.5.sp, FontWeight.ExtraBold, Color(0xFFC0392B), Modifier.clickable {
+                                val path = if (parent == null) "comments/c" + x.opt("id") else "comments/c" + parent.opt("id") + "/rp/c" + x.opt("id")
+                                scope.launch { if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, path, "null") }) {
+                                    if (parent == null) list = list.filter { it.opt("id") != x.opt("id") } else { parent.optJSONObject("rp")?.remove("c" + x.opt("id")); list = list.toList() }
+                                    r.o.put("comments", JSONObject().also { o -> list.forEach { o.put("c" + it.opt("id"), it) } })
+                                } }
+                            }.padding(6.dp))
+                        }
+                    }
+                }
+            }
+            One(cm, false, null)
+            Net.objs(cm.opt("rp")).sortedBy { it.optLong("ts") }.forEach { One(it, true, cm) }
+        }
+        rp?.let { x -> Row(verticalAlignment = Alignment.CenterVertically) { T("رداً على " + x.optString("n"), 13.sp, FontWeight.Bold, p.acc, Modifier.weight(1f)); T("إلغاء ✕", 13.sp, FontWeight.Bold, p.tx2, Modifier.clickable { rp = null }.padding(6.dp)) } }
+        Field(text, { text = it }, if (rp != null) "اكتب ردّك..." else "اكتب تعليقاً...", Ic.chat)
+        Msg(msg)
+        PrimaryBtn("إرسال") {
+            val t = text.trim(); if (t.isEmpty()) return@PrimaryBtn
+            val id = System.currentTimeMillis(); val o = JSONObject().put("id", id).put("u", me.uid).put("n", if (admin) (Store.school?.name ?: "الإدارة") else me.name).put("t", t).put("ts", id).put("a", if (admin) 1 else 0)
+            val parent = rp; if (parent != null) o.put("to", parent.optString("n"))
+            val path = if (parent != null) "comments/c" + parent.opt("id") + "/rp/c$id" else "comments/c$id"
+            text = ""; rp = null
+            scope.launch {
+                if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, path, o.toString()) }) {
+                    if (parent != null) (parent.optJSONObject("rp") ?: JSONObject().also { parent.put("rp", it) }).put("c$id", o) 
+                    list = (if (parent != null) list else list + o).toList(); msg = ""
+                    r.o.put("comments", JSONObject().also { oo -> list.forEach { oo.put("c" + it.opt("id"), it) } })
+                } else { text = t; msg = "ما انرسل التعليق" }
+            }
+        }
+    }
+}

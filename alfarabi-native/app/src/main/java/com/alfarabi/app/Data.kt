@@ -24,7 +24,8 @@ data class Rec(val o: JSONObject) {
 class School(
     val name: String, val logo: String, val students: List<Student>, val teachers: List<Teacher>,
     val schedule: Map<String, Map<String, List<String>>>, val anns: List<Ann>, val phones: List<String>,
-    val phoneLabels: List<String> = emptyList(), val groups: Map<String, String> = emptyMap(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList()
+    val phoneLabels: List<String> = emptyList(), val groups: Map<String, String> = emptyMap(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList(),
+    val groupImgs: Map<String, String> = emptyMap(), val cover: String = "", val loc: String = ""
 )
 
 data class Account(val o: JSONObject) {
@@ -119,7 +120,10 @@ object Store {
             o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { i.toString() to it } }.toMap()
                 is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("name")?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(); else -> emptyMap() } },
             info.optJSONObject("schoolDays")?.let { d -> d.keys().asSequence().associateWith { k -> (d.optJSONObject(k)?.optString("status") ?: "") to (d.optJSONObject(k)?.optString("note") ?: "") } } ?: emptyMap(),
-            info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") })
+            info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") },
+            o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("img")?.takeIf { it.length > 8 }?.let { i.toString() to it } }.toMap()
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("img")?.takeIf { it.length > 8 }?.let { k to it } }.toMap(); else -> emptyMap() } },
+            info.optString("cover"), info.optJSONObject("loc")?.optString("t") ?: "")
     }
 }
 
