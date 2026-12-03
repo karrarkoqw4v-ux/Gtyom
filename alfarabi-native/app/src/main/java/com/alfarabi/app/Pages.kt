@@ -399,30 +399,44 @@ fun SchoolPost(r: Rec, onComments: () -> Unit) {
         // ملخص التفاعلات
         val counts = IntArray(EMS.size); likes.keys().forEach { k -> val v = likes.optInt(k, -1); if (v in EMS.indices) counts[v]++ }
         val tot = counts.sum(); val nc = Net.list(r.o.opt("comments")).sumOf { 1 + ((it as? JSONObject)?.let { x -> Net.list(x.opt("rp")).size } ?: 0) }
-        if (tot > 0 || nc > 0 || shares > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (tot > 0) { T(EMS.indices.sortedByDescending { counts[it] }.filter { counts[it] > 0 }.take(3).joinToString("") { EMS[it] }, 15.sp, FontWeight.Normal); Spacer(Modifier.width(4.dp)); T("$tot", 13.sp, FontWeight.Bold, p.tx2) }
+        if (tot > 0 || nc > 0 || shares > 0) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tot > 0) {
+                // فقاعات التفاعلات فوق بعض مثل فيسبوك
+                Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                    EMS.indices.sortedByDescending { counts[it] }.filter { counts[it] > 0 }.take(3).forEach { e ->
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(p.gl2).border(1.5.dp, p.sep, CircleShape), contentAlignment = Alignment.Center) { EmojiGlyph(EMS[e], 14.sp) }
+                    }
+                }
+                Spacer(Modifier.width(6.dp)); T("$tot", 14.sp, FontWeight.Bold, p.tx2, lines = 1)
+            }
             Spacer(Modifier.weight(1f))
-            T(listOf(if (nc > 0) "$nc تعليق" else "", if (shares > 0) "$shares مشاركة" else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
-        }
-        if (pick) Row(Modifier.padding(horizontal = 14.dp).clip(RoundedCornerShape(50)).background(p.field).padding(horizontal = 8.dp, vertical = 4.dp)) {
-            EMS.forEachIndexed { i, e -> Box(Modifier.size(46.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { setLike(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { T(e, 26.sp, FontWeight.Normal) } }
+            T(listOf(if (nc > 0) "$nc تعليق" else "", if (shares > 0) "$shares مشاركة" else "").filter { it.isNotEmpty() }.joinToString("  ·  "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(p.sep))
-        Row(Modifier.fillMaxWidth().padding(4.dp)) {
-            @Composable fun Act(label: String, icon: @Composable () -> Unit, on: Boolean, modifier: Modifier) {
-                Row(modifier.clip(RoundedCornerShape(16.dp)).padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    icon(); Spacer(Modifier.width(6.dp)); T(label, 14.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2)
+        Box {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                @Composable fun Act(label: String, on: Boolean, modifier: Modifier, icon: @Composable () -> Unit) {
+                    Row(modifier.height(46.dp).clip(RoundedCornerShape(14.dp)), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+                        Spacer(Modifier.width(6.dp))
+                        T(label, 14.5.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2, lines = 1, lh = 18.sp)
+                    }
                 }
+                Act(if (mine >= 0) listOf("أعجبني", "أحببته", "أضحكني", "أحزنني", "أغضبني")[mine] else "أعجبني", mine >= 0,
+                    Modifier.weight(1f).pointerInput(mine) { detectTapGestures(onTap = { pick = false; setLike(if (mine >= 0) null else 0) }, onLongPress = { pick = !pick }) }) {
+                    if (mine >= 0) EmojiGlyph(EMS[mine], 19.sp) else Icon(Ic.like, null, tint = p.tx2, modifier = Modifier.size(21.dp))
+                }
+                Act("تعليق", false, Modifier.weight(1f).clickable { onComments() }) { Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(21.dp)) }
+                Act("مشاركة", false, Modifier.weight(1f).clickable {
+                    if (r.o.optJSONObject("shares")?.has(key) != true) { shares++; (r.o.optJSONObject("shares") ?: JSONObject().also { r.o.put("shares", it) }).put(key, 1); scope.launch { withContext(Dispatchers.IO) { Store.setRec(c, r.id, "shares/$key", "1") } } }
+                    MediaDl.share(c, ((Store.school?.name ?: "") + "\n\n" + t).trim())
+                }) { Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(21.dp)) }
             }
-            Act(if (mine >= 0) listOf("أعجبني", "أحببته", "أضحكني", "أحزنني", "أغضبني")[mine] else "أعجبني", { if (mine >= 0) T(EMS[mine], 18.sp, FontWeight.Normal) else T("👍", 18.sp, FontWeight.Normal) }, mine >= 0,
-                Modifier.weight(1f).pointerInput(mine) { detectTapGestures(onTap = { setLike(if (mine >= 0) null else 0) }, onLongPress = { pick = !pick }) })
-            Act("تعليق", { Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(19.dp)) }, false, Modifier.weight(1f).clickable { onComments() })
-            Act("مشاركة", { Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(19.dp)) }, false, Modifier.weight(1f).clickable {
-                if (r.o.optJSONObject("shares")?.has(key) != true) { shares++; (r.o.optJSONObject("shares") ?: JSONObject().also { r.o.put("shares", it) }).put(key, 1); scope.launch { withContext(Dispatchers.IO) { Store.setRec(c, r.id, "shares/$key", "1") } } }
-                MediaDl.share(c, ((Store.school?.name ?: "") + "\n\n" + t).trim())
-            })
         }
-        T("اضغط مطوّلاً على «أعجبني» لاختيار تفاعل", 11.sp, FontWeight.SemiBold, p.tx3, Modifier.padding(start = 16.dp, bottom = 8.dp))
+        // اختيار التفاعل (ضغطة مطوّلة على أعجبني)
+        if (pick) Row(Modifier.padding(start = 12.dp, bottom = 10.dp).shadow(10.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(p.gl2).padding(horizontal = 6.dp, vertical = 4.dp)) {
+            EMS.forEachIndexed { i, e -> Box(Modifier.size(48.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { pick = false; setLike(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { EmojiGlyph(e, 28.sp) } }
+        }
     }
 }
 

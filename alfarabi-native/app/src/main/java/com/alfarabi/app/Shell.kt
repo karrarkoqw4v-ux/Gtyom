@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -164,8 +165,11 @@ fun Scroll(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
     val p = P; val sh = RoundedCornerShape(30.dp)
+    // تلاشي ناعم تحت الشريط حتى ما تبين الكتابة من وراه
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().height(96.dp)
+        .background(Brush.verticalGradient(listOf(Color.Transparent, p.w1.copy(alpha = .92f), p.w1))))
     Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 68.dp)
-        .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xF02A2420) else Color(0xF2FFFAF3)).border(1.dp, p.glb, sh)
+        .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3)).border(1.dp, p.glb, sh)
         .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEachIndexed { i, t ->
             val on = i == sel

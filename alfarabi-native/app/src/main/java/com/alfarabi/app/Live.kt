@@ -53,7 +53,7 @@ class KeepAliveService : Service() {
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { AppState.startService(c) }
+    override fun onReceive(c: Context, i: Intent) { AppState.startService(c); GuardWorker.schedule(c) }
 }
 
 /** رد سريع من الإشعار: يرسل الرسالة مباشرة للمحادثة */
@@ -85,4 +85,25 @@ class MuteReceiver : BroadcastReceiver() {
 
 class DeclineReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) { Notifier.cancel(c, "call") }
+}
+
+
+/** حارس كل 15 دقيقة: يرجّع خدمة الإشعارات إذا النظام سكّرها، ويفحص التحديثات (سامسونج يقتل الخدمات بالخلفية) */
+class GuardWorker(c: Context, p: androidx.work.WorkerParameters) : androidx.work.Worker(c, p) {
+    override fun doWork(): Result {
+        val c = applicationContext
+        if (Store.session(c) == null) return Result.success()
+        try { AppState.startService(c) } catch (_: Throwable) {}
+        try { Sync.checkUpdate(c) } catch (_: Throwable) {}
+        return Result.success()
+    }
+    companion object {
+        fun schedule(c: Context) {
+            try {
+                val req = androidx.work.PeriodicWorkRequestBuilder<GuardWorker>(15, java.util.concurrent.TimeUnit.MINUTES)
+                    .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build()).build()
+                androidx.work.WorkManager.getInstance(c).enqueueUniquePeriodicWork("afn_guard", androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
+            } catch (_: Throwable) {}
+        }
+    }
 }

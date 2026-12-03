@@ -93,7 +93,8 @@ object Sync {
                 if (tick % 10 == 0) ensureStreams(c, base, u, my)
                 if (tick % 3 == 1) pollRecords(c, base, u) // احتياط للبث الحي
                 if (tick % 2 == 0 && u.role != "admin") pollSchool(c, base, u)
-                if (System.currentTimeMillis() - updTick > 30 * 60_000L) { updTick = System.currentTimeMillis(); checkUpdate(c) }
+                // فحص التحديث كل 10 دقائق، وإذا فشل الاتصال يعيد بعد دقيقة
+                if (System.currentTimeMillis() - updTick > 10 * 60_000L) { updTick = if (checkUpdate(c)) System.currentTimeMillis() else System.currentTimeMillis() - 9 * 60_000L }
             } catch (_: Throwable) {}
             tick++
             sleep(6_000)
@@ -413,10 +414,12 @@ object Sync {
     }
 
     /** إشعار التحديث: مرة وحدة لكل نسخة جديدة */
-    private fun checkUpdate(c: Context) {
-        val i = Updater.fetch() ?: return
+    /** يرجّع true إذا وصل للخادم (حتى لو ماكو تحديث) */
+    fun checkUpdate(c: Context): Boolean {
+        val i = Updater.fetch() ?: return false
         if (i.code > Updater.currentCode(c) && p(c).getLong("upd_notified", 0) != i.code) {
             p(c).edit().putLong("upd_notified", i.code).apply(); Notifier.update(c, i.name)
         }
+        return true
     }
 }

@@ -93,17 +93,22 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                                 val nx = JSONObject((rx ?: JSONObject()).toString()); if (v == null) nx.remove(key) else nx.put(key, v); rx = nx; r.o.put("rx", nx)
                                 scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, r.id, "rx/$key", v?.toString() ?: "null") }) err = "ما انحفظ التفاعل" }
                             }
-                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                T(ago(r.ts), 12.sp, FontWeight.SemiBold, p.tx3)
-                                Spacer(Modifier.width(10.dp)); Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(3.dp))
-                                T((r.o.optJSONObject("vw")?.length() ?: 0).toString(), 12.sp, FontWeight.Bold, p.tx3)
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                T(ago(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
+                                Spacer(Modifier.width(10.dp)); Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+                                T((r.o.optJSONObject("vw")?.length() ?: 0).toString() + " مشاهدة", 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
                                 Spacer(Modifier.weight(1f))
-                                val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
-                                Row(Modifier.clip(RoundedCornerShape(50)).clickable { comments = r }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Ic.chat, "تعليقات", tint = p.tx2, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); T(if (nc > 0) "$nc" else "تعليق", 13.sp, FontWeight.Bold, p.tx2)
-                                }
-                                Box(Modifier.size(34.dp).clip(CircleShape).clickable { MediaDl.share(c, (title + "\n\n" + t).trim()) }, contentAlignment = Alignment.Center) { Icon(Ic.share, "مشاركة", tint = p.tx2, modifier = Modifier.size(18.dp)) }
                                 if (owner) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
+                            }
+                            Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(p.sep))
+                            val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
+                            Row(Modifier.fillMaxWidth()) {
+                                Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).clickable { comments = r }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(21.dp)); Spacer(Modifier.width(6.dp)); T(if (nc > 0) "$nc تعليق" else "تعليق", 14.5.sp, FontWeight.ExtraBold, p.tx2, lines = 1, lh = 18.sp)
+                                }
+                                Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).clickable { MediaDl.share(c, (title + "\n\n" + t).trim()) }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(21.dp)); Spacer(Modifier.width(6.dp)); T("مشاركة", 14.5.sp, FontWeight.ExtraBold, p.tx2, lines = 1, lh = 18.sp)
+                                }
                             }
                         }
                     }

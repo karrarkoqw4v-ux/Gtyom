@@ -40,6 +40,7 @@ class AppTest {
       "info":{"phones":["07700000000"],"announcements":[{"id":"1","title":"عطلة رسمية","desc":"تعطل الدراسة يوم الأحد القادم بمناسبة المولد النبوي الشريف.","target":"all","targetLabel":"كل الطلاب","createdAt":${now - 3600000}},
         {"id":"2","title":"امتحان الشهر","desc":"يبدأ امتحان الشهر الأول للثالث متوسط يوم الاثنين.","target":"3","targetLabel":"الثالث متوسط","createdAt":${now - 7200000}}]}}""")
     private val recs = JSONObject("""{
+      "r90":{"id":90,"k":"p","ts":${now - 90000},"t":"🗓️ ابتداءً من 16 / 11 / 2026 ينطلق تطبيق المدرسة الرسمي 📱💙\n\n👨‍🎓 للطالب: جدول صفّك، التحاضير، الدرجات.\n💙 تربية هادفة وتعليم متميز 💙","tp":{"f":1,"b":6,"a":"center","s":24},"likes":{"u1":0,"u2":0,"u3":1,"u4":0},"shares":{"u1":1,"u2":1},"comments":{"c1":{"id":1,"u":"5","n":"أحمد","t":"بالتوفيق 🌹","ts":${now - 5000}}}},
       "r1":{"id":1,"k":"g","gr":"3","n":"حيدر علي حسين","s":"الرياضيات","v":"92","ex":"الشهر الأول","by":"علي صادق","ts":${now - 1000}},
       "r2":{"id":2,"k":"g","gr":"3","n":"حيدر علي حسين","s":"العربي","v":"45","nt":"تحتاج مراجعة","by":"سعد كريم جاسم","ts":${now - 2000}},
       "r3":{"id":3,"k":"g","gr":"3","n":"محمد كاظم جواد","s":"العربي","v":"80","by":"سعد كريم جاسم","ts":${now - 3000}},
@@ -262,6 +263,14 @@ class AppTest {
 
     @Test fun studentFriendsList() {
         host(student); click("المحادثات"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
+    }
+
+    @Test fun schoolPostBar() {
+        host(student, dark = true); click("المزيد"); click("صفحة المدرسة"); wait("تربية هادفة")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("إعلانات المدرسة"))
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = centerY + 300f, endY = centerY - 300f) }
+        shot("70_post_bar_dark")
+        rule.onNodeWithText("أعجبني").performTouchInput { longClick() }; shot("71_post_react_pick")
     }
 
     @Test fun deleteOwnMessage() {
