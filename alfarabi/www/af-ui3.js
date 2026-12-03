@@ -117,7 +117,8 @@
     var h = '<div class="nb"><div class="cb"></div><span class="t"></span><div class="cb"></div></div>' + LT('المحادثات');
     var rows = [IT('b1', 'chat', isT ? 'محادثة المدرسين' : 'المحادثات', isT ? 'الطلاب والمدرسون والإدارة' : 'المدرسون والإدارة', '').replace('class="it"', 'class="it" data-act="dr" data-id="chat"'),
       IT('b6', 'info', 'صفحة المدرسة', 'الإعلانات والتبليغات', '').replace('class="it"', 'class="it" data-act="school"')];
-    if (isT) rows.push(IT('b3', 'users', 'كروب الطلاب', 'محادثة صفوفك', '').replace('class="it"', 'class="it" data-act="group"'));
+    if (isAdm()) { var sec = ''; try { sec = (par || W).localStorage.getItem('alfarabi_admin_section') || ''; } catch (e) {} (sec === 'prep' ? ['4', '5'] : ['1', '2', '3']).forEach(function (g) { rows.push(IT('b3', 'users', 'كروب ' + GN[g], 'محادثة الصف', '').replace('class="it"', 'class="it" data-act="agroup" data-g="' + g + '"')); }); }
+    else if (isT) rows.push(IT('b3', 'users', 'كروب الطلاب', 'محادثة صفوفك', '').replace('class="it"', 'class="it" data-act="group"'));
     if (isT) rows.push(IT('b5', 'book', 'قنوات المادة', 'الملازم والشروحات', '').replace('class="it"', 'class="it" data-act="channels"'));
     h += GP.apply(null, rows);
     return h;
@@ -164,6 +165,7 @@
       case 'sch': show('الجدول'); break;
       case 'dr': viaHome(el.dataset.id); break;
       case 'logout': viaHome('logout'); break;
+      case 'agroup': try { (par && par.openAdminChat ? par : W).openAdminChat(el.dataset.g); } catch (e) { console.log(e); } break;
       case 'grades': viaHome('grades'); break; case 'absence': viaHome('absence'); break; case 'plans': viaHome('plans'); break;
       case 'handouts': viaHome('handouts'); break; case 'level': viaHome('mylevel'); break; case 'posts': viaHome('posts'); break; case 'bell': viaHome('announcements'); break;
       case 'bots': viaHome('bots'); break; case 'support': viaHome('support'); break; case 'prof': viaHome('prof'); break;
