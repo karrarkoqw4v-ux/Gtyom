@@ -238,7 +238,7 @@ object Sync {
                         val lv = mapOf(5 to "ممتاز", 4 to "جيد جداً", 3 to "جيد", 2 to "متوسط", 1 to "ضعيف")[r.optInt("lv")] ?: ""
                         Notifier.school(c, r.optString("n", "طالب"), "تقييم جديد" + (if (r.optString("s", "").isNotEmpty()) " في " + r.optString("s") else "") + (if (lv.isNotEmpty()) ": $lv" else "") + (if (r.optString("by", "").isNotEmpty()) " — الأستاذ " + r.optString("by") else "") + (r.optString("nt", "").let { if (it.isNotEmpty()) " · $it" else "" }), "تقييم المدرس", "rec:$k", "")
                     } else if (r.optString("k") == "g")
-                        Notifier.school(c, r.optString("n", "طالب"), r.optString("s", "المادة") + ": " + r.optString("v", "") + (r.optString("nt", "").let { if (it.isNotEmpty()) " · $it" else "" }), "نتيجة امتحان", "rec:$k", "")
+                        Notifier.school(c, "درجة جديدة · " + r.optString("s", "المادة"), "مادة " + r.optString("s", "") + ": " + r.optString("v", "") + (r.optString("ex", "").let { if (it.isNotEmpty()) " · $it" else "" }) + (r.optString("nt", "").let { if (it.isNotEmpty()) "\n$it" else "" }), "درجاتي" + (if (u.role == "parent") " · " + r.optString("n") else "") + (r.optString("by", "").let { if (it.isNotEmpty()) " · الأستاذ $it" else "" }), "rec:$k", "")
                     else Notifier.school(c, r.optString("n", "طالب"), "غياب " + r.optString("d", ""), "غياب", "rec:$k", "")
                 }
             }
@@ -246,7 +246,8 @@ object Sync {
             "p" -> if (u.role != "admin") {
                 // منشور جديد بصفحة المدرسة
                 val img = r.optJSONArray("media")?.optJSONObject(0)?.takeIf { it.optString("t") == "i" }?.optString("d") ?: ""
-                Notifier.school(c, "منشور جديد من المدرسة", r.optString("t", "").ifEmpty { "📷 صور جديدة" }.take(200), "صفحة المدرسة", "post:$k", img)
+                val txt = r.optString("t", "")
+                Notifier.school(c, "ثانوية الفارابي نشرت منشوراً جديداً", txt.ifEmpty { "📷 صور جديدة على صفحة المدرسة" }.take(300), "صفحة المدرسة", "post:$k", img)
             }
             "lp" -> {
                 // التحضير الجديد يُنشر كسجل k=lp (وليس في info/lessonPlans القديم)؛ نُشعر طلاب الصف وأولياء الأمور
@@ -256,7 +257,7 @@ object Sync {
                     val by = r.optString("by", ""); val subj = r.optString("s", "")
                     val sub = "تحضير" + (if (by.isNotEmpty()) " • " + (if (Regex("^(ال)?[أا]ستاذ|^أ\\.|^م\\.").containsMatchIn(by)) "" else "الأستاذ ") + by else "") + (if (subj.isNotEmpty()) " • $subj" else "")
                     val d = r.optString("d", "").take(160)
-                    Notifier.school(c, "تحضير جديد", r.optString("title", "تحضير") + (if (d.isNotEmpty()) "\n$d" else ""), sub, "plan:$k", "")
+                    Notifier.school(c, "📘 " + r.optString("title", "تحضير جديد"), d.ifEmpty { "تحضير جديد" } + (if (by.isNotEmpty() || subj.isNotEmpty()) "\n" + listOf(if (by.isNotEmpty()) "الأستاذ $by" else "", subj).filter { it.isNotEmpty() }.joinToString(" · ") else ""), sub, "plan:$k", "")
                 }
             }
             "cc" -> if (r.opt("to")?.toString() == u.uid && r.opt("u")?.toString() != u.uid)
@@ -352,8 +353,9 @@ object Sync {
             val edited = seen.any { it.startsWith("ann:$id:") }
             val title = a.optString("title", "")
             val desc = a.optString("desc", "")
-            val body = (if (edited) "تم تعديل الإشعار\n" else "") + (if (title.isNotEmpty() && desc.isNotEmpty()) "$title — $desc" else title + desc)
-            fresh.add(Fresh(sg) { Notifier.school(c, "إشعار", body, "الإدارة • ثانوية الفارابي", "ann:$id", "") })
+            val body = (if (edited) "تم تعديل الإعلان\n" else "") + desc.ifEmpty { title }
+            val img = a.optString("image", "")
+            fresh.add(Fresh(sg) { Notifier.school(c, "📢 " + title.ifEmpty { "إعلان من المدرسة" }, body, "إعلان • ثانوية الفارابي", "ann:$id", img) })
         }
 
         // تحاضير الدروس: العنوان + الوصف + اسم المدرس
@@ -369,7 +371,8 @@ object Sync {
                 val sub = "تحضير" + (if (teacher.isNotEmpty()) " • " + (if (Regex("^(ال)?[أا]ستاذ|^أ\\.|^م\\.").containsMatchIn(teacher)) "" else "الأستاذ ") + teacher else "") + (if (subj.isNotEmpty()) " • $subj" else "") + (GN[gr]?.let { g -> " • $g" } ?: "")
                 val body = it.optString("title", "تحضير جديد") + (it.optString("description", "").let { d -> if (d.isNotEmpty()) "\n$d" else "" })
                 val edited = seen.any { x -> x.startsWith("plan:$id:") }
-                fresh.add(Fresh(sg) { Notifier.school(c, if (edited) "تحضير معدّل" else "تحضير جديد", body, sub, "plan:$id", "") })
+                val ttl = it.optString("title", "تحضير جديد"); val ds = it.optString("description", "")
+                fresh.add(Fresh(sg) { Notifier.school(c, "📘 " + ttl + (if (edited) " (معدّل)" else ""), ds.ifEmpty { "تحضير جديد" } + (if (teacher.isNotEmpty() || subj.isNotEmpty()) "\n" + listOf(if (teacher.isNotEmpty()) "الأستاذ $teacher" else "", subj).filter { x -> x.isNotEmpty() }.joinToString(" · ") else ""), sub, "plan:$id", "") })
             }
         }
 

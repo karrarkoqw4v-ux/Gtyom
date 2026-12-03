@@ -270,11 +270,15 @@ object Notifier {
         if (!enabled(c)) return
         val b = builder(c, CH_SCHOOL)
             .setSmallIcon(R.drawable.ic_stat_school)
-            .setLargeIcon(if (photo.isNotEmpty()) avatar(photo, title) else logoBitmap(c))
+            .setLargeIcon(logoBitmap(c))
             .setContentTitle(title)
             .setContentText(body)
             .setSubText(sub)
-            .setStyle(Notification.BigTextStyle().bigText(body))
+        /* صورة المنشور/الإعلان تطلع كبيرة بالإشعار، والنص كامل تحتها */
+        val pic = bigPic(photo)
+        if (pic != null) b.setStyle(Notification.BigPictureStyle().bigPicture(pic).setSummaryText(body.take(200))).setLargeIcon(pic)
+        else b.setStyle(Notification.BigTextStyle().bigText(body))
+        b
             .setColor(0xFF0AA6F5.toInt())
             .setAutoCancel(true)
             .setShowWhen(true)
@@ -300,15 +304,21 @@ object Notifier {
             .setShowWhen(true)
             .setCategory(Notification.CATEGORY_EVENT)
             .setContentIntent(openApp(c, "school", tag))
-        val pic = if (picture.startsWith("data:image")) try {
-            val bytes = Base64.decode(picture.substringAfter(','), Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } catch (_: Throwable) { null } else null
+        val pic = bigPic(picture)
         if (pic != null) b.setStyle(Notification.BigPictureStyle().bigPicture(pic).setSummaryText(body))
         else b.setStyle(Notification.BigTextStyle().bigText(body.ifEmpty { "إشعار مهم" }))
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
         try { nm(c).notify(idOf("s$tag"), b.build()) } catch (_: Throwable) {}
     }
+
+    /** صورة كبيرة للإشعار: data:URL أو رابط https */
+    fun bigPic(src: String): Bitmap? = try {
+        when {
+            src.startsWith("data:image") -> { val bytes = Base64.decode(src.substringAfter(','), Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = if (bytes.size > 600_000) 2 else 1 }) }
+            src.startsWith("https://") -> (java.net.URL(src).openConnection() as java.net.HttpURLConnection).run { connectTimeout = 8000; readTimeout = 12000; inputStream.use { BitmapFactory.decodeStream(it) } }
+            else -> null
+        }
+    } catch (_: Throwable) { null }
 
     fun cancel(c: Context, tag: String) {
         try {

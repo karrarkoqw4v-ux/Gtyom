@@ -2,6 +2,7 @@ package com.alfarabi.app
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,11 +177,29 @@ fun adminItems(a: Account) = listOf(
     Triple("الجدول الأسبوعي", Ic.cal, "ad_sched"), Triple("الإعلانات المدرسية", Ic.mega, "ad_ann"), Triple("العطل والدوام", Ic.cal, "ad_days"),
     Triple("درجات الامتحانات", Ic.star, "ad_rec:g"), Triple("غيابات الطلبة", Ic.absent, "ad_rec:a"), Triple("تحاضير الدروس", Ic.clip, "ad_rec:lp"),
     Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("توثيق حسابات المدرسين", Ic.badge, "ad_ver"),
-    Triple("حسابات المستخدمين", Ic.id, "ad_acc"), Triple("صفحة المدرسة", Ic.school, "ad_page"), Triple("منشورات المدرسة", Ic.image, "ad_posts"), Triple("الكروبات (الاسم والصورة)", Ic.users, "ad_groups"), Triple("بلاغات الطلبة", Ic.shield, "reports"), Triple("مستوى الطلاب", Ic.star, "ad_level"), Triple("بيانات دخول الإدارة", Ic.key, "ad_pass")
+    Triple("حسابات المستخدمين", Ic.id, "ad_acc"), Triple("صفحة المدرسة", Ic.school, "ad_page"), Triple("منشورات المدرسة", Ic.image, "ad_posts"), Triple("الكروبات (الصورة والوصف والروابط)", Ic.users, "ad_groups"), Triple("بلاغات الطلبة", Ic.shield, "reports"), Triple("مستوى الطلاب", Ic.star, "ad_level"), Triple("بيانات دخول الإدارة", Ic.key, "ad_pass")
 )
+
+/** حساب إدارة واحد للقسمين: التبديل بين المتوسطة والإعدادية بدون تسجيل خروج */
+object Stage { var v by mutableIntStateOf(0) }
+
+@Composable
+fun StageSwitch(a: Account) {
+    val c = LocalContext.current; val p = P; Stage.v.let { }
+    val cur = if (a.o.optString("stage") == "prep") "prep" else "mid"
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(20.dp)).padding(4.dp)) {
+        listOf("mid" to "القسم المتوسط", "prep" to "القسم الإعدادي").forEach { (k, l) ->
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (cur == k) Modifier.background(p.accB) else Modifier)
+                .clickable { if (cur != k) { a.o.put("stage", k); Store.saveSession(c, a); Store.prefs(c).edit().putString("stage", k).apply(); Stage.v++ } }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                T(l, 14.5.sp, FontWeight.ExtraBold, if (cur == k) Color.White else p.tx2)
+            }
+        }
+    }
+}
 
 @Composable
 fun AdminHome(a: Account, nav: Nav) {
+    Stage.v.let { }
     val s = Store.school; val g = a.stageGrades
     Scroll {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -191,6 +210,7 @@ fun AdminHome(a: Account, nav: Nav) {
             T("إدارة المدرسة", 32.sp, FontWeight.ExtraBold, P.acc, lh = 42.sp)
             T(todayName() + " · " + (if (a.o.optString("stage") == "prep") "القسم الإعدادي" else "القسم المتوسط"), 15.sp, FontWeight.SemiBold, P.tx2)
         }
+        StageSwitch(a)
         UpdateCard(auto = true)
         val st = s?.students?.filter { x -> g.any { Match.gradeEq(x.grade, it) } } ?: emptyList()
         val te = s?.teachers?.filter { x -> g.any { Match.gradeEq(x.grade, it) } } ?: emptyList()
@@ -226,7 +246,9 @@ fun AdminHome(a: Account, nav: Nav) {
 @Composable
 fun AdminPanel(a: Account, nav: Nav, back: (() -> Unit)?) {
     Scroll {
+        Stage.v.let { }
         PageHead("لوحة الإدارة", if (a.o.optString("stage") == "prep") "القسم الإعدادي" else "القسم المتوسط", back)
+        StageSwitch(a)
         ListCard(adminItems(a).mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
     }
 }

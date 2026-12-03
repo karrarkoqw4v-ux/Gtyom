@@ -62,38 +62,16 @@ fun AdminPosts(a: Account, back: () -> Unit) {
     }
 }
 
-/** أسماء وصور الكروبات (school/groups) */
+/** الكروبات: تختار الكروب وتنتقل لصفحة تعديله (الصورة، الاسم، الوصف، الأرقام، الروابط) */
 @Composable
-fun AdminGroups(a: Account, back: () -> Unit) {
-    val c = LocalContext.current; val scope = rememberCoroutineScope()
-    val keys = MID + PREP + "p"
-    var sel by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }; var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var tick by remember { mutableIntStateOf(0) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        val g = sel
-        if (uri != null && g.isNotEmpty()) scope.launch {
-            msg = "جاري رفع الصورة..."
-            val ok = withContext(Dispatchers.IO) { Media.imageData(c, uri, 400, 75)?.let { AdminApi.save(c, "school/groups/$g/img", it) } ?: false }
-            msg = if (ok) "تم تغيير صورة الكروب" else "تعذّر رفع الصورة"; tick++
-        }
-    }
-    tick.let { }
+fun AdminGroups(a: Account, nav: Nav, back: () -> Unit) {
+    val keys = a.stageGrades + "p"
     Scroll {
-        PageHead("الكروبات", "اسم وصورة كل كروب", back)
-        ListCard(keys.mapIndexed { i, g -> Row3(ChatApi.roomName(g), Ic.users, i, if (g == "p") "أولياء الأمور" else gradeName(g), img = ChatApi.groupImg(g)) { sel = g; name = ChatApi.roomName(g); msg = "" } })
-        if (sel.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                T("تعديل " + ChatApi.roomName(sel), 16.sp, FontWeight.ExtraBold)
-                Field(name, { name = it.take(40) }, "اسم الكروب", Ic.users)
-                ChipFill("تغيير صورة الكروب", false) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                Msg(msg, msg.startsWith("تم"))
-                PrimaryBtn("حفظ الاسم", busy = busy) {
-                    if (name.isBlank()) { msg = "اكتب الاسم"; return@PrimaryBtn }
-                    busy = true
-                    scope.launch { val ok = withContext(Dispatchers.IO) { AdminApi.save(c, "school/groups/$sel/name", name.trim()) }; busy = false; msg = if (ok) "تم حفظ الاسم" else "ما انحفظ، تأكد من الإنترنت"; tick++ }
-                }
-            }
-        }
+        PageHead("الكروبات", "اختر الكروب حتى تعدّله", back)
+        ListCard(keys.mapIndexed { i, g ->
+            val d = GroupMeta.desc(g)
+            Row3(ChatApi.roomName(g), Ic.users, i, d.ifBlank { if (g == "p") "أولياء الأمور" else gradeName(g) }.take(60), img = ChatApi.groupImg(g)) { nav.go(Route("gedit", g, ChatApi.roomName(g))) }
+        })
     }
 }
 

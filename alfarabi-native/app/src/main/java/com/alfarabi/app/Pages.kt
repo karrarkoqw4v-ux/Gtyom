@@ -259,12 +259,12 @@ fun SchoolPage(back: () -> Unit) {
         }
         val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
         if (!s?.loc.isNullOrBlank()) T("📍 " + s!!.loc, 14.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
-        if (!s?.bio.isNullOrBlank()) Glass(Modifier.fillMaxWidth()) { T(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center) }
+        if (!s?.bio.isNullOrBlank()) Glass(Modifier.fillMaxWidth()) { LinkText(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), align = TextAlign.Center) }
         if (phones.isNotEmpty()) ListCard(phones.mapIndexed { i, ph ->
             Row3(ph, Ic.phone, 2, s?.phoneLabels?.getOrNull(i)?.ifBlank { null } ?: "اتصال بالمدرسة") { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
         })
         val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
-        if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.second))) } catch (_: Throwable) {} } })
+        if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { Links.open(c, l.second) } })
         val posts = Store.recs.filter { it.k == "p" }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" || it.s("pin") == "true" }.thenByDescending { it.ts })
         var tab by remember { mutableStateOf("p") }
         fun media(r: Rec, t: String): List<String> = (r.o.optJSONArray("media")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("t") == t }.map { it.optString("d") } } ?: emptyList()) +
@@ -293,6 +293,21 @@ fun SchoolPage(back: () -> Unit) {
         }
         val anns = s?.anns ?: emptyList()
         if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
+    }
+}
+
+/** منشور واحد من صفحة المدرسة (يفتح مباشرة من الإشعار) */
+@Composable
+fun PostPage(id: String, back: () -> Unit) {
+    val c = LocalContext.current
+    var cm by remember { mutableStateOf<Rec?>(null) }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id) { if (Store.recs.none { it.id == id }) { withContext(Dispatchers.IO) { Store.refreshRecs(c) }; tick++ } }
+    tick.let { }
+    val r = Store.recs.firstOrNull { it.id == id && it.k == "p" }
+    cm?.let { x -> PostComments(x) { cm = null } }
+    Scroll {
+        PageHead("منشور المدرسة", "", back)
+        if (r == null) Empty("جاري تحميل المنشور...") else SchoolPost(r, onComments = { cm = r })
     }
 }
 

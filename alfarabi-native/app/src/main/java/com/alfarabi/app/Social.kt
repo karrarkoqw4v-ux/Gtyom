@@ -211,7 +211,7 @@ fun TextCard(t: String, tp: JSONObject) {
 fun MoreText(t: String, size: androidx.compose.ui.unit.TextUnit = 15.sp) {
     var open by remember(t) { mutableStateOf(false) }
     val long = t.length > 260 || t.count { it == '\n' } > 6
-    T(if (long && !open) t.take(240).trimEnd() + "…" else t, size, FontWeight.SemiBold)
+    LinkText(if (long && !open) t.take(240).trimEnd() + "…" else t, size, FontWeight.SemiBold)
     if (long) T(if (open) "عرض أقل" else "عرض المزيد", 14.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { open = !open }.padding(vertical = 4.dp))
 }
 

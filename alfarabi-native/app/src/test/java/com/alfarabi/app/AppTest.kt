@@ -37,6 +37,7 @@ class AppTest {
       "students":[{"name":"حيدر علي حسين","accountId":"S100","password":"P123","grade":"3"},{"name":"محمد كاظم جواد","accountId":"S101","password":"P456","grade":"3"}],
       "teachers":[{"name":"سعد كريم جاسم","accountId":"T1001","grade":"3","subject":"العربي"}],
       "schedule":{"3":{"cls":"الثالث متوسط","days":{"الأحد":["إسلامية","عربي","رياضيات","فيزياء","إنكليزي"],"الاثنين":["كيمياء","أحياء","عربي","رياضيات"],"الثلاثاء":["اجتماعيات","إنكليزي","فيزياء","عربي","حاسوب"],"الأربعاء":["رياضيات","كيمياء","إسلامية","أحياء"],"الخميس":["عربي","إنكليزي","رياضيات","رياضة"],"الجمعة":["x"],"السبت":["x"]}}},
+      "groups":{"3":{"name":"كروب الثالث متوسط","desc":"كروب طلاب الثالث متوسط الرسمي. الواجبات على www.alfarabi.iq","phones":[{"t":"مرشد الصف","v":"07701234567"}],"links":[{"t":"قناة اليوتيوب","u":"https://youtube.com/@alfarabi"}]}},
       "info":{"phones":["07700000000"],"announcements":[{"id":"1","title":"عطلة رسمية","desc":"تعطل الدراسة يوم الأحد القادم بمناسبة المولد النبوي الشريف.","target":"all","targetLabel":"كل الطلاب","createdAt":${now - 3600000}},
         {"id":"2","title":"امتحان الشهر","desc":"يبدأ امتحان الشهر الأول للثالث متوسط يوم الاثنين.","target":"3","targetLabel":"الثالث متوسط","createdAt":${now - 7200000}}]}}""")
     private val recs = JSONObject("""{
@@ -49,9 +50,12 @@ class AppTest {
       "r7":{"id":7,"k":"cp","ch":6,"ts":${now - 8000},"t":"واجب اليوم: تمارين الصفحة 45 كاملة","img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR4nO3NMQ0AAAgDsMnEDVaRggw4mvRvputExGKxWCwWi8VisVj8N150iwpJeUrDJgAAAABJRU5ErkJggg=="},
       "r5":{"id":5,"k":"lp","gr":"3","title":"المعادلات التربيعية","d":"مراجعة القانون العام وحل تمارين الصفحة 45.","s":"الرياضيات","by":"علي صادق","tid":"77","ts":${now - 5000}}}""")
     private val chat = JSONObject("""{
+      "m0":{"id":0,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 90000000},"t":"مساء الخير، غداً امتحان قصير بالعربي"},
       "m1":{"id":1,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 600000},"t":"السلام عليكم شباب، منو حل واجب الرياضيات؟"},
+      "m11":{"id":11,"u":"900","n":"محمد كاظم جواد","r":"student","ts":${now - 590000},"t":"الصفحة كم؟"},
       "m2":{"id":2,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 500000},"t":"الواجب للصفحة 45 فقط، وبالتوفيق للجميع"},
-      "m3":{"id":3,"u":"111","n":"حيدر علي حسين","r":"student","ts":${now - 400000},"t":"شكراً أستاذ 🌹"},
+      "m3":{"id":3,"u":"111","n":"حيدر علي حسين","r":"student","ts":${now - 400000},"t":"شكراً أستاذ 🌹","rp":{"id":2,"n":"سعد كريم جاسم","t":"الواجب للصفحة 45 فقط، وبالتوفيق للجميع"}},
+      "m31":{"id":31,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 350000},"t":"شرح الدرس هنا: www.youtube.com/watch?v=abc وقناتي n.m/math3"},
       "m4":{"id":4,"u":"901","n":"سعد كريم جاسم","r":"teacher","ts":${now - 300000},"t":"","q":"متى تفضّلون امتحان العربي؟","o":[{"t":"الأحد"},{"t":"الثلاثاء"}]}}""")
     private val votes = JSONObject("""{"m4":{"u900":0,"u902":1,"u903":1}}""")
     private val handouts = JSONObject("""{"h1":{"id":"h1","name":"ملزمة الرياضيات الشاملة","teacher":"علي صادق","cat":"ملزمة منهجية","grade":"3","upd":${now - 9000},"fv":1,"pages":120,"size":5242880,"chunks":5,"rat":{"u900":5,"u901":4}},
@@ -289,7 +293,7 @@ class AppTest {
         click("حفظ")
         rule.waitUntil(20000) { puts.any { it.first == "chat/g3/m3/t" && it.second.contains("شكراً جزيلاً") } && puts.any { it.first == "chat/g3/m3/ed" } }
         wait("الواجب للصفحة")
-        rule.onNodeWithText("الواجب للصفحة", substring = true).performTouchInput { longClick() }
+        rule.onAllNodesWithText("الواجب للصفحة", substring = true)[0].performTouchInput { longClick() }
         click("إبلاغ عن الرسالة"); click("سب وشتم"); shot("26_report"); click("إرسال البلاغ")
         rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("\"k\":\"rp\"") && it.second.contains("سب وشتم") } }
         wait("وصل البلاغ")
@@ -364,6 +368,46 @@ class AppTest {
     }
 
     private val admin = Account(JSONObject("""{"role":"admin","name":"إدارة المدرسة","createdAt":"admin","arole":"school","stage":"mid","cv":5,"email":"test@school.iq"}"""))
+
+    @Test fun chatDesignAndReply() {
+        host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("80_chat_group")
+        rule.onNodeWithText("الصفحة كم", substring = true).performTouchInput { longClick() }
+        click("رد"); wait("رد على محمد"); shot("81_chat_reply_bar")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("صفحة 45")
+        rule.onNodeWithContentDescription("إرسال").performClick()
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/g3/m") && it.second.contains("\"rp\"") } }
+        val m = JSONObject(puts.first { it.first.startsWith("chat/g3/m") && it.second.contains("\"rp\"") }.second)
+        assertEquals(11L, m.getJSONObject("rp").getLong("id")); assertEquals("محمد كاظم جواد", m.getJSONObject("rp").getString("n"))
+        wait("صفحة 45"); shot("82_chat_replied")
+        click("اضغط لمعلومات الكروب"); wait("مرشد الصف"); shot("83_group_info")
+        click("الروابط ("); wait("youtube.com/watch"); shot("84_group_links")
+    }
+
+    @Test fun chatDesignDark() {
+        host(student, dark = true); click("المحادثات"); wait("زملاؤك"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
+    }
+
+    @Test fun chatDm() {
+        host(student); click("المحادثات"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("86_chat_dm_empty")
+    }
+
+    @Test fun linksParse() {
+        val l = Links.find("شوف www.google.com و https://x.iq/a?b=1، وقناة n.m/math3.")
+        assertEquals(listOf("www.google.com", "https://x.iq/a?b=1", "n.m/math3"), l.map { it.second })
+    }
+
+    @Test fun adminGroupEditAndStage() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("القسم الإعدادي"); wait("الرابع"); shot("87_admin_stage_prep"); assertEquals("prep", Store.session(ctx())?.o?.optString("stage"))
+        click("الإدارة")
+        click("القسم المتوسط"); click("الكروبات"); wait("اختر الكروب"); click("كروب الثالث متوسط"); wait("أرقام التواصل"); shot("88_group_edit")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("رابط تلكرام: t.me/alfarabi ")
+        click("حفظ التعديلات")
+        rule.waitUntil(20000) { puts.toList().any { it.first == "school/groups/3/links" && it.second.contains("youtube.com") } }
+        assertTrue(puts.toList().any { it.first == "school/groups/3/desc" && it.second.contains("alfarabi ") })
+        assertTrue(puts.toList().any { it.first == "school/groups/3/phones" && it.second.contains("07701234567") })
+        wait("تم حفظ معلومات الكروب"); shot("89_group_saved")
+    }
 
     @Test fun adminScheduleAndStatus() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)

@@ -65,11 +65,12 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         AppState.open = null
         when {
             tag.startsWith("chat:") -> { val g = tag.removePrefix("chat:"); nav.go(Route("room", g, if (g.startsWith("d")) (if (g.startsWith("dsup_")) "الدعم" else "محادثة خاصة") else ChatApi.roomName(g))) }
+            tag.startsWith("ginfo:") -> { val g = tag.removePrefix("ginfo:"); nav.go(Route("ginfo", g, ChatApi.roomName(g))) }
             tag.startsWith("chan:") -> { val id = tag.removePrefix("chan:"); nav.go(Route("chan", id, Store.recs.firstOrNull { it.id == id }?.s("cn") ?: "القناة")) }
             tag.startsWith("plan:") -> nav.go(Route("plans"))
             tag.startsWith("ann:") || tag.startsWith("imp:") -> nav.go(Route("anns"))
             tag.startsWith("rec:") -> nav.go(Route("grades"))
-            tag.startsWith("post:") -> nav.go(Route("school"))
+            tag.startsWith("post:") -> nav.go(Route("post", tag.removePrefix("post:").removePrefix("r")))
             tag.startsWith("sch:") || tag.startsWith("day:") -> nav.go(Route("sched"))
             tag.startsWith("cc:") -> nav.go(Route("chats"))
             k == "update" -> nav.go(Route("settings"))
@@ -143,7 +144,10 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "support" -> SupportPage(a, nav, back)
         "cset" -> ChatSettingsPage(a, back)
         "ad_posts" -> AdminPosts(a, back)
-        "ad_groups" -> AdminGroups(a, back)
+        "ad_groups" -> AdminGroups(a, nav, back)
+        "ginfo" -> GroupInfoPage(a, r.arg, nav, back)
+        "gedit" -> GroupEditPage(r.arg, back)
+        "post" -> PostPage(r.arg, back)
         "ad_level" -> AdminLevel(a, back)
         "priv" -> PrivacyPage(a, back)
         "devices" -> DevicesPage(a, back)

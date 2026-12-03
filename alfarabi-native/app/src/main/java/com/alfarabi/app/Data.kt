@@ -25,7 +25,9 @@ class School(
     val name: String, val logo: String, val students: List<Student>, val teachers: List<Teacher>,
     val schedule: Map<String, Map<String, List<String>>>, val anns: List<Ann>, val phones: List<String>,
     val phoneLabels: List<String> = emptyList(), val groups: Map<String, String> = emptyMap(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList(),
-    val groupImgs: Map<String, String> = emptyMap(), val cover: String = "", val loc: String = ""
+    val groupImgs: Map<String, String> = emptyMap(), val cover: String = "", val loc: String = "",
+    /** بيانات الكروب الكاملة: الوصف والأرقام والروابط (school/groups/<g>) */
+    val groupInfo: Map<String, JSONObject> = emptyMap()
 )
 
 data class Account(val o: JSONObject) {
@@ -123,7 +125,9 @@ object Store {
             info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") },
             o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("img")?.takeIf { it.length > 8 }?.let { i.toString() to it } }.toMap()
                 is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("img")?.takeIf { it.length > 8 }?.let { k to it } }.toMap(); else -> emptyMap() } },
-            info.optString("cover"), info.optJSONObject("loc")?.optString("t") ?: "")
+            info.optString("cover"), info.optJSONObject("loc")?.optString("t") ?: "",
+            o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.let { i.toString() to it } }.toMap()
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.let { k to it } }.toMap(); else -> emptyMap() } })
     }
 }
 
