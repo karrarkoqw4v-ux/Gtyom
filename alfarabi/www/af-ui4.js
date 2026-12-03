@@ -34,7 +34,20 @@
     P + '#ch #cs svg{stroke:#fff!important;color:#fff!important}',
     P + '#ch .ldm{background:' + c.gl + '!important;color:' + c.tx + '!important;border:1px solid ' + c.gb + '!important;border-radius:16px!important}'
   ].join('\n');
-  var add = '<style id="af-ui4">' + css + '</style>';
+
+  function stickFix() {
+    var D = document, stick = true, force = 0;
+    function cl() { return D.getElementById('cl'); }
+    function bottom() { var l = cl(); if (l && (stick || Date.now() < force)) l.scrollTop = l.scrollHeight; }
+    D.addEventListener('scroll', function (e) { var l = e.target; if (l && l.id === 'cl' && Date.now() > force) stick = l.scrollHeight - l.scrollTop - l.clientHeight < 140; }, true);
+    D.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('#cl')) bottom(); }, true);
+    function sent() { force = Date.now() + 3000; stick = true; [60, 300, 900, 1800].forEach(function (ms) { setTimeout(bottom, ms); }); }
+    D.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('#cs')) sent(); }, true);
+    D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'ci') sent(); }, true);
+    var mo = new MutationObserver(function () { if (stick) bottom(); });
+    setInterval(function () { var l = cl(); if (l && !l.__af4) { l.__af4 = 1; stick = true; mo.observe(l, { childList: true }); setTimeout(bottom, 80); } }, 600);
+  }
+  var add = '<style id="af-ui4">' + css + '</style><script>(' + stickFix.toString() + ')()<\/script>';
   window.USER_CSS = (window.USER_CSS || '') + add;
   /* نفس طبقة التصميم الجديد لواجهة الإدارة (af-skin + af-ui2 + af-ui3 + هذا الملف) */
   try { var U = window.USER_CSS, i = U.indexOf('<style id="af-skin">'); window.SKIN_HEAD = i >= 0 ? U.slice(i) : add; } catch (e) { window.SKIN_HEAD = add; }

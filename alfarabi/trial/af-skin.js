@@ -76,9 +76,9 @@
     '.fd,.fd input,.bt.ghost{background:var(--sk-gl)!important;color:var(--sk-tx)!important}' +
     '.bt{background:var(--sk-grad)!important;color:#fff!important;border:0!important}' +
     '.sp{background:radial-gradient(120% 60% at 85% 100%,rgba(224,127,88,.45),transparent 60%),#13100e!important;color:var(--sk-tx)!important}' +
-    '.sp-h,.sp-lg{background:transparent!important}.sp-h h1,.sp-h b,.sp-mt,.sp-mt *{color:var(--sk-tx)!important}.sp-i{background:var(--sk-gl2)!important;color:var(--sk-tx)!important}' +
-    '.sp-top,.sp-sc{background:transparent!important;color:var(--sk-tx)!important}.sp-cv{background:var(--sk-grad)!important}' +
-    '.sp-d,.sp-p,.sp-bd,.sp-tabs,.sp-bio,.sp-dm,.sp-mt{background:var(--sk-gl)!important;color:var(--sk-tx)!important;border:1px solid var(--sk-bd)!important;box-shadow:none!important}' +
+    '.sp-h{background:transparent!important}.sp-lg{border:4px solid #fff!important;box-shadow:0 10px 26px rgba(120,70,40,.22)!important;background-color:#fff!important;background-size:cover!important;background-position:center!important}.sp-h h1,.sp-h b,.sp-mt,.sp-mt *{color:var(--sk-tx)!important}.sp-i{background:var(--sk-gl2)!important;color:var(--sk-tx)!important}' +
+    '.sp-top,.sp-sc{background:transparent!important;color:var(--sk-tx)!important}.sp-cv:not([style*=url]){background:var(--sk-grad)!important}' +
+    '.sp-d,.sp-p{background:var(--sk-gl)!important;color:var(--sk-tx)!important;border:1px solid var(--sk-bd)!important;box-shadow:none!important;border-radius:22px!important}.sp-bd,.sp-tabs,.sp-mt,.sp-bt{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--sk-tx)!important}.sp-sc>.sp-bio,.sp-sc>.sp-dm{display:none!important}.sp-h,.sp-mt{text-align:center!important;justify-content:center!important}.sp-tabs{border-radius:22px!important;background:var(--sk-gl)!important;border:1px solid var(--sk-bd)!important;margin:8px 12px!important}' +
     '.sp-sc *,.sp-top *{color:inherit}.sp-sc h3,.sp-sc b,.sp-sc strong{color:var(--sk-tx)!important}.sp-sc a{color:#f0a483!important}' +
     '.sp-b{background:var(--sk-grad)!important;color:#fff!important}.sp-b.g{background:var(--sk-gl2)!important;color:var(--sk-tx)!important}' +
     '.sp-tabs button{background:transparent!important;color:var(--sk-mu)!important}.sp-tabs button.on{background:var(--sk-grad)!important;color:#fff!important}' +

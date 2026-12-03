@@ -13,7 +13,7 @@
   host.style.cssText = 'position:fixed;inset:0;z-index:18;display:none;direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif';
   var root = host.attachShadow({ mode: 'open' });
   var st = D.createElement('style');
-  st.textContent = CSS + '\n:host{all:initial}.m3{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--tx);direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(120% 60% at 90% 0%,var(--w3) 0,transparent 55%),radial-gradient(90% 50% at 0% 30%,var(--w4) 0,transparent 55%),radial-gradient(100% 60% at 80% 100%,var(--w2) 0,transparent 60%),var(--w1);overflow:hidden}.m3 .scr{flex:1;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 0;display:flex;flex-direction:column;gap:14px;position:relative;-webkit-overflow-scrolling:touch}.m3 .scr::-webkit-scrollbar{display:none}.m3 .comp{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.m3 .ov{position:absolute;inset:0}.m3 button,.m3 .btn,.m3 .it,.m3 .app,.m3 .nt,.m3 .mini,.m3 .cb,.m3 .seg span,.m3 .chips span,.m3 .sw{cursor:pointer}.m3 .it{-webkit-tap-highlight-color:transparent}.m3 .chips{overflow:visible}.m3 .chips span{flex:1 1 auto;text-align:center;padding:8px 4px;font-size:14.5px}.m3::before,.m3::after{content:"";position:absolute;left:0;right:0;height:44px;z-index:6;pointer-events:none}.m3::before{top:0;background:linear-gradient(var(--w1),transparent)}.m3::after{bottom:0;background:linear-gradient(transparent,var(--w1))}';
+  st.textContent = CSS + '\n.scr>*{flex-shrink:0!important}:host{all:initial}.m3{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--tx);direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(120% 60% at 90% 0%,var(--w3) 0,transparent 55%),radial-gradient(90% 50% at 0% 30%,var(--w4) 0,transparent 55%),radial-gradient(100% 60% at 80% 100%,var(--w2) 0,transparent 60%),var(--w1);overflow:hidden}.m3 .scr{flex:1;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 0;display:flex;flex-direction:column;gap:14px;position:relative;-webkit-overflow-scrolling:touch}.m3 .scr::-webkit-scrollbar{display:none}.m3 .comp{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px))}.m3 .ov{position:absolute;inset:0}.m3 button,.m3 .btn,.m3 .it,.m3 .app,.m3 .nt,.m3 .mini,.m3 .cb,.m3 .seg span,.m3 .chips span,.m3 .sw{cursor:pointer}.m3 .it{-webkit-tap-highlight-color:transparent}.m3 .chips{overflow:visible}.m3 .chips span{flex:1 1 auto;text-align:center;padding:8px 4px;font-size:14.5px}.m3::before,.m3::after{content:"";position:absolute;left:0;right:0;height:44px;z-index:6;pointer-events:none}.m3::before{top:0;background:linear-gradient(var(--w1),transparent)}.m3::after{bottom:0;background:linear-gradient(transparent,var(--w1))}';
   root.appendChild(st);
   var box = D.createElement('div'); box.className = 'm3' + (LIGHT ? '' : ' dk'); root.appendChild(box);
   D.body.appendChild(host);
@@ -100,7 +100,7 @@
   function homeStaff() {
     var c = CUR2(), first = (c.name || '').split(' ')[0] || '', hr = new Date(), g = hr.getHours(), gr = g < 12 ? 'صباح الخير' : g < 18 ? 'مساء الخير' : 'مساء النور';
     var isT = c.role === 'teacher' || c.role === 'admin';
-    var h = '<div class="nb"><div class="cb glass" data-act="bell">' + I('bell') + '</div><span class="t"></span><div class="av">' + esc(isAdm() ? 'إ' : (first || 'م')[0]) + '</div></div>';
+    var h = '<div class="nb"><div class="cb glass" data-act="bell">' + I('bell') + '</div><span class="t"></span><div class="av">' + (isAdm() ? I('user') : esc((first || 'م')[0])) + '</div></div>';
     h += LT(gr + '،<br>' + esc(first), DAYS[hr.getDay()] + ' · ' + staffRole() + (isT && c.subject ? ' · ' + esc(c.subject) : ''));
     var T = function (cl, ic, t, s2, a) { return '<div class="mini glass" data-act="' + a + '"><div class="sq ' + cl + '">' + I(ic) + '</div><div><b>' + t + '</b><small>' + s2 + '</small></div></div>'; };
     h += '<div class="g22">' + T('b1', 'cal', 'الجدول', 'جدول الأسبوع', 'sch') + T('b3', 'chart', 'الدرجات', 'درجات الامتحانات', 'grades') + '</div>';
@@ -133,18 +133,22 @@
     h += GP(IT('b6', 'gear', 'الإعدادات', '', '').replace('class="it"', 'class="it" data-act="settings"'), (c.role === 'admin' ? '' : R2('support', 'b1', 'info', 'الدعم والشرح')), R2('afupd', 'b2', 'bell', 'آخر التحديثات'));
     return h;
   }
-  var SMAP = [['الملف الشخصي', 'b6', 'user'], ['الأجهزة', 'b1', 'dev'], ['صلاحية حسابي', 'b2', 'key'], ['الخصوصية', 'b6', 'shield'], ['المحادثة', 'b3', 'chat'], ['صلاحيات التطبيق', 'b4', 'shield'], ['الإشعارات', 'b2', 'bell'], ['المظهر', 'b5', 'gear'], ['الاتصال', 'b7', 'refresh'], ['الأمان', 'b6', 'lock'], ['وزارية', 'b5', 'book'], ['قناة', 'b5', 'book']];
+  var SMAP = [['مسح', 'b2', 'trash', 4], ['تنظيف', 'b6', 'db', 4], ['الملف الشخصي', 'b6', 'user', 0], ['الأجهزة', 'b1', 'dev', 0], ['صلاحية حسابي', 'b2', 'shield', 0], ['الخصوصية', 'b6', 'lock', 0], ['الأمان', 'b6', 'lock', 0],
+    ['الصيانة', 'b7', 'refresh', 1], ['إعدادات الصفحة', 'b1', 'globe', 1], ['تغيير اسم', 'b1', 'pen', 1], ['منشورات', 'b2', 'edit', 1], ['الإعلانات', 'b2', 'mega', 1], ['العطل', 'b4', 'cal', 1], ['مراحل', 'b5', 'cap', 1],
+    ['توثيق', 'b3', 'check', 2], ['إضافة طالب', 'b3', 'user', 2], ['إضافة المدرس', 'b4', 'users', 2], ['الحسابات النشطة', 'b3', 'users', 2], ['الموقوفة', 'b2', 'ban', 2], ['الحسابات', 'b3', 'users', 2],
+    ['المحادثة', 'b3', 'chat', 3], ['صلاحيات التطبيق', 'b4', 'shield', 3], ['الإشعارات', 'b2', 'bell', 3], ['المظهر', 'b5', 'sun', 3], ['الاتصال', 'b7', 'refresh', 3], ['التحديثات', 'b7', 'refresh', 3],
+    ['ملازم', 'b5', 'book', 4], ['وزارية', 'b5', 'book', 4], ['قناة', 'b5', 'mega', 4], ['تنظيف', 'b6', 'db', 4], ['مسح', 'b2', 'trash', 4], ['البوت', 'b7', 'bot', 4]];
   var setOpts = [];
   function settingsReal(cb) {
     click('.nb[data-v=settings]');
     setTimeout(function () {
       var os = [].slice.call(D.querySelectorAll('#card .option')); setOpts = os.map(function (o) { return (o.textContent || '').trim(); });
       var h = nbH('الإعدادات') + LT('الإعدادات');
-      var rows = setOpts.map(function (t, i) { var lab = t.replace(/^[^؀-ۿa-zA-Z0-9]+/, ''), m = SMAP.filter(function (x) { return lab.indexOf(x[0]) >= 0; })[0] || ['', 'b6', 'gear']; return IT(m[1], m[2], esc(lab), '').replace('class="it"', 'class="it" data-act="opt" data-i="' + i + '"'); });
-      var pi = -1; setOpts.forEach(function (t, i) { if (t.indexOf('الخصوصية') >= 0) pi = i; });
-      var lo = IT('b2', 'back', 'تسجيل الخروج', '', '').replace('class="it"', 'class="it" data-act="logout"');
-      if (pi >= 0) rows.splice(pi + 1, 0, lo); else rows.push(lo);
-      h += GP.apply(null, rows);
+      var G = [[], [], [], [], [], []];
+      setOpts.forEach(function (t, i) { var lab = t.replace(/^[^؀-ۿa-zA-Z0-9]+/, ''), m = SMAP.filter(function (x) { return lab.indexOf(x[0]) >= 0; })[0] || ['', 'b6', 'gear', 5]; G[m[3]].push(IT(m[1], m[2], esc(lab), '').replace('class="it"', 'class="it" data-act="opt" data-i="' + i + '"')); if (lab.indexOf('الخصوصية') >= 0) G[m[3]].push(IT('b2', 'out', 'تسجيل الخروج', '').replace('class="it"', 'class="it" data-act="logout"')); });
+      if (!setOpts.some(function (t) { return t.indexOf('الخصوصية') >= 0; })) G[0].push(IT('b2', 'out', 'تسجيل الخروج', '').replace('class="it"', 'class="it" data-act="logout"'));
+      var rows = [];
+      G.forEach(function (g) { if (g.length) h += GP.apply(null, g); });
       cb(h);
     }, 120);
   }
@@ -301,7 +305,7 @@
     if (!ENABLED()) { host.style.display = 'none'; return; }
     hook();
     if (!started && D.getElementById('sk-bar') && D.getElementById('card')) { started = 1; show('الرئيسية — طالب', false); }
-    else if (started && host.style.display === 'none' && Date.now() > lockUntil && D.querySelector('#card .hbn')) show('الرئيسية — طالب', false);
+    else if (started && host.style.display === 'none' && Date.now() > lockUntil && D.querySelector('#card .hbn, #card .af-hq-grid')) show('الرئيسية — طالب', false);
   }
   new MutationObserver(tick).observe(D.body, { childList: true, subtree: true }); setInterval(tick, 700); tick();
   var hs = D.createElement('style'); hs.textContent = '#sk-home,.skp{display:none!important}#sk-bar{z-index:25!important}'; D.head.appendChild(hs);

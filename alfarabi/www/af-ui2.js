@@ -148,9 +148,10 @@
       if (!m) return '';
       return '<div class="w nt" data-q="students"><div class="ic c4">' + ic('chat') + '</div><div style="flex:1"><b>آخر رسالة في كروب صفك</b><p>' + esc(m.t) + '</p></div></div>';
     }
-    var MAP = [['الملف الشخصي', 'b6', 'user'], ['الأجهزة', 'c1', 'phone'], ['صلاحية حسابي', 'c5', 'key'], ['الخصوصية', 'c7', 'shield'], ['المحادثة', 'c6', 'chat'], ['صلاحيات التطبيق', 'c3', 'shield'], ['الإشعارات', 'c5', 'bell2'], ['المظهر', 'c4', 'sun'], ['الاتصال', 'c2', 'sync'], ['الأمان', 'c7', 'lock'], ['وزارية', 'c4', 'book'], ['قناة', 'c4', 'book']];
+    var MAP = [['الملف الشخصي', 'b6', 'user'], ['الأجهزة', 'c1', 'phone'], ['صلاحية حسابي', 'c5', 'key'], ['الخصوصية', 'c7', 'shield'], ['المحادثة', 'c6', 'chat'], ['صلاحيات التطبيق', 'c3', 'shield'], ['الإشعارات', 'c5', 'bell2'], ['المظهر', 'c4', 'sun'], ['الاتصال', 'c2', 'sync'], ['الأمان', 'c7', 'lock'], ['وزارية', 'c4', 'book'], ['قناة', 'c4', 'book'], ['الصيانة', 'c2', 'sync'], ['التحديثات', 'c2', 'sync'], ['إعدادات الصفحة', 'c1', 'school'], ['اسم المدرسة', 'c1', 'school'], ['منشورات', 'c5', 'file'], ['الإعلانات', 'c5', 'bell'], ['العطل', 'c3', 'star'], ['مراحل', 'c4', 'school'], ['توثيق', 'c6', 'shield'], ['إضافة طالب', 'c6', 'user'], ['المدرسين', 'c3', 'users'], ['الحسابات', 'c6', 'users'], ['ملازم', 'c4', 'book'], ['تنظيف', 'c7', 'file'], ['مسح', 'c5', 'no'], ['الجدول', 'c3', 'star'], ['الدرجات', 'c6', 'file'], ['الغيابات', 'c5', 'no'], ['البوت', 'c2', 'ch'], ['حذف', 'c5', 'no'], ['تعديل', 'c1', 'file'], ['نسخ', 'c1', 'file']];
     function decor() {
       [].forEach.call(D.querySelectorAll('.option:not(.skd)'), function (o) {
+        if (o.closest('#sheet')) return;
         var tx = (o.textContent || '').trim(), m = MAP.filter(function (x) { return tx.indexOf(x[0]) >= 0; })[0] || ['', 'c7', 'gear'];
         var cls = m[1] === 'b6' ? 'c7' : m[1];
         o.classList.add('skd');
@@ -167,7 +168,7 @@
         var e = all[i], tg = e.tagName; if (tg === 'svg' || tg === 'path' || tg === 'SCRIPT' || tg === 'STYLE' || e.__skb) continue;
         var cs = getComputedStyle(e); if (cs.display === 'none') continue; e.__skb = 1; n++;
         var bg = pc(cs.backgroundColor), co = pc(cs.color), bd = pc(cs.borderTopColor);
-        if (isBlue(bg)) { var lt = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255; e.style.setProperty('background', lt < 0.62 ? 'linear-gradient(135deg,#e07f58,#c4573a)' : 'rgba(201,99,63,.14)', 'important'); }
+        if (isBlue(bg) && cs.backgroundImage.indexOf('url(') < 0) { var lt = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255; e.style.setProperty('background', lt < 0.62 ? 'linear-gradient(135deg,#e07f58,#c4573a)' : 'rgba(201,99,63,.14)', 'important'); }
         if (cs.backgroundImage.indexOf('gradient') >= 0 && /rgb\((1?\d|[2-9]\d), ?(1[0-9]\d|[89]\d), ?2\d\d\)/.test(cs.backgroundImage) && !e.classList.contains('skd')) e.style.setProperty('background', 'linear-gradient(135deg,#e07f58,#c4573a)', 'important');
         if (isBlue(co)) e.style.setProperty('color', '#c9633f', 'important');
         if (isBlue(bd) && cs.borderTopWidth !== '0px') e.style.setProperty('border-color', 'rgba(201,99,63,.45)', 'important');
