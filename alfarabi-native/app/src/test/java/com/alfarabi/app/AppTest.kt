@@ -226,7 +226,7 @@ class AppTest {
         rule.onNodeWithText("شكراً أستاذ", substring = true).performTouchInput { longClick() }
         wait("حذف هذه الرسالة"); shot("23_delete_ask")
         click("حذف")
-        rule.waitUntil(8000) { puts.any { it.first == "chat/g3/m3" && it.second == "null" } }
+        rule.waitUntil(8000) { puts.any { it.first == "chat/g3/m3" && it.second.contains("\"dl\":1") } }
     }
 
     @Test fun channelJoin() {

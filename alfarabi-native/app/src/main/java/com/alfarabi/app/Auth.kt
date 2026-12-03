@@ -15,7 +15,9 @@ object Auth {
     /** يبحث عن الحساب بالبريد الداخلي، وإذا ما موجود ينشئه بنفس شكل الويب */
     private fun enter(c: Context, p: JSONObject): Res {
         val em = Match.emailFor(p.optString("role"), p.optString("name"), p.optString("grade"), p.optString("subject"), p.optString("child"))
+        /* البحث المفهرس بالبريد؛ القاعدة الحقيقية ما بيها فهرس للبريد فنرجع لقائمة الحسابات كاملة */
         val t = Net.get(c, "accounts", "?orderBy=%22email%22&equalTo=" + Net.q("\"$em\""))
+            ?: Net.get(c, "accounts", timeout = 30000)
             ?: return Res(err = "تعذّر الاتصال بقاعدة المدرسة، تأكد من الإنترنت")
         val found = Net.obj(t)?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.firstOrNull { it.optString("email") == em } }
         val acc: JSONObject
@@ -50,15 +52,17 @@ object Auth {
 
     fun student(c: Context, name: String, id0: String, pw0: String, grade: String): Res {
         val id = id0.trim().uppercase(); val pw = pw0.trim()
-        if (Match.norm(name).split(" ").filter { it.isNotEmpty() }.size < 3) return Res(err = "يرجى كتابة الاسم الثلاثي كاملاً")
+        /* الاسم الثلاثي مطلوب، إلا إذا الإدارة مسجلته بأقل من ثلاثة وكتبه نفسه بالضبط */
+        val exactShort = Store.school?.students?.any { it.accountId.uppercase() == id && Match.norm(it.name) == Match.norm(name) } == true
+        if (!exactShort && Match.norm(name).split(" ").filter { it.isNotEmpty() }.size < 3) return Res(err = "يرجى كتابة الاسم الثلاثي كاملاً")
         if (id.isEmpty()) return Res(err = "يرجى إدخال معرّف الطالب")
         if (pw.isEmpty()) return Res(err = "يرجى إدخال كلمة السر")
         if (grade.isEmpty()) return Res(err = "يرجى اختيار الصف")
         var sc = school(c) ?: return Res(err = "تعذّر الاتصال بقاعدة المدرسة، تأكد من الإنترنت")
         fun idMatch(s: School) = s.students.filter { it.accountId.uppercase() == id }
         var ids = idMatch(sc)
-        var st = ids.firstOrNull { Match.gradeEq(it.grade, grade) && it.password.uppercase() == pw.uppercase() && Match.sameStudentName(it.name, name) }
-        if (st == null && Store.refreshSchool(c)) { sc = Store.school!!; ids = idMatch(sc); st = ids.firstOrNull { Match.gradeEq(it.grade, grade) && it.password.uppercase() == pw.uppercase() && Match.sameStudentName(it.name, name) } }
+        var st = ids.firstOrNull { Match.gradeEq(it.grade, grade) && it.password.uppercase() == pw.uppercase() && (Match.sameStudentName(it.name, name) || Match.norm(it.name) == Match.norm(name)) }
+        if (st == null && Store.refreshSchool(c)) { sc = Store.school!!; ids = idMatch(sc); st = ids.firstOrNull { Match.gradeEq(it.grade, grade) && it.password.uppercase() == pw.uppercase() && (Match.sameStudentName(it.name, name) || Match.norm(it.name) == Match.norm(name)) } }
         if (st == null) {
             val r = when {
                 ids.isEmpty() -> "المعرّف غير موجود في قائمة الطلاب. راجع المعرّف المكتوب."
@@ -104,7 +108,7 @@ object Auth {
         return enter(c, JSONObject().put("role", "parent").put("name", parent.trim()).put("child", child.trim()).put("grade", grade).put("phone", "+964$phone"))
     }
 
-    fun parentPrev(c: Context, child: String, pass: String): Res {
+    fun parentPrev(c: Context, child: String, pass: String, me: String = ""): Res {
         if (Match.norm(child).split(" ").filter { it.isNotEmpty() }.size < 3) return Res(err = "يرجى كتابة اسم الابن الثلاثي كاملاً")
         if (pass.trim().isEmpty()) return Res(err = "يرجى إدخال كلمة السر")
         fun find(s: School?) = s?.students?.firstOrNull { Match.sameStudentName(it.name, child) && it.password.trim().uppercase() == pass.trim().uppercase() }
@@ -114,8 +118,14 @@ object Auth {
         val t = Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22parent%22") ?: Net.get(c, "accounts")
             ?: return Res(err = "تعذّر الاتصال بقاعدة المدرسة")
         val o = Net.obj(t) ?: JSONObject()
-        val ex = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.firstOrNull { it.optString("role") == "parent" && Match.norm(it.optString("child")) == Match.norm(st.name) && Match.gradeEq(it.optString("grade"), gr) }
-            ?: return Res(err = "لا يوجد تسجيل سابق لولي أمر هذا الطالب، اختر «تسجيل جديد»")
+        val all = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.filter { it.optString("role") == "parent" && Match.norm(it.optString("child")) == Match.norm(st.name) && Match.gradeEq(it.optString("grade"), gr) }.toList()
+        if (all.isEmpty()) return Res(err = "لا يوجد تسجيل سابق لولي أمر هذا الطالب، اختر «تسجيل جديد»")
+        /* الطالب له أكثر من ولي أمر (أب وأم مثلاً): نحدد الحساب باسم ولي الأمر */
+        val ex = if (all.size == 1) all[0] else {
+            val n = Match.norm(me)
+            all.firstOrNull { n.isNotEmpty() && (Match.norm(it.optString("name")) == n || Match.norm(it.optString("name")).contains(n) || n.contains(Match.norm(it.optString("name")))) }
+                ?: return Res(err = "هذا الطالب مسجّل له أكثر من ولي أمر. اكتب اسمك بالحقل الأخير حتى ندخلك لحسابك.")
+        }
         return enter(c, JSONObject().put("role", "parent").put("name", ex.optString("name")).put("child", ex.optString("child")).put("grade", ex.optString("grade")).put("phone", ex.optString("phone")))
     }
 }

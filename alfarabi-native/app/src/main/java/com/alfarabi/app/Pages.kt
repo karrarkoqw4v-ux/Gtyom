@@ -111,7 +111,7 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
         shown.forEach { r ->
             Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val v = r.s("v"); val num = v.toDoubleOrNull()
+                    val v = r.s("v"); val num = v.map { ch -> if (ch in '٠'..'٩') '0' + (ch - '٠') else ch }.joinToString("").toDoubleOrNull()
                     val col = when { num == null -> p.acc; num >= 50 -> Color(0xFF3E8A5A); else -> Color(0xFFC0392B) }
                     Box(Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(col.copy(alpha = .14f)), contentAlignment = Alignment.Center) { T(v, 20.sp, FontWeight.ExtraBold, col, lines = 1) }
                     Spacer(Modifier.width(12.dp))
@@ -161,7 +161,8 @@ fun PlansPage(a: Account, back: (() -> Unit)?) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
     tick.let { }
-    val list = Store.recs.filter { it.k == "lp" }.filter { r ->
+    val now = System.currentTimeMillis()
+    val list = Store.recs.filter { it.k == "lp" && (it.o.optLong("exp") == 0L || it.o.optLong("exp") > now) }.filter { r ->
         if (a.role == "teacher") r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name) else Match.gradeEq(r.s("gr"), a.grade) || r.s("gr") == a.grade
     }
     Scroll {
@@ -218,6 +219,16 @@ fun SchoolPage(back: () -> Unit) {
         })
         val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
         if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { try { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.second))) } catch (_: Throwable) {} } })
+        val posts = Store.recs.filter { it.k == "p" && it.s("t").isNotBlank() }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" }.thenByDescending { it.ts })
+        if (posts.isNotEmpty()) {
+            T("منشورات المدرسة", 19.sp, FontWeight.ExtraBold)
+            posts.take(10).forEach { r ->
+                Glass(Modifier.fillMaxWidth()) {
+                    T((if (r.s("pin") == "1") "📌 " else "") + fmtDate(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3)
+                    Spacer(Modifier.height(6.dp)); T(r.s("t"), 15.sp, FontWeight.SemiBold)
+                }
+            }
+        }
         val anns = s?.anns ?: emptyList()
         if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
     }

@@ -321,13 +321,14 @@ private fun ParentLogin(grades: List<String>, back: () -> Unit, onIn: (Account) 
         }
         Busy({ Auth.parentNew(c, pn, ch, g, ph, code) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
     } else {
-        var ch by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
+        var ch by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var me by remember { mutableStateOf("") }
         Glass(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(ch, { ch = it }, "اسم الابن الثلاثي", Ic.users)
                 Field(pw, { pw = it }, "كلمة سر الطالب", Ic.lock, password = true)
+                Field(me, { me = it }, "اسمك (اختياري)", Ic.user)
             }
         }
-        Busy({ Auth.parentPrev(c, ch, pw) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
+        Busy({ Auth.parentPrev(c, ch, pw, me) }, onIn) { go, busy, msg -> Msg(msg); PrimaryBtn("دخول", busy = busy, onClick = go) }
     }
 }

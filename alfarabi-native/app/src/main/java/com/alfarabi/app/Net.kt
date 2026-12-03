@@ -45,7 +45,10 @@ object Net {
         return call("$b/${enc(path)}.json$query", "GET", null, timeout)
     }
 
+    /** للفحص على القاعدة الحقيقية: يمنع أي كتابة */
+    @Volatile var readOnly = false
     fun put(ctx: Context, path: String, json: String, timeout: Int = 12000): Boolean {
+        if (readOnly) return false
         val b = base(ctx) ?: return false
         return call("$b/${enc(path)}.json", "PUT", json, timeout) != null
     }

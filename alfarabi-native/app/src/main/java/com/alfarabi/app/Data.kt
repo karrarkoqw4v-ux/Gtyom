@@ -24,7 +24,7 @@ data class Rec(val o: JSONObject) {
 class School(
     val name: String, val logo: String, val students: List<Student>, val teachers: List<Teacher>,
     val schedule: Map<String, Map<String, List<String>>>, val anns: List<Ann>, val phones: List<String>,
-    val phoneLabels: List<String> = emptyList(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList()
+    val phoneLabels: List<String> = emptyList(), val groups: Map<String, String> = emptyMap(), val days: Map<String, Pair<String, String>> = emptyMap(), val bio: String = "", val links: List<Pair<String, String>> = emptyList()
 )
 
 data class Account(val o: JSONObject) {
@@ -97,7 +97,10 @@ object Store {
                 it.optInt("ver") == 1 && (it.optLong("vu") == 0L || it.optLong("vu") > System.currentTimeMillis()))
         }
         val sched = HashMap<String, Map<String, List<String>>>()
-        o.optJSONObject("schedule")?.let { sc ->
+        /* الجدول بالقاعدة مصفوفة [null, {الأول}, {الثاني}...] أو كائن بمفاتيح الصفوف */
+        val scRaw = o.opt("schedule")
+        val sc = when (scRaw) { is JSONObject -> scRaw; is org.json.JSONArray -> JSONObject().also { j -> for (i in 0 until scRaw.length()) scRaw.optJSONObject(i)?.let { j.put(i.toString(), it) } }; else -> null }
+        sc?.let { sc ->
             for (g in sc.keys()) {
                 val days = sc.optJSONObject(g)?.optJSONObject("days") ?: continue
                 val m = HashMap<String, List<String>>()
@@ -113,6 +116,8 @@ object Store {
         return School(o.optString("name").ifEmpty { "ثانوية الفارابي الأهلية للبنين" }, o.optString("logo"), students, teachers, sched, anns,
             Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("v") else it.toString() },
             Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("t") else "" },
+            o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { i.toString() to it } }.toMap()
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("name")?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(); else -> emptyMap() } },
             info.optJSONObject("schoolDays")?.let { d -> d.keys().asSequence().associateWith { k -> (d.optJSONObject(k)?.optString("status") ?: "") to (d.optJSONObject(k)?.optString("note") ?: "") } } ?: emptyMap(),
             info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") })
     }
