@@ -2,6 +2,25 @@
    تُحقن في: صفحة الدخول (الوثيقة الرئيسية) + واجهة الطالب/المدرس/ولي الأمر (iframe المستخدم). واجهة الإدارة لا تُمَسّ. */
 (function () {
   'use strict';
+  var LIGHT = true; try { LIGHT = localStorage.getItem('sk_theme') !== 'n'; } catch (e) {}
+  var BGL = 'radial-gradient(120% 60% at 90% 0%,#f8dcc4 0,transparent 55%),radial-gradient(90% 50% at 0% 30%,#e9d6b8 0,transparent 55%),radial-gradient(100% 60% at 80% 100%,#f0c4a8 0,transparent 60%),#f5efe4';
+  function T(css) {
+    if (!LIGHT) return css;
+    var R = [
+      [/radial-gradient\(120% 70% at 85% 100%,rgba\(224,127,88,\.55\),transparent 60%\),radial-gradient\(90% 55% at 10% 0%,rgba\(150,70,40,\.35\),transparent 60%\),#13100e/g, BGL],
+      [/radial-gradient\(120% 60% at 85% 100%,rgba\(224,127,88,\.4\d?\),transparent 60%\),#13100e/g, BGL],
+      [/#13100e/g, '#f5efe4'], [/#1d1714/g, '#fffaf3'], [/#f4ede5/g, '#2b2420'], [/#a99c91/g, 'rgba(43,36,32,.62)'], [/#d6c8bd/g, '#2b2420'],
+      [/(?<!135deg,)#e07f58/g, '#c9633f'], [/#f0a483/g, '#c9633f'],
+      [/rgba\(30,24,21,\.82\)/g, 'rgba(255,252,247,.72)'], [/rgba\(32,26,23,\.9\d?\)/g, 'rgba(255,250,243,.96)'], [/rgba\(40,32,28,\.95\)/g, 'rgba(255,250,243,.97)'],
+      [/rgba\(255,255,255,\.07\)/g, 'rgba(255,252,247,.78)'], [/rgba\(255,255,255,\.075\)/g, 'rgba(255,252,247,.58)'], [/rgba\(255,255,255,\.085\)/g, 'rgba(255,252,247,.58)'],
+      [/rgba\(255,255,255,\.12\)/g, 'rgba(255,252,247,.78)'], [/rgba\(255,255,255,\.11\)/g, 'rgba(255,255,255,.85)'], [/rgba\(255,255,255,\.1\)/g, 'rgba(255,255,255,.7)'], [/rgba\(255,255,255,\.08\)/g, 'rgba(43,36,32,.1)'],
+      [/rgba\(0,0,0,\.55\)/g, 'rgba(0,0,0,.4)'], [/rgba\(0,0,0,\.(3|35|45|5)\)/g, 'rgba(60,40,20,.16)']
+    ];
+    R.forEach(function (r) { css = css.replace(r[0], r[1]); });
+    return css;
+  }
+  window.skT = T; window.skLight = LIGHT;
+
   var V = ':root{--sk-bg:#13100e;--sk-tx:#f4ede5;--sk-mu:#a99c91;--sk-ac:#e07f58;--sk-ac2:#c4573a;--sk-gl:rgba(255,255,255,.075);--sk-gl2:rgba(255,255,255,.12);--sk-bd:rgba(255,255,255,.11);--sk-grad:linear-gradient(135deg,#e07f58,#c4573a)}';
   var BG = 'html,body{background:#13100e!important;color:var(--sk-tx)}' +
     '.bg{background:radial-gradient(120% 70% at 85% 100%,rgba(224,127,88,.55),transparent 60%),radial-gradient(90% 55% at 10% 0%,rgba(150,70,40,.35),transparent 60%),#13100e!important;filter:none!important}' +
@@ -105,13 +124,13 @@
   function main() {
     try {
       if (document.getElementById('af-skin-main')) return;
-      var s = document.createElement('style'); s.id = 'af-skin-main'; s.textContent = L; (document.head || document.documentElement).appendChild(s);
-      var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', '#13100e');
+      var s = document.createElement('style'); s.id = 'af-skin-main'; s.textContent = T(L); (document.head || document.documentElement).appendChild(s);
+      var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', LIGHT ? '#f5efe4' : '#13100e');
     } catch (e) {}
   }
   main();
   try {
-    window.USER_CSS = (window.USER_CSS || '') + '<style id="af-skin">' + U + '</style>';
+    window.USER_CSS = (window.USER_CSS || '') + '<style id="af-skin">' + T(U) + '</style>';
   } catch (e) {}
   /* زر المحادثات المركزي بالشريط السفلي: يُنفَّذ داخل iframe المستخدم */
   function inFrame() {
@@ -119,7 +138,7 @@
     function lum(x) { return (0.299 * x.r + 0.587 * x.g + 0.114 * x.b) / 255; }
     var busy = 0, tm = 0;
     function fix() {
-      if (busy) return; busy = 1;
+      if (busy || window.__skL) return; busy = 1;
       try {
         var all = document.body.querySelectorAll('*');
         for (var i = 0; i < all.length; i++) {
@@ -161,5 +180,5 @@
       if (n > 200) clearInterval(iv);
     }, 400);
   }
-  try { window.USER_CSS += '<script>(' + inFrame.toString() + ')()<\/script>'; } catch (e) {}
+  try { window.USER_CSS += '<script>window.__skL=' + (LIGHT ? 1 : 0) + ';(' + inFrame.toString() + ')()<\/script>'; } catch (e) {}
 })();
