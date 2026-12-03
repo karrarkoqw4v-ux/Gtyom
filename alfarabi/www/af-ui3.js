@@ -36,10 +36,12 @@
   var GN = { '1': 'الأول متوسط', '2': 'الثاني متوسط', '3': 'الثالث متوسط', '4': 'الرابع العلمي', '5': 'الخامس العلمي' };
   var TM = ['08:00 - 08:45', '08:45 - 09:30', '09:30 - 10:15', '10:25 - 11:10', '11:10 - 11:55', '11:55 - 12:40', '12:40 - 13:25', '13:25 - 14:10'];
   function CURU() { return gv('CUR') || {}; }
+  function isAdm() { try { return W.frameElement && W.frameElement.id === 'adminFrame' && (par || W).localStorage.getItem('alfarabi_session') === 'admin'; } catch (e) { return false; } }
   function isStu() { var c = CURU(); return c.role === 'student' || (!c.role && c.grade); }
   function clsFor() {
     var SD = gv('SD') || {}, g = String(CURU().grade || '1'), L = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'][+g] || '#';
-    var a = (SD.schedule || []).filter(Boolean);
+    var sc = SD.schedule || {}; if (!Array.isArray(sc)) { var o = sc[g] || sc[+g]; return (o && typeof o === 'object') ? o : {}; }
+    var a = sc.filter(Boolean);
     return a.find(function (x) { return String(x.grade || '') === g; }) || a.find(function (x) { return (x.cls || '').indexOf(L) === 0; }) || (SD.schedule || [])[+g] || {};
   }
   function rowsFor(d) { var c = clsFor(); return (c.days && c.days[d]) || []; }
@@ -93,11 +95,12 @@
     return h;
   }
 
-  function staffRole() { var c = CURU(); return c.role === 'teacher' ? 'المدرس' : 'ولي الأمر'; }
+  function staffRole() { if (isAdm()) return 'الإدارة'; var c = CURU(); return c.role === 'teacher' ? 'المدرس' : 'ولي الأمر'; }
+  function CUR2() { return isAdm() ? { role: 'admin', name: 'الإدارة' } : CURU(); }
   function homeStaff() {
-    var c = CURU(), first = (c.name || '').split(' ')[0] || '', hr = new Date(), g = hr.getHours(), gr = g < 12 ? 'صباح الخير' : g < 18 ? 'مساء الخير' : 'مساء النور';
-    var isT = c.role === 'teacher';
-    var h = '<div class="nb"><div class="cb glass" data-act="bell">' + I('bell') + '</div><span class="t"></span><div class="av">' + esc((first || 'م')[0]) + '</div></div>';
+    var c = CUR2(), first = (c.name || '').split(' ')[0] || '', hr = new Date(), g = hr.getHours(), gr = g < 12 ? 'صباح الخير' : g < 18 ? 'مساء الخير' : 'مساء النور';
+    var isT = c.role === 'teacher' || c.role === 'admin';
+    var h = '<div class="nb"><div class="cb glass" data-act="bell">' + I('bell') + '</div><span class="t"></span><div class="av">' + esc(isAdm() ? 'إ' : (first || 'م')[0]) + '</div></div>';
     h += LT(gr + '،<br>' + esc(first), DAYS[hr.getDay()] + ' · ' + staffRole() + (isT && c.subject ? ' · ' + esc(c.subject) : ''));
     var T = function (cl, ic, t, s2, a) { return '<div class="mini glass" data-act="' + a + '"><div class="sq ' + cl + '">' + I(ic) + '</div><div><b>' + t + '</b><small>' + s2 + '</small></div></div>'; };
     h += '<div class="g22">' + T('b1', 'cal', 'الجدول', 'جدول الأسبوع', 'sch') + T('b3', 'chart', 'الدرجات', 'درجات الامتحانات', 'grades') + '</div>';
@@ -110,7 +113,7 @@
     return h;
   }
   function chatsStaff() {
-    var c = CURU(), isT = c.role === 'teacher';
+    var c = CUR2(), isT = c.role === 'teacher' || c.role === 'admin';
     var h = '<div class="nb"><div class="cb"></div><span class="t"></span><div class="cb"></div></div>' + LT('المحادثات');
     var rows = [IT('b1', 'chat', isT ? 'محادثة المدرسين' : 'المحادثات', isT ? 'الطلاب والمدرسون والإدارة' : 'المدرسون والإدارة', '').replace('class="it"', 'class="it" data-act="dr" data-id="chat"'),
       IT('b6', 'info', 'صفحة المدرسة', 'الإعلانات والتبليغات', '').replace('class="it"', 'class="it" data-act="school"')];
@@ -120,14 +123,14 @@
     return h;
   }
   function moreStaff() {
-    var c = CURU(), nm = c.name || '', isT = c.role === 'teacher';
+    var c = CUR2(), nm = c.name || '', isT = c.role === 'teacher';
     var R2 = function (id, cl, ic, t, s) { return IT(cl, ic, t, s || '').replace('class="it"', 'class="it" data-act="dr" data-id="' + id + '"'); };
     var h = nbH('المزيد') + LT('المزيد');
     h += '<div class="glass" style="border-radius:26px;padding:14px;display:flex;align-items:center;gap:14px;flex:none"><div class="av" style="width:56px;height:56px;font-size:22px">' + esc((nm || 'م')[0]) + '</div><div style="flex:1"><div style="font-size:19px;font-weight:800">' + esc(nm) + '</div><div style="font-size:13.5px;color:var(--mu)">' + staffRole() + '</div></div></div>';
-    var a = isT ? [R2('mylevel', 'b4', 'star', 'مستوى الطلاب'), R2('evals', 'b3', 'chart', 'تقييم الطلاب'), R2('reports', 'b2', 'info', 'بلاغات الطلبة'), R2('handouts', 'b5', 'book', 'الملازم'), R2('ministry', 'b1', 'file', 'أسئلة وزارية'), R2('tools', 'b6', 'gear', 'أدوات مفيدة')]
+    var a = c.role === 'admin' ? [R2('mylevel', 'b4', 'star', 'مستوى الطلاب'), R2('reports', 'b2', 'info', 'بلاغات الطلبة'), R2('school', 'b6', 'info', 'صفحة المدرسة'), R2('schoolch', 'b5', 'mega', 'قناة إعلانات المدرسة')] : isT ? [R2('mylevel', 'b4', 'star', 'مستوى الطلاب'), R2('evals', 'b3', 'chart', 'تقييم الطلاب'), R2('reports', 'b2', 'info', 'بلاغات الطلبة'), R2('handouts', 'b5', 'book', 'الملازم'), R2('ministry', 'b1', 'file', 'أسئلة وزارية'), R2('tools', 'b6', 'gear', 'أدوات مفيدة')]
       : [R2('mylevel', 'b4', 'star', 'المستوى الدراسي'), R2('handouts', 'b5', 'book', 'الملازم'), R2('tools', 'b6', 'gear', 'أدوات مفيدة')];
     h += GP.apply(null, a);
-    h += GP(IT('b6', 'gear', 'الإعدادات', '', '').replace('class="it"', 'class="it" data-act="settings"'), R2('support', 'b1', 'info', 'الدعم والشرح'), R2('afupd', 'b2', 'bell', 'آخر التحديثات'));
+    h += GP(IT('b6', 'gear', 'الإعدادات', '', '').replace('class="it"', 'class="it" data-act="settings"'), (c.role === 'admin' ? '' : R2('support', 'b1', 'info', 'الدعم والشرح')), R2('afupd', 'b2', 'bell', 'آخر التحديثات'));
     return h;
   }
   var SMAP = [['الملف الشخصي', 'b6', 'user'], ['الأجهزة', 'b1', 'dev'], ['صلاحية حسابي', 'b2', 'key'], ['الخصوصية', 'b6', 'shield'], ['المحادثة', 'b3', 'chat'], ['صلاحيات التطبيق', 'b4', 'shield'], ['الإشعارات', 'b2', 'bell'], ['المظهر', 'b5', 'gear'], ['الاتصال', 'b7', 'refresh'], ['الأمان', 'b6', 'lock'], ['وزارية', 'b5', 'book'], ['قناة', 'b5', 'book']];
@@ -138,6 +141,9 @@
       var os = [].slice.call(D.querySelectorAll('#card .option')); setOpts = os.map(function (o) { return (o.textContent || '').trim(); });
       var h = nbH('الإعدادات') + LT('الإعدادات');
       var rows = setOpts.map(function (t, i) { var lab = t.replace(/^[^؀-ۿa-zA-Z0-9]+/, ''), m = SMAP.filter(function (x) { return lab.indexOf(x[0]) >= 0; })[0] || ['', 'b6', 'gear']; return IT(m[1], m[2], esc(lab), '').replace('class="it"', 'class="it" data-act="opt" data-i="' + i + '"'); });
+      var pi = -1; setOpts.forEach(function (t, i) { if (t.indexOf('الخصوصية') >= 0) pi = i; });
+      var lo = IT('b2', 'back', 'تسجيل الخروج', '', '').replace('class="it"', 'class="it" data-act="logout"');
+      if (pi >= 0) rows.splice(pi + 1, 0, lo); else rows.push(lo);
       h += GP.apply(null, rows);
       cb(h);
     }, 120);
@@ -153,6 +159,7 @@
       case 'back': back(); break;
       case 'sch': show('الجدول'); break;
       case 'dr': viaHome(el.dataset.id); break;
+      case 'logout': viaHome('logout'); break;
       case 'grades': viaHome('grades'); break; case 'absence': viaHome('absence'); break; case 'plans': viaHome('plans'); break;
       case 'handouts': viaHome('handouts'); break; case 'level': viaHome('mylevel'); break; case 'posts': viaHome('posts'); break; case 'bell': viaHome('announcements'); break;
       case 'bots': viaHome('bots'); break; case 'support': viaHome('support'); break; case 'prof': viaHome('prof'); break;
@@ -289,7 +296,7 @@
   }
   W.__m3 = { show: show, caps: function () { return ORDER; } };
   var started = 0;
-  function ENABLED() { var r = CURU().role; return isStu() || r === 'teacher' || r === 'parent'; }
+  function ENABLED() { if (isAdm()) return true; var r = CURU().role; return isStu() || r === 'teacher' || r === 'parent'; }
   function tick() {
     if (!ENABLED()) { host.style.display = 'none'; return; }
     hook();

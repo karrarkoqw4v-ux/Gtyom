@@ -2104,7 +2104,7 @@ o.appendChild(g);o.appendChild(bx);o.appendChild(fb);o.appendChild(tt);o.appendC
   document.querySelectorAll('.logo:empty').forEach((l) => { l.innerHTML = logoHTML; });
   applyBrand();
 
-  function openAdmin() { try{localStorage.setItem('alfarabi_session','admin')}catch(e){} const f = $('adminFrame'); if (f.style.display === 'block' && f.srcdoc) return; f.srcdoc = window.ADMIN_SRC + (window.AFX_HEAD ? window.AFX_HEAD() : ''); f.style.display = 'block'; }
+  function openAdmin() { try{localStorage.setItem('alfarabi_session','admin')}catch(e){} const f = $('adminFrame'); if (f.style.display === 'block' && f.srcdoc) return; f.srcdoc = window.ADMIN_SRC + (window.SKIN_HEAD || '') + (window.AFX_HEAD ? window.AFX_HEAD() : ''); f.style.display = 'block'; }
   window.openAdmin = openAdmin; window.adminLogout = function () { try{localStorage.removeItem('alfarabi_session');localStorage.removeItem('alfarabi_sess_acc');localStorage.removeItem('alfarabi_admin_who');localStorage.removeItem('alfarabi_admin_cv')}catch(e){} const f = $('adminFrame'); f.style.display = 'none'; f.srcdoc = ''; showScreen('loginCard'); };
   function showScreen(id) {
     if (window.__stopScan) window.__stopScan();
@@ -4618,7 +4618,7 @@ r("var d=e.target.closest('.dl');if(d){var id=+d.dataset.d;","var tb=e.target.cl
 
 var EX=String.raw`
 /* ===== v20261108-fix3 ===== */
-function attachMedia(){S('<h2>إرسال</h2><button class="option" data-k="i"><span class="opt-text">صورة</span>'+CHEV+'</button><button class="option" data-k="v"><span class="opt-text">فيديو</span>'+CHEV+'</button>',function(e){var b=e.target.closest('[data-k]');if(!b)return;close();attachDo(b.dataset.k)})}
+function attachMedia(){attachDo('i')}
 function lpMenu(id){lpd=Date.now();var d=J(CK,{}),m=(d[cg]||[]).find(function(x){return x.id===id});if(!m||m.q||m.c)return;
  var mine=String(m.u)===String(uid),staff=U.role!=='student'&&U.role!=='guest',o=[],hasStk=String(m.t||'').indexOf('\u27e6img:')>-1;
  if(mine){if(m.img)o.push(['ei','تعديل الصورة']);if(!m.vid&&!m.aud&&!hasStk)o.push(['et','تعديل الرسالة']);o.push(['rt','إعادة المحاولة'])}
@@ -5331,7 +5331,7 @@ try{document.head.insertAdjacentHTML('beforeend',CSSY)}catch(e){}
 <script src="af-min2.js?v=20261130a"></script>
 <script src="af-grades2.js?v=20261202a"></script>
 <script src="af-sched2.js?v=20261202a"></script>
-<script src="af-skin.js?v=20261203a"></script><script src="af-ui2.js?v=20261203a"></script><script src="af-ui3.js?v=20261203b"></script><script src="af-home.js?v=20261126a"></script>
+<script src="af-skin.js?v=20261203a"></script><script src="af-ui2.js?v=20261203a"></script><script src="af-ui3.js?v=20261203c"></script><script src="af-ui4.js?v=20261203c"></script><script src="af-home.js?v=20261126a"></script>
 <script src="af-admin-edit.js?v=20261112m2"></script>
 <script src="af-channels.js?v=20261112m2"></script>
 <script src="af-tgch.js?v=20261112m2"></script>
