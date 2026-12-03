@@ -131,6 +131,7 @@
   function show(cap, push) {
     if (REAL() && cap === 'الإعدادات') { if (push !== false && cur && cur !== cap) stack.push(cur); cur = cap; settingsReal(function (h) { paint(cap, h, { tab: 4 }); }); return; }
     if (REAL() && REALCAP[cap]) { if (push !== false && cur && cur !== cap) stack.push(cur); cur = cap; paint(cap, REALCAP[cap](), { tab: { 'الرئيسية — طالب': 0, 'الجدول': 1, 'قائمة المحادثات': 2, 'المحادثات': 2, 'المزيد': 4 }[cap] }); return; }
+    if (!(W.AF_TRIAL || (par && par.AF_TRIAL))) { host.style.display = 'none'; return; }
     showStatic(cap, push);
   }
   function paint(cap, inner, o) {
