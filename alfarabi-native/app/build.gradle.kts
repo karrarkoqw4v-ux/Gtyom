@@ -17,6 +17,7 @@ android {
         targetSdk = 34
         versionCode = (project.findProperty("vc") as String?)?.toInt() ?: 100
         versionName = "6.0." + ((project.findProperty("vc") as String?)?.toInt()?.minus(100) ?: 0) + "-native"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     signingConfigs {
         getByName("debug") {
