@@ -257,9 +257,9 @@ fun Home(a: Account, nav: Nav) {
         TodayCard(grade, nav)
         val tiles = when (a.role) {
             "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
-                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("المزيد", Ic.grid, "more"))
+                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
             else -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList()) + listOf(Triple("المزيد", Ic.grid, "more"))
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList())
         }
         tiles.filter { it.third !in Remote.hide }.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
