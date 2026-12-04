@@ -338,7 +338,7 @@ fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -
         Msg(msg, msg.startsWith("تم"))
     }
     if (share) FormSheet("مشاركة حساب $name", { share = false }) {
-        val rooms = myRooms(a).filter { it != "p" || a.role != "student" }
+        val rooms = myRooms(a).filter { it != "d" && (it != "p" || a.role != "student") }
         ListCard(rooms.mapIndexed { i, g -> Row3(ChatApi.roomName(g), Ic.users, i, "إرسال للكروب", img = ChatApi.groupImg(g)) {
             share = false; scope.launch { val ok = withContext(Dispatchers.IO) { ChatApi.send(c, g, a, "👤 $name", pf = JSONObject().put("u", uid).put("n", name).put("g", grade).put("r", role)) } != null; msg = if (ok) "تم إرسال الحساب للكروب ✓" else "ما انرسل، تأكد من الإنترنت" }
         } } + listOf(Row3("خارج التطبيق", Ic.share, 7, "واتساب، تيليجرام...") { share = false; MediaDl.share(c, "$name — " + listOf(if (role == "teacher") "مدرّس" else "طالب", gradeName(grade)).filter { it.isNotEmpty() }.joinToString(" · ") + "\nثانوية الفارابي الأهلية للبنين") }))
