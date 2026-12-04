@@ -159,3 +159,24 @@ body.notb #tb,body.notb #tbf{display:none}
 
 /* قفل Face ID */
 #bl{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--w1),var(--w3));-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+/* الرسائل الصوتية */
+.vc{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 14px;border-radius:999px;background:var(--field,rgba(0,0,0,.05));font-weight:700;font-size:14px;margin:4px 0}
+.me .vc{background:rgba(255,255,255,.2)}
+.vc .pb{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:12px;font-weight:800}
+.me .vc .pb{background:#fff;color:var(--acc)}
+.recb{align-items:center;gap:8px}
+.rect{min-height:52px;border-radius:26px;background:rgba(192,57,43,.13);color:#C0392B;font-weight:800;font-size:15px;display:flex;align-items:center;padding:0 18px}
+/* شاشة المكالمة */
+#call{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);background:linear-gradient(180deg,#16302B,#0E1B26,#0A0F16);color:#fff}
+#call .ct{font-size:13px;font-weight:600;color:rgba(255,255,255,.6);display:flex;align-items:center;gap:6px}
+#call .cav{position:relative;width:150px;height:150px;display:grid;place-items:center}
+#call .cav.rg::before,#call .cav.rg::after{content:"";position:absolute;inset:0;border-radius:50%;background:#25D59A;opacity:0;animation:cpl 1.4s infinite}
+#call .cav.rg::after{animation-delay:.7s}
+@keyframes cpl{0%{transform:scale(1);opacity:.35}100%{transform:scale(1.35);opacity:0}}
+#call .ci{position:relative;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.2);overflow:hidden;display:grid;place-items:center;font-size:54px;font-weight:800;background:linear-gradient(135deg,#2E86DE,#16A085)}
+#call .ci img{width:100%;height:100%;object-fit:cover}
+#call .cn{font-size:28px;font-weight:800;margin-top:22px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call .cs{font-size:17px;font-weight:600;color:rgba(255,255,255,.8);margin-top:6px}#call .cs.e{color:#FF8A80}
+#call .cb{width:100%;max-width:420px;display:flex;justify-content:space-evenly;margin-bottom:20px}
+#call .cb.gl2{background:rgba(255,255,255,.1);border-radius:36px;padding:16px 0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#call button{cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}

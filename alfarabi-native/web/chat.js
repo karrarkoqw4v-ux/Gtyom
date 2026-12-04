@@ -55,6 +55,7 @@
     var ts = Date.now(), j = { id: ts, u: K.uid(a), n: a.name, r: a.role, ts: ts, t: extra.t || '' };
     if (extra.rp) j.rp = { id: extra.rp.id, n: extra.rp.name, t: preview(extra.rp) };
     if (extra.img) j.img = extra.img;
+    if (extra.aud) { j.aud = extra.aud; j.ad = extra.ad || 0; }
     if (extra.opts) { j.q = extra.q; j.o = extra.opts.map(function (t) { return { t: t }; }); }
     CR.map['m' + ts] = j; upd(true);
     return K.put(cpath(room) + '/m' + ts, j).then(function (ok) { if (!ok) { delete CR.map['m' + ts]; CR.err = 'ما انرسلت الرسالة، حاول مرة ثانية'; upd(); } return ok; });
@@ -127,7 +128,7 @@
     if (m.deleted) b += '<div class="tx" style="opacity:.7">🚫 تم حذف هذه الرسالة</div>';
     else {
       if (m.img) b += '<img src="' + esc(m.img) + '" data-img="' + esc(m.img) + '" loading="lazy" alt="صورة">';
-      if (m.hasAud && m.aud) b += '<audio controls preload="none" src="' + esc(m.aud) + '"></audio>';
+      if (m.hasAud && m.aud) { var vp = VP.id === String(m.id); b += '<div class="vc tap" data-do="vplay|' + m.id + '"><span class="pb">' + (vp ? '■' : '▶') + '</span><span>' + (vp ? 'جاري التشغيل...' : 'رسالة صوتية' + (m.ad > 0 ? ' · ' + Math.floor(m.ad / 60) + ':' + ('0' + m.ad % 60).slice(-2) : '')) + '</span></div>'; }
       if (m.poll) {
         var vv = CR.votes['m' + m.id] || {}, vals = Object.keys(vv).map(function (k) { return +vv[k]; }), tot = vals.filter(function (x) { return x >= 0 && x < m.opts.length; }).length, mine = vv['u' + K.okKey(K.uid(a))];
         b += '<div class="b8" style="font-size:15.5px">📊 ' + esc(m.q || 'سؤال') + '</div><div style="font-size:12px;opacity:.75">سؤال · ' + K.cnt(tot, 'صوت', 'أصوات') + (a.role === 'student' ? ' · اضغط على خيار للتصويت' : '') + '</div>';
@@ -162,17 +163,54 @@
     var h = '<div class="room"><div class="rh"><button class="circ tap" style="width:44px;height:44px" data-back>' + I('back') + '</button><div class="row f1 tap" style="gap:10px"' + (!dm ? ' data-go="ginfo:' + esc(room) + '"' : '') + '>' +
       (dm ? uav(title, 42, title === 'إدارة المدرسة' || title === 'الدعم' ? K.logoSrc() : '') : K.av(groupImg(room), 42)) + '<div class="f1"><div class="b8 one" style="font-size:16.5px">' + esc(title) + '</div><div class="c2 b6 one" style="font-size:12.5px" id="rsub">' +
       (dm ? (room.indexOf('dsup_') === 0 ? 'فريق الدعم · يرد بأقرب وقت' : 'محادثة خاصة') : CR.loaded ? K.cnt(members(room), 'عضو', 'أعضاء') : 'جاري التحميل...') + '</div></div></div>' +
-      (!dm ? '<button class="circ tap" style="width:40px;height:40px;color:var(--tx2)" data-go="ginfo:' + esc(room) + '">' + I('info') + '</button>' : '') + '</div>';
+      (dm && K.callBtn ? K.callBtn(a, room, title) : '') + (!dm ? '<button class="circ tap" style="width:40px;height:40px;color:var(--tx2)" data-go="ginfo:' + esc(room) + '">' + I('info') + '</button>' : '') + '</div>';
     h += '<div id="ml">' + listHtml(a) + '</div>';
     if (rp) h += '<div class="rpbar"><i></i>' + I('reply', 'color:var(--acc);width:20px') + '<div class="f1" style="padding:5px 0"><div class="t13 b8 ca one">رد على ' + (rp.uid === K.uid(a) ? 'رسالتك' : esc(rp.name)) + '</div><div class="t13 c2 one">' + esc(preview(rp)) + '</div></div><button class="circ tap" style="width:34px;height:34px" data-do="set|rp=">' + I('x', 'width:18px') + '</button></div>';
-    h += '<div class="ib"><div class="box"><textarea data-v="ct" rows="1" placeholder="اكتب رسالة...">' + esc(U.ct || '') + '</textarea><button class="ab" data-do="attach">' + I('clip2') + '</button><button class="ab" data-do="cimg">' + I('image') + '</button></div><button class="snd" data-do="csend">' + I('send') + '</button></div></div>';
+    var cv = canVoice(a, room);
+    if (REC.on) h += '<div class="ib recb"><button class="circ tap" style="width:48px;height:48px;background:var(--gl2);color:#C0392B" data-do="recx">' + I('trash') + '</button><div class="f1 rect">● جاري التسجيل  <span id="rect">' + recTime() + '</span></div><button class="snd" data-do="recok">' + I('send') + '</button></div></div>';
+    else h += '<div class="ib"><div class="box"><textarea data-v="ct" rows="1" placeholder="اكتب رسالة...">' + esc(U.ct || '') + '</textarea><button class="ab" data-do="attach">' + I('clip2') + '</button><button class="ab" data-do="cimg">' + I('image') + '</button></div>' + sndBtn(cv && !String(U.ct || '').trim()) + '</div></div>';
     setTimeout(function () { var ml = D.getElementById('ml'); if (!ml) return; if (keep && ml0 && !CR.first) ml.scrollTop = st; else { ml.scrollTop = ml.scrollHeight; if (CR.loaded) CR.first = false; } }, 0);
     return h;
   };
   V.room.flat = true; V.room.notb = true;
-  D.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.v === 'ct') { var t = e.target; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; } });
+  D.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.v === 'ct') { var t = e.target; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; var sb = D.querySelector('.ib .snd'), a0 = K.Store.acc; if (sb && a0 && CR.room) { var mic = canVoice(a0, CR.room) && !t.value.trim(); if ((sb.dataset.do === 'recst') !== mic) sb.outerHTML = sndBtn(mic); } } });
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && e.target.dataset && e.target.dataset.v === 'ct' && !/iPhone|iPad|Android/.test(navigator.userAgent)) { e.preventDefault(); DO.csend(); } });
   function rpMsg() { return U.rp ? parseAll(CR.map).filter(function (m) { return String(m.id) === String(U.rp); })[0] : null; }
+  function canVoice(a, room) { return room.charAt(0) === 'd' || a.role === 'teacher' || a.role === 'admin'; }
+  function sndBtn(mic) { return '<button class="snd" data-do="' + (mic ? 'recst' : 'csend') + '">' + I(mic ? 'mic' : 'send') + '</button>'; }
+  /* ===================== الرسائل الصوتية (نفس Recorder + VoiceChip) ===================== */
+  var REC = { on: false, mr: null, st: null, ch: [], t0: 0, tm: null, keep: false };
+  function recTime() { var s = REC.on ? Math.floor((Date.now() - REC.t0) / 1000) : 0; return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function recMime() { var M = window.MediaRecorder; if (!M || !M.isTypeSupported) return ''; return ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'].filter(function (t) { return M.isTypeSupported(t); })[0] || ''; }
+  DO.recst = function () {
+    if (REC.on) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) { CR.err = 'جهازك ما يدعم التسجيل من الموقع'; upd(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+      var mt = recMime(), mr; try { mr = mt ? new MediaRecorder(st, { mimeType: mt, audioBitsPerSecond: 48000 }) : new MediaRecorder(st); } catch (e) { mr = new MediaRecorder(st); }
+      REC.on = true; REC.mr = mr; REC.st = st; REC.ch = []; REC.t0 = Date.now(); REC.keep = false;
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) REC.ch.push(e.data); };
+      mr.onstop = function () {
+        var secs = Math.floor((Date.now() - REC.t0) / 1000), keep = REC.keep, ch = REC.ch, type = (mr.mimeType || mt || 'audio/mp4').split(';')[0];
+        st.getTracks().forEach(function (t) { t.stop(); }); clearInterval(REC.tm); REC.on = false; REC.mr = null; K.render();
+        if (!keep) return; if (secs < 1 || !ch.length) { CR.err = 'التسجيل قصير جداً'; upd(); return; }
+        var fr = new FileReader(); fr.onload = function () {
+          var d = String(fr.result).replace(/^data:[^;,]*/, 'data:' + type), a = K.Store.acc, rp = rpMsg(); U.rp = ''; CR.err = 'جاري إرسال الرسالة الصوتية...'; K.render();
+          send(a, CR.room, { aud: d, ad: secs, rp: rp }).then(function (ok) { if (ok) { CR.err = ''; upd(true); } });
+        }; fr.readAsDataURL(new Blob(ch, { type: type }));
+      };
+      mr.start(1000); REC.tm = setInterval(function () { var e = D.getElementById('rect'); if (e) e.textContent = recTime(); if (Date.now() - REC.t0 > 300000) DO.recok(); }, 500); K.render();
+    }, function () { CR.err = 'تعذّر تشغيل المايكروفون، اسمح بالوصول من الإعدادات'; upd(); });
+  };
+  DO.recok = function () { if (REC.mr) { REC.keep = true; REC.mr.stop(); } };
+  DO.recx = function () { if (REC.mr) { REC.keep = false; REC.mr.stop(); } };
+  var VP = { id: '', au: null };
+  function vstop() { if (VP.au) { try { VP.au.pause(); } catch (e) { } } VP.au = null; VP.id = ''; }
+  DO.vplay = function (id) {
+    var was = VP.id === String(id); vstop();
+    if (!was) { var m = parseAll(CR.map).filter(function (x) { return String(x.id) === String(id); })[0]; if (m && m.aud) { var au = new Audio(m.aud); au.onended = au.onerror = function () { if (VP.au === au) { vstop(); upd(); } }; VP.au = au; VP.id = String(id); au.play().catch(function () { vstop(); CR.err = 'تعذّر تشغيل الرسالة الصوتية'; upd(); }); } }
+    upd();
+  };
+  K.chatRoomNow = function () { return CR.room; };
   DO.csend = function () {
     var a = K.Store.acc, t = String(U.ct || '').trim(); if (!t) return;
     var rp = rpMsg(); U.ct = ''; U.rp = ''; K.render();
@@ -188,13 +226,13 @@
   DO.attach = function () {
     var a = K.Store.acc, staff = a.role === 'teacher' || a.role === 'admin';
     K.openSheet(function () {
-      return '<div class="b8" style="font-size:21px">إرسال</div>' + K.listCard([{ t: 'صورة من المعرض', ic: 'image', ti: 1, s: 'صورة تنرسل للمحادثة', act: 'x' }].concat(staff ? [{ t: 'سؤال للطلبة', ic: 'poll', ti: 3, s: 'استطلاع بخيارات والطلبة يصوّتون', act: 'y' }] : []))
-        .replace('data-act="x"', 'data-do="att|img"').replace('data-act="y"', 'data-do="att|poll"');
+      return '<div class="b8" style="font-size:21px">إرسال</div>' + K.listCard([{ t: 'صورة من المعرض', ic: 'image', ti: 1, s: 'صورة تنرسل للمحادثة', do: 'att|img' }].concat(canVoice(a, CR.room) ? [{ t: 'رسالة صوتية', ic: 'mic', ti: 2, s: 'سجّل وأرسل', do: 'att|voice' }] : []).concat(staff ? [{ t: 'سؤال للطلبة', ic: 'poll', ti: 3, s: 'استطلاع بخيارات والطلبة يصوّتون', do: 'att|poll' }] : []));
     });
   };
   DO.att = function (k) {
     K.closeSheet();
     if (k === 'img') { DO.cimg(); return; }
+    if (k === 'voice') { DO.recst(); return; }
     U.pq = ''; U.pn = 2; U.fmsg = '';
     K.openSheet(function () {
       var h = '<div class="b8" style="font-size:21px">سؤال للطلبة</div>' + K.uf('pq', 'اكتب السؤال', 'poll');
