@@ -131,12 +131,15 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                         }
                     }
                     /* التبويبات */
-                    Row(Modifier.fillMaxWidth().offset(y = (-22).dp).padding(horizontal = 14.dp)) {
-                        listOf("المنشورات", "الوسائط", "الروابط").forEachIndexed { i, t ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { tab = i }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                T(t, 15.5.sp, FontWeight.ExtraBold, if (tab == i) p.acc else p.tx2, lines = 1)
-                                Spacer(Modifier.height(8.dp))
-                                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(if (tab == i) p.acc else p.sep))
+                    Box(Modifier.fillMaxWidth().offset(y = (-22).dp).padding(horizontal = 14.dp)) {
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(p.sep))
+                        Row(Modifier.fillMaxWidth()) {
+                            listOf("المنشورات", "الوسائط", "الروابط").forEachIndexed { i, t ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).clickable { tab = i }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    T(t, 15.5.sp, FontWeight.ExtraBold, if (tab == i) p.acc else p.tx2, lines = 1)
+                                    Spacer(Modifier.height(8.dp))
+                                    Box(Modifier.fillMaxWidth(.7f).height(3.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) p.acc else Color.Transparent))
+                                }
                             }
                         }
                     }

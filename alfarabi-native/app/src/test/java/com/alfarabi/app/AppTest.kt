@@ -332,6 +332,10 @@ class AppTest {
         rule.onAllNodesWithText("متوسط").assertCountEquals(3)
     }
 
+    @Test fun darkChannelAndProfile() {
+        host(student, dark = true); click("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("52_dark_channel")
+    }
+
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }
 
     @Suppress("FunctionName") private fun Espresso_back() { androidx.test.espresso.Espresso.pressBack(); rule.waitForIdle() }
