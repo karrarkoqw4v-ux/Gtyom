@@ -208,7 +208,7 @@ fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             val out = HashMap<String, Msg>()
             cands.chunked(8).forEach { part ->
                 kotlinx.coroutines.coroutineScope {
-                    part.map { k -> kotlinx.coroutines.async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.await() }
+                    part.map { k -> kotlinx.coroutines.async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.join() }
                 }
             }
             out.toMap()
