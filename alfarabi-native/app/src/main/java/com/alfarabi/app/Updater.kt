@@ -28,7 +28,8 @@ import java.security.MessageDigest
  * (أندرويد يشترط ضغطة المستخدم على «تثبيت»؛ لا يمكن التثبيت الصامت.)
  */
 object Updater {
-    private const val MANIFEST = "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/hala-yweuvu/alfarabi-native/apk/latest.json"
+    /* النسخة الرسمية تتحدّث من قناة التحديث الرسمية، والتجريبية (.n) من قناتها المنفصلة */
+    private val MANIFEST = "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/hala-yweuvu/" + (if (BuildConfig.OFFICIAL) "alfarabi/dist/latest.json" else "alfarabi-native/apk/latest.json")
 
     data class Info(val code: Long, val name: String, val url: String, val sha: String, val size: Long)
 

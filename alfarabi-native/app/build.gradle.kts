@@ -14,6 +14,7 @@ android {
         applicationId = "com.alfarabi.school"
         if (!official) applicationIdSuffix = ".n"
         minSdk = 26
+        buildConfigField("boolean", "OFFICIAL", if (official) "true" else "false")
         targetSdk = 34
         versionCode = (project.findProperty("vc") as String?)?.toInt() ?: 100
         versionName = "6.0." + ((project.findProperty("vc") as String?)?.toInt()?.minus(100) ?: 0) + "-native"
@@ -35,7 +36,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     testOptions { unitTests { isIncludeAndroidResources = true } }
 }
