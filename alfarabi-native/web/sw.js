@@ -1,5 +1,5 @@
 /* تعليم الفارابي: يشتغل بدون إنترنت (ملفات التطبيق فقط؛ بيانات القاعدة ما تنحفظ هنا) */
-var C = 'afw-v1', F = ['./', 'index.html', 'app.css?v=1', 'app.js?v=1', 'logo.jpg', 'fonts/cairo_400.ttf', 'fonts/cairo_600.ttf', 'fonts/cairo_700.ttf', 'fonts/cairo_800.ttf', 'apple-touch-icon.png'];
+var C = 'afw-v2', F = ['./', 'index.html', 'app.css?v=2', 'app.js?v=2', 'admin.js?v=2', 'chat.js?v=2', 'more.js?v=2', 'logo.jpg', 'fonts/cairo_400.ttf', 'fonts/cairo_600.ttf', 'fonts/cairo_700.ttf', 'fonts/cairo_800.ttf', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(C).then(function (c) { return c.addAll(F); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== C; }).map(function (x) { return caches.delete(x); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

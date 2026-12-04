@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <div id="bg"></div>
@@ -24,7 +24,11 @@
     <button id="insx" class="circ gbtn" style="width:34px;height:34px">✕</button>
   </div>
 </div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
+<script src="admin.js?v=2"></script>
+<script src="chat.js?v=2"></script>
+<script src="more.js?v=2"></script>
+<script>AFW.boot();</script>
 <script>
 (function(){var st=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 var seen=0;try{seen=+localStorage.getItem('afw_ins')||0}catch(e){}

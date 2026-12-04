@@ -57,7 +57,7 @@
     var days = {}; if (info.schoolDays) Object.keys(info.schoolDays).forEach(function (k) { var d = info.schoolDays[k] || {}; days[k] = [S(d, 'status'), S(d, 'note')]; });
     return { name: S(o, 'name') || 'ثانوية الفارابي الأهلية للبنين', logo: S(o, 'logo'), students: students, teachers: teachers, schedule: sched, anns: anns,
       phones: ph.map(function (p) { return typeof p === 'object' ? S(p, 'v') : String(p); }), phoneLabels: ph.map(function (p) { return typeof p === 'object' ? S(p, 't') : ''; }),
-      days: days, bio: S(info, 'bio'), links: objs(info.links).map(function (l) { return [S(l, 't'), S(l, 'u')]; }), cover: S(info, 'cover'), loc: info.loc ? S(info.loc, 't') : '' };
+      days: days, bio: S(info, 'bio'), links: objs(info.links).map(function (l) { return [S(l, 't'), S(l, 'u')]; }), cover: S(info, 'cover'), loc: info.loc ? S(info.loc, 't') : '', groups: (function (gr) { var m = {}; if (Array.isArray(gr)) gr.forEach(function (x, i) { if (x && typeof x === 'object') m[String(i)] = x; }); else if (gr && typeof gr === 'object') Object.keys(gr).forEach(function (k) { if (gr[k] && typeof gr[k] === 'object') m[k] = gr[k]; }); return m; })(o.groups) };
   }
   function parseRecs(o) { return Object.keys(o || {}).map(function (k) { return o[k]; }).filter(function (r) { return r && typeof r === 'object'; }).sort(function (a, b) { return (+b.ts || 0) - (+a.ts || 0); }); }
   function loadCached() {
@@ -173,6 +173,7 @@
     school: ['M3 21h18', 'M5 21V9l7-5 7 5v12', 'M10 21v-5h4v5', 'M10 11h4'], phone: ['M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
     info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 8h.01'], id: ['M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M6 16a3 3 0 0 1 6 0', 'M14 9h4', 'M14 13h3'],
     lock: ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4'], teacher: ['M3 4h18v12H3z', 'M8 20h8', 'M12 16v4', 'M7 8h6', 'M7 11h4'], shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],
+    send: ['M4 12l16-8-6 16-2.5-6.5z', 'M11.5 13.5L20 4'], trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'], mic: ['M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3'], poll: ['M5 20V10', 'M12 20V4', 'M19 20v-7'], edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], key: ['M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2.5H4V18l6-6', 'M15.5 8.5h.01'], upd: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'], lock2: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0'], eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], reply: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'], smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01'], clip2: ['M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48'], speaker: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07', 'M19.07 4.93a10 10 0 0 1 0 14.14'],
     check: ['M5 12.5l4.5 4.5L19 7'], plus: ['M12 5v14', 'M5 12h14'], image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 3-3 4 4', 'M15.5 9a1.5 1.5 0 1 0 0-.01'],
     channel: ['M4 9v6', 'M8 7v10', 'M4 12h4l9-6v12l-9-6', 'M20 10v4'], file: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5', 'M9 13h6', 'M9 17h4'],
     share: ['M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7', 'M12 3v12', 'M8 7l4-4 4 4'], like: ['M7 10v12', 'M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z'],
@@ -206,7 +207,7 @@
   function logoSrc() { return (Store.school && Store.school.logo) || 'logo.jpg'; }
   function av(img, size, isLogo) { return '<div class="av' + (img ? '' : ' lg') + '" style="width:' + size + 'px;height:' + size + 'px"><img src="' + esc(img || logoSrc()) + '" alt="" loading="lazy"></div>'; }
   var VB = '<span class="vb">' + I('check') + '</span>';
-  function stageGrades(a) { var g = a.grade || ''; return ['1', '2', '3'].indexOf(g) > -1 ? ['1', '2', '3'] : ['4', '5'].indexOf(g) > -1 ? ['4', '5'] : [g]; }
+  function stageGrades(a) { var st = a.stage || '', g = String(a.grade || '').slice(0, 1), base = st === 'prep' || (!st && (g === '4' || g === '5')) ? ['4', '5'] : ['1', '2', '3']; if (a.role === 'teacher') String(a.xg || '').split(',').map(function (x) { return x.trim(); }).forEach(function (x) { if (/^[1-5]$/.test(x) && base.indexOf(x) < 0) base = base.concat([x]); }); return base.slice().sort(); }
   function head(title, sub, back) { return '<div style="padding:8px 0 6px">' + (back ? '<button class="circ gbtn tap" data-back style="width:44px;height:44px;margin-bottom:14px">' + I('back') + '</button>' : '') + '<div class="h1">' + esc(title) + '</div>' + (sub ? '<div class="t15 c2">' + esc(sub) + '</div>' : '') + '</div>'; }
   function empty(t) { return '<div class="gl ctr t15 c2">' + esc(t) + '</div>'; }
   function listCard(rows) { return '<div class="gl lc">' + rows.map(function (r, i) { return '<div class="li tap" ' + (r.go ? 'data-go="' + r.go + '"' : r.act ? 'data-act="' + r.act + '"' : '') + '>' + (r.img != null ? av(r.img, 44) : bd(r.ic, r.ti)) + '<div class="f1"><div class="t16 b7">' + esc(r.t) + '</div>' + (r.s ? '<div class="t13 c2">' + esc(r.s) + '</div>' : '') + '</div>' + (r.tr || I('chev', 'color:var(--tx3);width:18px')) + '</div>' + (i < rows.length - 1 ? '<div class="sp"></div>' : ''); }).join('') + '</div>'; }
@@ -214,16 +215,20 @@
   /* ===================== التنقّل ===================== */
   var Nav = { tab: 0, stack: [] };
   function tabsFor(a) {
+    if (a.role === 'admin') return [['الرئيسية', 'home', 'home'], ['الإدارة', 'shield', 'manage'], ['المحادثات', 'chat', 'chats'], ['المدرسة', 'school', 'school'], ['المزيد', 'grid', 'more']];
     if (a.role === 'teacher') return [['الرئيسية', 'home', 'home'], ['الجدول', 'cal', 'sched'], ['المحادثات', 'chat', 'chats'], ['التحاضير', 'clip', 'plans'], ['المزيد', 'grid', 'more']];
     return [['الرئيسية', 'home', 'home'], ['الجدول', 'cal', 'sched'], ['المحادثات', 'chat', 'chats'], ['الدرجات', 'star', 'grades'], ['المزيد', 'grid', 'more']];
   }
-  function go(r) { Nav.stack.push(r); render(true); }
-  function back() { if (Nav.stack.length) Nav.stack.pop(); else if (Nav.tab) Nav.tab = 0; render(true); }
+  function clr() { for (var k in U) delete U[k]; SH = null; }
+  function go(r) { clr(); Nav.stack.push(r); render(true); }
+  function back() { clr(); if (Nav.stack.length) Nav.stack.pop(); else if (Nav.tab) Nav.tab = 0; render(true); }
+  var U = {}, SH = null, DO = {};
   W.addEventListener('popstate', function () { if (Store.acc && (Nav.stack.length || Nav.tab)) { back(); history.pushState(0, ''); } else if (!Store.acc && Login.step !== 'stage') { Login.back(); history.pushState(0, ''); } });
 
   /* ===================== الشاشات ===================== */
   var V = {};
   V.home = function (a) {
+    if (a.role === 'admin' && V.adminHome) return V.adminHome(a);
     var g = a.grade, h = '<div class="row" style="padding-top:6px"><div class="circ accb tap b8 t19" data-go="account">' + esc(first(a).slice(0, 1)) + '</div><div class="f1"></div><button class="circ gbtn tap" data-go="anns">' + I('bell') + '</button></div>';
     h += '<div><div class="big">' + greet() + '</div><div class="big ca">' + esc(first(a)) + '</div><div class="t15 c2">' + esc(today() + ' · ' + roleName(a.role) + (g ? ' · ' + gradeName(g) : '') + (a.role === 'teacher' && a.subject ? ' · ' + a.subject : '')) + '</div>' + (a.role === 'parent' && a.child ? '<div class="t14 c2">ولي أمر الطالب: ' + esc(a.child) + '</div>' : '') + '</div>';
     h += todayCard(g);
@@ -260,22 +265,22 @@
   V.grades = function (a, b) {
     var l = Store.recs.filter(function (r) { return r.k === 'g'; }).filter(function (r) { return a.role === 'teacher' ? norm(S(r, 'by')) === norm(a.name) || (stageGrades(a).some(function (g) { return gradeEq(S(r, 'gr'), g); }) && subjKey(S(r, 's')) === subjKey(a.subject)) : same(who(a), S(r, 'n')); });
     var subs = []; l.forEach(function (r) { var s = S(r, 's'); if (s && subs.indexOf(s) < 0) subs.push(s); });
-    var h = head('الدرجات', a.role === 'teacher' ? 'درجات مادتك · ' + a.subject : 'درجات ' + who(a), b);
+    var h = head('الدرجات', a.role === 'teacher' ? 'درجات مادتك · ' + a.subject : 'درجات ' + who(a), b) + (a.role === 'teacher' ? addBtn('نشر درجة', 'tform|g') + umsg() : '');
     if (subs.length > 1) h += '<div class="chips"><span class="chip ' + (gradeSub ? 'gbtn' : 'on') + '" data-sub="">الكل</span>' + subs.map(function (s) { return '<span class="chip ' + (gradeSub === s ? 'on' : 'gbtn') + '" data-sub="' + esc(s) + '">' + esc(s) + '</span>'; }).join('') + '</div>';
     var sh = l.filter(function (r) { return !gradeSub || S(r, 's') === gradeSub; });
     if (!sh.length) h += empty('لا توجد درجات منشورة بعد');
     return h + sh.map(function (r) {
       var v = S(r, 'v'), n = parseFloat(v.replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; })), col = isNaN(n) ? 'var(--acc)' : n >= 50 ? '#3E8A5A' : '#C0392B';
-      return '<div class="gl" style="padding:14px"><div class="row"><div style="width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:20px;font-weight:800;color:' + col + ';background:color-mix(in srgb,' + col + ' 14%,transparent)">' + esc(v) + '</div><div class="f1"><div class="t16 b8 one">' + esc(a.role === 'teacher' ? S(r, 'n') : (S(r, 's') || 'مادة')) + '</div><div class="t13 c2">' + esc([a.role === 'teacher' ? S(r, 's') : '', S(r, 'ex'), S(r, 'nt')].filter(Boolean).join(' · ') || fmtDate(r.ts)) + '</div>' + (S(r, 'by') && a.role !== 'teacher' ? '<div class="c3 b6 one" style="font-size:12px">أ. ' + esc(S(r, 'by')) + ' · ' + fmtDate(r.ts) + '</div>' : '') + '</div></div></div>';
+      return '<div class="gl" style="padding:14px"><div class="row"><div style="width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:20px;font-weight:800;color:' + col + ';background:color-mix(in srgb,' + col + ' 14%,transparent)">' + esc(v) + '</div><div class="f1"><div class="t16 b8 one">' + esc(a.role === 'teacher' ? S(r, 'n') : (S(r, 's') || 'مادة')) + '</div><div class="t13 c2">' + esc([a.role === 'teacher' ? S(r, 's') : '', S(r, 'ex'), S(r, 'nt')].filter(Boolean).join(' · ') || fmtDate(r.ts)) + '</div>' + (S(r, 'by') && a.role !== 'teacher' ? '<div class="c3 b6 one" style="font-size:12px">أ. ' + esc(S(r, 'by')) + ' · ' + fmtDate(r.ts) + '</div>' : '') + '</div>' + (a.role === 'teacher' && norm(S(r, 'by')) === norm(a.name) ? delIc('r' + r.id, 'rdel|' + esc(r.id)) : '') + '</div></div>';
     }).join('');
   };
   V.absence = function (a, b) {
     var l = Store.recs.filter(function (r) { return r.k === 'a'; }).filter(function (r) { return a.role === 'teacher' ? stageGrades(a).some(function (g) { return gradeEq(S(r, 'gr'), g); }) : same(who(a), S(r, 'n')); });
-    return head('الغيابات', a.role === 'teacher' ? stageGrades(a).map(gradeName).join('، ') : who(a), b) + (!l.length ? empty(a.role === 'teacher' ? 'لا توجد غيابات مسجلة' : 'لا توجد غيابات مسجلة 👏') : '') + l.map(function (r) {
-      return '<div class="gl" style="padding:14px"><div class="row">' + bd('absent', 6, 40) + '<div class="f1"><div class="t16 b8 one">' + esc(a.role === 'teacher' ? S(r, 'n') : 'غياب يوم ' + S(r, 'd')) + '</div><div class="t13 c2">' + esc([a.role === 'teacher' ? S(r, 'd') : '', S(r, 'by') ? 'سجّله: ' + S(r, 'by') : '', fmtDate(r.ts)].filter(Boolean).join(' · ')) + '</div></div></div></div>';
+    return head('الغيابات', a.role === 'teacher' ? stageGrades(a).map(gradeName).join('، ') : who(a), b) + (a.role === 'teacher' ? addBtn('تسجيل غياب', 'tform|a') + umsg() : '') + (!l.length ? empty(a.role === 'teacher' ? 'لا توجد غيابات مسجلة' : 'لا توجد غيابات مسجلة 👏') : '') + l.map(function (r) {
+      return '<div class="gl" style="padding:14px"><div class="row">' + bd('absent', 6, 40) + '<div class="f1"><div class="t16 b8 one">' + esc(a.role === 'teacher' ? S(r, 'n') : 'غياب يوم ' + S(r, 'd')) + '</div><div class="t13 c2">' + esc([a.role === 'teacher' ? S(r, 'd') : '', S(r, 'by') ? 'سجّله: ' + S(r, 'by') : '', fmtDate(r.ts)].filter(Boolean).join(' · ')) + '</div></div>' + (a.role === 'teacher' && norm(S(r, 'by')) === norm(a.name) ? delIc('r' + r.id, 'rdel|' + esc(r.id)) : '') + '</div></div>';
     }).join('');
   };
-  var plansExtra = [];
+  var plansExtra = [], plansLoaded = false;
   V.plans = function (a, b) {
     var now = Date.now(), ids = {}, all = [];
     Store.recs.filter(function (r) { return r.k === 'lp'; }).concat(plansExtra).forEach(function (r) { if (!ids[r.id]) { ids[r.id] = 1; all.push(r); } });
@@ -284,8 +289,9 @@
     if (a.role === 'parent') { var st = (Store.school ? Store.school.students : []).filter(function (s) { return sameStudentName(s.name, a.child); })[0]; if (st) myG = st.grade; }
     var l = all.filter(function (r) { return isT ? S(r, 'tid') === uid(a) || norm(S(r, 'by')) === norm(a.name) : (S(r, 'gr').slice(0, 1) === String(myG).slice(0, 1) || gradeEq(myG, S(r, 'gr').slice(0, 1))); });
     function left(exp) { var h = Math.floor((exp - Date.now()) / 3600000); return !exp ? '' : h < 1 ? 'ينتهي خلال أقل من ساعة' : h < 24 ? 'باقي ' + h + ' ساعة' : 'باقي ' + Math.floor(h / 24) + ' يوم'; }
-    return head('تحاضير الدروس', isT ? 'منشوراتي · ' + a.subject : gradeName(myG), b) + (!l.length ? empty('لا توجد تحاضير منشورة حالياً') : '') + l.map(function (r) {
-      return '<div class="gl"><div class="row">' + bd('clip', 3, 42) + '<div class="f1"><div class="t17 b8">' + esc(S(r, 'title') || 'تحضير') + '</div><div class="t13 c2">' + esc([S(r, 's'), S(r, 'by') ? 'الأستاذ ' + S(r, 'by') : '', isT ? gradeName(S(r, 'gr').slice(0, 1)) : ''].filter(Boolean).join(' · ')) + '</div></div></div>' + (S(r, 'd') ? '<div style="height:10px"></div>' + more(S(r, 'd'), 15.5) : '') + '<div class="c3 b6" style="font-size:12.5px;margin-top:8px">' + esc([ago(+r.ts), left(+r.exp || 0), +r.ed ? 'معدّل' : ''].filter(Boolean).join(' · ')) + '</div></div>';
+    if (!plansLoaded) { plansLoaded = true; get('plans').then(function (o) { if (!o) return; plansExtra = Object.keys(o).map(function (k) { var x = o[k]; if (!x || typeof x !== 'object' || x.id == null) return null; x = JSON.parse(JSON.stringify(x)); x.k = 'lp'; if (x.ts == null) x.ts = x.id; return x; }).filter(Boolean); render(); }); }
+    return head('تحاضير الدروس', isT ? 'منشوراتي · ' + a.subject : gradeName(myG), b) + (isT ? addBtn('تحضير جديد', 'tform|lp') + umsg() : '') + (!l.length ? empty('لا توجد تحاضير منشورة حالياً') : '') + l.map(function (r) {
+      return '<div class="gl"><div class="row">' + bd('clip', 3, 42) + '<div class="f1"><div class="t17 b8">' + esc(S(r, 'title') || 'تحضير') + '</div><div class="t13 c2">' + esc([S(r, 's'), S(r, 'by') ? 'الأستاذ ' + S(r, 'by') : '', isT ? gradeName(S(r, 'gr').slice(0, 1)) : ''].filter(Boolean).join(' · ')) + '</div></div></div>' + (S(r, 'd') ? '<div style="height:10px"></div>' + more(S(r, 'd'), 15.5) : '') + '<div class="row" style="margin-top:8px"><div class="f1 c3 b6" style="font-size:12.5px">' + esc([ago(+r.ts), left(+r.exp || 0), +r.ed ? 'معدّل' : ''].filter(Boolean).join(' · ')) + '</div>' + (isT && (S(r, 'tid') === uid(a) || norm(S(r, 'by')) === norm(a.name)) ? '<span class="t13 b8 ca tap" style="padding:8px" data-do="tform|lp|' + esc(r.id) + '">تعديل</span>' + delIc('r' + r.id, 'pldel|' + esc(r.id)) : '') + '</div></div>';
     }).join('');
   };
   V.more = function (a) {
@@ -395,7 +401,7 @@
     else if (chanTab === 2) h += links.length ? listCard(links.map(function (u) { return { t: u.replace(/^https?:\/\//, '').slice(0, 40), ic: 'link', ti: 1, act: 'url:' + u }; })) : empty('لا توجد روابط بعد');
     else h += (!posts.length ? empty('لا توجد منشورات بعد') : '') + posts.slice(0, 40).map(function (r) {
       var rx = r.rx || {}, c = {}; Object.keys(rx).forEach(function (k) { var e = rx[k]; c[e] = (c[e] || 0) + 1; });
-      return '<div class="gl post"><div class="ph row" style="gap:10px">' + av(S(ch, 'img'), 40) + '<div class="f1"><div class="b8 one t15">' + esc(name) + '</div><div class="c3 b6" style="font-size:12.5px">' + ago(+r.ts) + (r.vw ? ' · 👁 ' + Object.keys(r.vw).length : '') + '</div></div></div>' + (S(r, 't') ? '<div class="tx">' + more(S(r, 't')) + '</div>' : '') + postMedia(r) + (Object.keys(c).length ? '<div class="sum" style="gap:6px">' + Object.keys(c).map(function (e) { return '<span class="pill gbtn">' + esc(e) + ' ' + c[e] + '</span>'; }).join('') + '</div>' : '') + '</div>';
+      return '<div class="gl post"><div class="ph row" style="gap:10px">' + av(S(ch, 'img'), 40) + '<div class="f1"><div class="b8 one t15">' + esc(name) + '</div><div class="c3 b6" style="font-size:12.5px">' + ago(+r.ts) + (r.vw ? ' · 👁 ' + Object.keys(r.vw).length : '') + '</div></div></div>' + (S(r, 't') ? '<div class="tx">' + more(S(r, 't')) + '</div>' : '') + postMedia(r) + (DO.crx ? '<!--cp' + r.id + '-->' : (Object.keys(c).length ? '<div class="sum" style="gap:6px">' + Object.keys(c).map(function (e) { return '<span class="pill gbtn">' + esc(e) + ' ' + c[e] + '</span>'; }).join('') + '</div>' : '')) + '</div>';
     }).join('');
     return h + '</div>';
   };
@@ -406,9 +412,131 @@
       '<div class="gl t14 c2 lh">💬 محادثات الجروبات والرسائل الخاصة: نكملها بالتحديث الجاي لنسخة الآيفون. لحد ذاك تكدر تستخدمها من تطبيق الأندرويد أو الموقع.</div>';
   };
 
+  /* ===================== دخول الإدارة (نفس AdminAuth) ===================== */
+  var AdminAuth = {
+    ORDER: ['school', 'admin', 'maint'],
+    DEF: { school: { e: 'pallw@sooail.com', s: '222ea943f836372e310cc86cecbaebd2', h: '5af3ef8e923150b50868fb76176aaa1ec7528f84dac47a8829904017ec1e6b29', it: 210000, ts: 0 },
+      admin: { e: 'tooui@sooail.com', s: 'fec61e42b35aca9f208fd6edd48e3188', h: '568d8a7156c7bd32061ef0b4f32a9077a7da5e89152914095772623e3228c0e7', it: 210000, ts: 0 },
+      maint: { e: 'asso@sooail.com', s: '1fda0285df7adb98a8b8b83b2115a4cc', h: 'e8a3e7b171aed10c196db3d21284b2d27ad14da0a3b16ce5ac11b7b1e716c969', it: 210000, ts: 0 } },
+    hex: function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); },
+    unhex: function (s) { var a = new Uint8Array(s.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(s.substr(i * 2, 2), 16); return a; },
+    pbkdf2: function (pw, salt, it) {
+      if (!W.crypto || !crypto.subtle) return Promise.reject(new Error('nocrypto'));
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: AdminAuth.unhex(salt), iterations: it }, k, 256); }).then(AdminAuth.hex);
+    },
+    creds: function () {
+      return get('config/creds').then(function (x) {
+        var out = {}; AdminAuth.ORDER.forEach(function (k) { out[k] = AdminAuth.DEF[k]; var v = x && x[k]; if (v && v.h && v.s && v.e) out[k] = { e: String(v.e).toLowerCase(), s: v.s, h: v.h, it: +v.it || 210000, ts: +v.ts || 0 }; });
+        return { cr: out, raw: x };
+      });
+    },
+    login: function (email, pw, stage) {
+      var until = +ls('afw_lock_u') || 0;
+      if (until > Date.now()) return Promise.resolve({ err: 'محاولات كثيرة خاطئة، انتظر ' + (Math.floor((until - Date.now()) / 1000) + 1) + ' ثانية' });
+      var em = email.trim().toLowerCase();
+      if (!em || !pw) return Promise.resolve({ err: 'اكتب البريد الإلكتروني وكلمة السر' });
+      return base().then(function (b) {
+        if (!b) return { err: 'تعذّر الاتصال بقاعدة المدرسة، تأكد من الإنترنت' };
+        return AdminAuth.creds().then(function (c) {
+          var cr = c.cr, role = AdminAuth.ORDER.filter(function (k) { return cr[k].e === em; })[0];
+          return (role ? AdminAuth.pbkdf2(pw, cr[role].s, cr[role].it) : Promise.resolve('')).then(function (h) {
+            if (!role || h !== cr[role].h) {
+              var n = (+ls('afw_lock_n') || 0) + 1; ls('afw_lock_n', String(n));
+              if (n >= 5) ls('afw_lock_u', String(Date.now() + 60000 * Math.min(10, n - 4)));
+              return { err: 'البريد الإلكتروني أو كلمة السر غير صحيحة' };
+            }
+            ls('afw_lock_n', null); ls('afw_lock_u', null);
+            return { acc: { role: 'admin', name: 'إدارة المدرسة', createdAt: 'admin', arole: role, stage: stage, cv: cr[role].ts, email: em } };
+          });
+        });
+      });
+    },
+    stillValid: function (a) { return AdminAuth.creds().then(function (c) { if (!c.raw) return true; var x = c.cr[a.arole]; return !!x && x.ts === (+a.cv || 0); }, function () { return true; }); },
+    change: function (a, cur, email, nw) {
+      var em = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return Promise.resolve('صيغة البريد الإلكتروني غير صحيحة');
+      if (nw && nw.length < 6) return Promise.resolve('كلمة السر الجديدة لازم تكون 6 خانات أو أكثر');
+      return AdminAuth.creds().then(function (c) {
+        var cr = c.cr, me = cr[a.arole]; if (!me) return 'حساب غير معروف';
+        if (AdminAuth.ORDER.some(function (k) { return k !== a.arole && cr[k].e === em; })) return 'هذا البريد مستخدم لحساب آخر';
+        return AdminAuth.pbkdf2(cur, me.s, me.it).then(function (h) {
+          if (h !== me.h) return 'كلمة السر الحالية غير صحيحة';
+          var salt = me.s; if (nw) { var b = new Uint8Array(16); crypto.getRandomValues(b); salt = AdminAuth.hex(b); }
+          return (nw ? AdminAuth.pbkdf2(nw, salt, 210000) : Promise.resolve(me.h)).then(function (nh) {
+            var ts = Date.now();
+            return put('config/creds/' + a.arole, { e: em, s: salt, h: nh, it: nw ? 210000 : me.it, ts: ts }).then(function (ok) {
+              if (!ok) return 'تعذّر الحفظ، تأكد من الاتصال';
+              a.cv = ts; a.email = em; ls('afw_acc', JSON.stringify(a)); return null;
+            });
+          });
+        });
+      });
+    }
+  };
+
+  /* ===================== الكتابة على بيانات المدرسة (نفس AdminApi + Store) ===================== */
+  function editList(path, f) {
+    return get(path, '', 30000).then(function (x) {
+      if (x === undefined) return 'تعذّر الاتصال، تأكد من الإنترنت';
+      var l = objs(x), e = f(l); if (e) return e;
+      return put(path, l).then(function (ok) { if (!ok) return 'ما انحفظ، تأكد من الإنترنت'; return refreshSchool().then(function () { return null; }); });
+    });
+  }
+  function save(path, v) { return put(path, v).then(function (ok) { if (ok) return refreshSchool().then(function () { return true; }); return false; }); }
+  function digits(n) { var d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], o = ''; for (var i = 0; i < n; i++) o += d.splice(Math.floor(Math.random() * d.length), 1)[0]; return o; }
+  function idTaken(id, skip) { var s = Store.school; if (!s) return false; id = id.toUpperCase(); skip = (skip || '').toUpperCase(); return s.students.concat(s.teachers).some(function (x) { var u = x.accountId.toUpperCase(); return u === id && u !== skip; }); }
+  function newId(prefix, n) { var id, t = 0; do { id = prefix + digits(n); t++; } while (idTaken(id) && t < 500); return id; }
+  var PREFIX = { '1': 'S', '2': 'B', '3': 'G', '4': 'V', '5': 'D' };
+  function addRec(r) { return put('records/r' + okKey(r.id), r).then(function (ok) { if (ok) { Store.recs = [r].concat(Store.recs.filter(function (x) { return String(x.id) !== String(r.id); })).sort(function (a, b) { return (+b.ts || 0) - (+a.ts || 0); }); } return ok; }); }
+  function delRec(id) { return put('records/r' + okKey(id), null).then(function (ok) { if (ok) Store.recs = Store.recs.filter(function (x) { return String(x.id) !== String(id); }); return ok; }); }
+  function setRec(id, path, v) { return put('records/r' + okKey(id) + '/' + path, v); }
+  function recById(id) { return Store.recs.filter(function (r) { return String(r.id) === String(id); })[0]; }
+  function stopped(x) { return x.status === 'disabled' || x.status === 'inactive'; }
+  /* صورة من الجهاز → dataURL مصغّرة (نفس Media.imageData) */
+  function pickImg(max, q, multi) {
+    return new Promise(function (res) {
+      var i = D.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (multi) i.multiple = true;
+      i.onchange = function () {
+        var fs = Array.prototype.slice.call(i.files || []).slice(0, multi || 1);
+        Promise.all(fs.map(function (f) { return new Promise(function (ok) {
+          var u = URL.createObjectURL(f), im = new Image();
+          im.onload = function () { var s = Math.min(1, max / Math.max(im.width, im.height)), c = D.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q / 100)); };
+          im.onerror = function () { ok(null); }; im.src = u;
+        }); })).then(function (l) { res(l.filter(Boolean)); });
+      };
+      i.click();
+    });
+  }
+
+  /* ===================== عناصر النماذج (نفس Field/Area/ChipFill/AddBtn/DelIcon/FormSheet) ===================== */
+  function uf(k, hint, ic, type, extra) { return '<label class="fld">' + I(ic || 'info') + '<input data-v="' + k + '" placeholder="' + esc(hint) + '" value="' + esc(U[k] == null ? '' : U[k]) + '"' + (type ? ' type="' + type + '"' : '') + (extra || '') + ' autocomplete="off"></label>'; }
+  function ua(k, hint, rows) { return '<textarea class="area" data-v="' + k + '" placeholder="' + esc(hint) + '" rows="' + (rows || 4) + '">' + esc(U[k] || '') + '</textarea>'; }
+  function cf(k, opts, cur) { var rows = [], n = opts.length > 3 ? 3 : opts.length; for (var i = 0; i < opts.length; i += n) rows.push(opts.slice(i, i + n)); return rows.map(function (r) { var pad = ''; for (var j = r.length; j < n; j++) pad += '<span></span>'; return '<div class="cf">' + r.map(function (o) { return '<button class="' + (String(cur) === String(o[0]) ? 'on' : '') + '" data-do="set|' + k + '=' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + pad + '</div>'; }).join(''); }
+  function ugp(k, grades) { return '<div class="gp">' + grades.map(function (g) { var p = gradeName(g).split(' '); return '<button class="' + (U[k] === g ? 'on' : '') + '" data-do="set|' + k + '=' + g + '"><b>' + p[0] + '</b><small>' + p.slice(1).join(' ') + '</small></button>'; }).join('') + '</div>'; }
+  function umsg() { return U.msg ? '<div class="msg' + (/^(تم|تمت)/.test(U.msg) || U.msg.indexOf('✓') > -1 ? ' ok' : '') + '">' + esc(U.msg) + '</div>' : ''; }
+  function ubtn(t, act) { return '<button class="prim" data-do="' + act + '"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? '<span class="spin"></span>' : esc(t)) + '</button>'; }
+  function addBtn(t, act) { return '<button class="addb tap" data-do="' + act + '">' + I('plus') + esc(t) + '</button>'; }
+  function selF(label, has, ic, act) { return '<div class="fld tap" data-do="' + act + '">' + I(ic) + '<div class="f1 t15 ' + (has ? 'b8' : 'b6 c3') + '">' + esc(label) + '</div>' + I('down', 'color:var(--tx3);width:18px') + '</div>'; }
+  function delIc(key, act) { return U.ask === key ? '<span class="row" style="gap:0"><span class="t13 b8 tap" style="color:#C0392B;padding:6px" data-do="' + act + '">حذف؟</span><span class="t13 b7 c2 tap" style="padding:6px" data-do="set|ask=">لا</span></span>' : '<button class="circ tap" style="width:36px;height:36px;color:var(--tx3)" data-do="set|ask=' + esc(key) + '">' + I('trash', 'width:19px;height:19px') + '</button>'; }
+  function cnum(n) { return '<div class="t14 b7 c2">العدد: ' + n + '</div>'; }
+  function chipB(t, act, on) { return '<span class="chip ' + (on ? 'on' : 'gbtn') + '" data-do="' + act + '">' + esc(t) + '</span>'; }
+  function toggle(on, act) { return '<div class="toggle' + (on ? ' on' : '') + '" data-do="' + act + '"></div>'; }
+  function openSheet(fn) { SH = fn; render(); }
+  function closeSheet() { SH = null; var f = D.getElementById('fs'); if (f) f.remove(); }
+  /* قائمة اختيار بنفس PickSheet لكن ترجع القيمة */
+  function pick(title, items, sel, cb) { if (!items.length) { toast('القائمة فارغة'); return; } sheet(title, items, sel, cb); }
+  function studentsOf(g) { return ((Store.school && Store.school.students) || []).filter(function (s) { return gradeEq(s.grade, g) || s.grade === g; }).map(function (s) { return s.name; }).sort(); }
+  function busy(p, done) { U.busy = true; U.msg = ''; render(); return p.then(function (r) { U.busy = false; done(r); render(); }, function () { U.busy = false; U.msg = 'صار خطأ، حاول مرة ثانية'; render(); }); }
+  DO.set = function (arg) { var i = arg.indexOf('='), k = arg.slice(0, i), v = arg.slice(i + 1); U[k] = v; if (k !== 'ask' && k !== 'msg') U.ask = ''; render(); };
+  DO.close = function () { closeSheet(); U.fmsg = ''; render(); };
+  DO.go = function (r) { go(r); };
+  DO.rdel = function (id) { U.ask = ''; delRec(id).then(function (ok) { if (!ok) U.msg = 'ما انحذف، تأكد من الإنترنت'; render(); }); };
+  DO.pldel = function (id) { U.ask = ''; Promise.all([delRec(id), put('plans/p' + id, null)]).then(function () { plansExtra = plansExtra.filter(function (x) { return String(x.id) !== String(id); }); render(); }); };
+  function savePlan(r) { var c = JSON.parse(JSON.stringify(r)); delete c.k; return Promise.all([addRec(r), put('plans/p' + r.id, c)]).then(function (x) { if (x[0] || x[1]) plansExtra = plansExtra.filter(function (y) { return String(y.id) !== String(r.id); }).concat([r]); return x[0] || x[1]; }); }
+
   /* ===================== تسجيل الدخول (نفس LoginFlow) ===================== */
   var Login = { step: 'stage', stage: ls('afw_stage') || '', f: {}, msg: '', busy: false, pmode: 'new',
-    back: function () { this.step = ['roles'].indexOf(this.step) > -1 ? 'stage' : this.step === 'stage' ? 'stage' : 'roles'; this.msg = ''; render(true); } };
+    back: function () { this.step = ['roles', 'admin'].indexOf(this.step) > -1 ? 'stage' : this.step === 'stage' ? 'stage' : 'roles'; this.msg = ''; render(true); } };
   function fld(k, hint, ic, type) { return '<label class="fld">' + I(ic) + '<input data-f="' + k + '" placeholder="' + hint + '" value="' + esc(Login.f[k] || '') + '"' + (type ? ' type="' + type + '"' : '') + ' autocomplete="off"></label>'; }
   function gradePick(k, grades) { return '<div class="col" style="gap:8px"><div class="t14 b7 c2">الصف</div><div class="gp">' + grades.map(function (g) { var p = gradeName(g).split(' '); return '<button class="' + (Login.f[k] === g ? 'on' : '') + '" data-gp="' + k + ':' + g + '"><b>' + p[0] + '</b><small>' + (p.slice(1).join(' ')) + '</small></button>'; }).join('') + '</div></div>'; }
   function roleRow(t, s, ic, ti, step) { return '<div class="gl tap" style="padding:14px" data-step="' + step + '"><div class="row" style="gap:14px">' + bd(ic, ti, 50) + '<div class="f1"><div class="t18 b8">' + t + '</div><div class="c2 b6" style="font-size:13.5px">' + s + '</div></div>' + I('chev', 'color:var(--tx3);width:20px') + '</div></div>'; }
@@ -419,7 +547,7 @@
       h = '<div style="height:16px"></div><div class="col" style="align-items:center"><div class="av lg" style="width:108px;height:108px;border:4px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.18)"><img src="logo.jpg" alt=""></div></div>' +
         '<div class="h1 ctr" style="line-height:42px">ثانوية الفارابي الأهلية</div><div class="t15 c2 ctr">أهلاً بك، اختر مرحلتك الدراسية</div>' +
         roleRow('المرحلة المتوسطة', 'الأول · الثاني · الثالث متوسط', 'school', 0, 'stage:mid') + roleRow('المرحلة الإعدادية', 'الرابع العلمي · الخامس العلمي', 'book', 1, 'stage:prep') +
-        '<div class="gl t13 c2 lh ctr">الإدارة: لوحة الإدارة متوفرة بتطبيق الأندرويد</div>';
+        '<div class="ctr"><span class="chip gbtn" data-step="admin" style="display:inline-flex;align-items:center;gap:6px">' + I('shield', 'width:18px;height:18px;color:var(--acc)') + 'دخول الإدارة</span></div>';
     } else if (L.step === 'roles') {
       h = head(L.stage === 'prep' ? 'المرحلة الإعدادية' : 'المرحلة المتوسطة', 'اختر نوع حسابك', 1) + roleRow('طالب', 'ادخل بمعرّفك وكلمة السر', 'user', 0, 'student') + roleRow('مدرّس', 'ادخل بمعرّف المدرّس ومادتك', 'teacher', 1, 'teacher') + roleRow('ولي أمر', 'تابع درجات وغيابات ابنك', 'users', 2, 'parent');
     } else if (L.step === 'student') {
@@ -428,6 +556,9 @@
       var sub = L.f.sub || '';
       h = head('دخول المدرّس', 'اكتب بياناتك كما بسجل الإدارة', 1) + '<div class="gl col" style="gap:12px">' + fld('name', 'الاسم الثلاثي', 'user') + fld('id', 'معرّف المدرّس', 'id') + gradePick('g', grades) +
         '<div class="fld tap" data-subpick>' + I('book') + '<div class="f1 t15 ' + (sub ? 'b8' : 'b6 c3') + '">' + esc(sub || 'اختيار المادة') + '</div>' + I('down', 'color:var(--tx3);width:18px') + '</div></div>' + btn('دخول');
+    } else if (L.step === 'admin') {
+      var stg = L.f.stg || (L.stage === 'prep' ? 'prep' : 'mid');
+      h = head('دخول الإدارة', 'خاص بإدارة المدرسة فقط', 1) + '<div class="gl col" style="gap:12px">' + fld('em', 'البريد الإلكتروني', 'user', 'email') + fld('pw', 'كلمة السر', 'lock', 'password') + '<div class="t14 b7 c2">القسم</div><div class="cf"><button class="' + (stg === 'mid' ? 'on' : '') + '" data-gp="stg:mid">المتوسطة</button><button class="' + (stg === 'prep' ? 'on' : '') + '" data-gp="stg:prep">الإعدادية</button></div></div>' + btn('دخول');
     } else if (L.step === 'parent') {
       h = head('دخول ولي الأمر', 'تابع ابنك من حسابك', 1) + '<div class="chips"><span class="chip ' + (L.pmode === 'new' ? 'on' : 'gbtn') + '" data-pmode="new">تسجيل جديد</span><span class="chip ' + (L.pmode === 'prev' ? 'on' : 'gbtn') + '" data-pmode="prev">مسجّل سابقاً</span></div>';
       h += L.pmode === 'new' ? '<div class="gl col" style="gap:12px">' + fld('pn', 'اسمك (ولي الأمر)', 'user') + fld('ch', 'اسم الابن الثلاثي', 'users') + gradePick('g', grades) + fld('ph', 'رقم الهاتف بعد 964+', 'phone', 'tel') + fld('code', 'معرّف الابن أو كلمة السر', 'id') + '</div>'
@@ -438,7 +569,8 @@
   }
   function doLogin() {
     var L = Login, f = L.f, p;
-    if (L.step === 'student') p = Auth.student(f.name || '', f.id || '', f.pw || '', f.g || '');
+    if (L.step === 'admin') p = AdminAuth.login(f.em || '', f.pw || '', f.stg || (L.stage === 'prep' ? 'prep' : 'mid'));
+    else if (L.step === 'student') p = Auth.student(f.name || '', f.id || '', f.pw || '', f.g || '');
     else if (L.step === 'teacher') p = Auth.teacher(f.name || '', f.id || '', f.g || '', f.sub || '');
     else if (L.pmode === 'new') p = Auth.parentNew(f.pn || '', f.ch || '', f.g || '', f.ph || '', f.code || '');
     else p = Auth.parentPrev(f.ch || '', f.pw || '', f.me || '');
@@ -459,19 +591,28 @@
     if (!a) { h = '<div class="pg' + (scrollTop ? ' an' : '') + '">' + loginView() + '</div>'; app.innerHTML = h; var tb0 = D.getElementById('tb'); if (tb0) tb0.remove(); var tf0 = D.getElementById('tbf'); if (tf0) tf0.remove(); if (scrollTop) W.scrollTo(0, 0); return; }
     var tabs = tabsFor(a), top = Nav.stack[Nav.stack.length - 1], key = top || tabs[Nav.tab][2], arg = '';
     if (key.indexOf(':') > 0) { arg = key.slice(key.indexOf(':') + 1); key = key.slice(0, key.indexOf(':')); }
-    var fn = V[key] || V.home; flat = !!fn.flat;
+    var fn = V[key] || V.home; flat = !!fn.flat; D.body.classList.toggle('notb', !!fn.notb);
     h = fn(a, top ? true : null, arg);
     app.innerHTML = '<div class="pg' + (flat ? ' flat' : '') + (scrollTop ? ' an' : '') + '">' + h + '</div>';
     var tb = D.getElementById('tb');
     if (!tb) { var f = D.createElement('div'); f.id = 'tbf'; D.body.appendChild(f); tb = D.createElement('nav'); tb.id = 'tb'; D.body.appendChild(tb); }
     tb.innerHTML = tabs.map(function (t, i) { return '<button class="' + (!top && i === Nav.tab ? 'on' : '') + '" data-tab="' + i + '"><div class="ic">' + I(t[1]) + '</div><span>' + t[0] + '</span></button>'; }).join('');
     if (scrollTop) W.scrollTo(0, 0);
+    var fs = D.getElementById('fs');
+    if (SH) {
+      var st = 0; if (!fs) { fs = D.createElement('div'); fs.id = 'fs'; fs.className = 'sheet fsh'; D.body.appendChild(fs); fs.addEventListener('click', function (e) { if (e.target === fs) DO.close(); }); } else { var inn = fs.firstChild; st = inn ? inn.scrollTop : 0; }
+      var fa = D.activeElement && D.activeElement.dataset ? D.activeElement.dataset.v : null;
+      fs.innerHTML = '<div><div class="grab"></div>' + SH(a) + '</div>'; fs.firstChild.scrollTop = st;
+      if (fa) { var el = fs.querySelector('[data-v="' + fa + '"]'); if (el) { el.focus(); try { var L0 = el.value.length; el.setSelectionRange(L0, L0); } catch (e) { } } }
+    } else if (fs) fs.remove();
   }
-  D.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.f; if (k) Login.f[k] = e.target.value; });
+  D.addEventListener('input', function (e) { var d0 = e.target.dataset || {}; if (d0.f) Login.f[d0.f] = e.target.value; if (d0.v) { U[d0.v] = e.target.value; if (d0.live != null) { var pos = e.target.selectionStart; render(); var el = D.querySelector('[data-v="' + d0.v + '"]'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { } } } } });
   D.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab],[data-go],[data-back],[data-step],[data-gp],[data-login],[data-subpick],[data-pmode],[data-act],[data-more],[data-img],[data-stab],[data-ctab],[data-sub],[data-like],[data-share],[data-cm]');
+    if (e.target.closest('audio,video,a[href]')) return;
+    var t = e.target.closest('[data-do],[data-tab],[data-go],[data-back],[data-step],[data-gp],[data-login],[data-subpick],[data-pmode],[data-act],[data-more],[data-img],[data-stab],[data-ctab],[data-sub],[data-like],[data-share],[data-cm]');
     if (!t) return; var d = t.dataset;
-    if (d.tab != null) { Nav.stack = []; Nav.tab = +d.tab; render(true); }
+    if (d.do) { var di = d.do.indexOf('|'), dn = di < 0 ? d.do : d.do.slice(0, di); if (DO[dn]) DO[dn](di < 0 ? '' : d.do.slice(di + 1), t); return; }
+    if (d.tab != null) { clr(); Nav.stack = []; Nav.tab = +d.tab; render(true); }
     else if (d.go) go(d.go);
     else if (d.back != null) { if (Store.acc) back(); else Login.back(); }
     else if (d.step) { if (d.step.indexOf('stage:') === 0) { Login.stage = d.step.slice(6); ls('afw_stage', Login.stage); Login.step = 'roles'; } else Login.step = d.step; Login.msg = ''; Login.f = {}; render(true); }
@@ -485,7 +626,8 @@
     else if (d.ctab) { chanTab = +d.ctab; render(); }
     else if (d.sub != null) { gradeSub = d.sub; render(); }
     else if (d.share || d.act === 'shareschool') { var tx = (Store.school ? Store.school.name : '') + (d.share ? '\n\n' + S(Store.recs.filter(function (r) { return r.id == d.share; })[0], 't') : ''); if (navigator.share) navigator.share({ text: tx.trim() }).catch(function () { }); }
-    else if (d.like || d.cm) { toast('التفاعل والتعليق بالتحديث الجاي لنسخة الآيفون'); }
+    else if (d.like) { if (DO.like) DO.like(d.like, t); }
+    else if (d.cm) { if (DO.cm) DO.cm(d.cm); }
     else if (d.act) {
       var x = d.act;
       if (x.indexOf('tel:') === 0) location.href = x;
@@ -500,10 +642,20 @@
 
   /* ===================== التشغيل ===================== */
   if (ls('afw_dark') === '1') D.documentElement.classList.add('dk'); setMeta();
+  function boot() {
   loadCached(); render(true); history.pushState(0, '');
+  if (Store.acc && Store.acc.role === 'admin') AdminAuth.stillValid(Store.acc).then(function (ok) { if (!ok) { Store.acc = null; ls('afw_acc', null); Login.step = 'stage'; render(true); toast('تغيّرت بيانات دخول الإدارة، سجّل دخول من جديد'); } });
   refreshSchool().then(function (ok) { if (ok) render(); });
   if (Store.acc) refreshRecs().then(function (ok) { if (ok) render(); });
   setInterval(function () { if (Store.acc && D.visibilityState === 'visible') refreshRecs().then(function (ok) { if (ok && !D.querySelector('input:focus,.sheet,#vw')) render(); }); }, 60000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
-  W.AFW = { Store: Store, render: render, Auth: Auth };
+  }
+  W.AFW = { Store: Store, render: render, Auth: Auth, AdminAuth: AdminAuth, boot: boot, K: {
+    W: W, D: D, V: V, DO: DO, Store: Store, Nav: Nav, get: get, put: put, okKey: okKey, list: list, objs: objs, S: S, norm: norm, sid: sid, gradeEq: gradeEq, sameStudentName: sameStudentName, subjKey: subjKey, same: same,
+    gradeName: gradeName, DAYS5: DAYS5, AR_DAYS: AR_DAYS, refreshSchool: refreshSchool, refreshRecs: refreshRecs, subjectsFor: subjectsFor, I: I, TINTS: TINTS, esc: esc, bd: bd, cnt: cnt, fmtDate: fmtDate, ago: ago, linkify: linkify, more: more,
+    today: today, greet: greet, first: first, roleName: roleName, who: who, uid: uid, logoSrc: logoSrc, av: av, VB: VB, stageGrades: stageGrades, head: head, empty: empty, listCard: listCard, go: go, back: back, annCard: annCard, annsFor: annsFor,
+    schoolPost: schoolPost, postMedia: postMedia, media: media, isMember: isMember, isSys: isSys, channelsFor: channelsFor, sheet: sheet, toast: toast, render: render, ls: ls, AdminAuth: AdminAuth,
+    editList: editList, save: save, savePlan: savePlan, digits: digits, idTaken: idTaken, newId: newId, PREFIX: PREFIX, addRec: addRec, delRec: delRec, setRec: setRec, recById: recById, stopped: stopped, pickImg: pickImg,
+    uf: uf, ua: ua, cf: cf, ugp: ugp, umsg: umsg, ubtn: ubtn, addBtn: addBtn, selF: selF, delIc: delIc, cnum: cnum, chipB: chipB, toggle: toggle, openSheet: openSheet, closeSheet: closeSheet, pick: pick, studentsOf: studentsOf, busy: busy,
+    chanTabVal: function () { return chanTab; }, U: U, clr: clr, SH: function () { return SH; }, setSH: function (f) { SH = f; } } };
 })();
