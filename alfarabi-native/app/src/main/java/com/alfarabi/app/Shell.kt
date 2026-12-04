@@ -225,12 +225,19 @@ fun Home(a: Account, nav: Nav) {
             if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
         }
         UpdateCard(auto = true)
+        if (a.role == "parent") Glass(Modifier.fillMaxWidth(), onClick = { nav.go(Route("ctl")) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Badge(Ic.shield, Tints[1].first, Tints[1].second, 44.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T("تحكم الدراسي", 18.sp, FontWeight.ExtraBold); T("الوضع الآمن، وقت الدراسة، وقفل تطبيقات جهاز ابنك", 13.sp, FontWeight.SemiBold, p.tx2) }
+                Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
+            }
+        }
         TodayCard(grade, nav)
         val tiles = when (a.role) {
             "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
                 Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"))
             else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "parent") listOf(Triple("تحكم الدراسي", Ic.shield, "ctl")) else emptyList())
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
         }
         tiles.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
