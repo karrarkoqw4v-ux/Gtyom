@@ -351,3 +351,19 @@ private fun ProfAct(icon: androidx.compose.ui.graphics.vector.ImageVector, label
         T(label, 14.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
     }
 }
+
+/* ===================== شنو الجديد: يطلع مرة وحدة بعد كل تحديث حتى يبين إن التحديث وصل ===================== */
+@Composable
+fun WhatsNew() {
+    val c = LocalContext.current
+    val ver = remember { appVersion(c) }
+    var show by remember { mutableStateOf(!ver.startsWith("6.0.0") && Store.prefs(c).getString("seen_ver", "") != ver) }
+    if (!show) return
+    fun close() { Store.prefs(c).edit().putString("seen_ver", ver).apply(); show = false }
+    FormSheet("تم التحديث ✓ نسخة " + ver.removeSuffix("-native"), { close() }) {
+        listOf("📞 مكالمة صوتية بالمحادثات الخاصة", "👤 اضغط على اسم الطالب بالكروب حتى تشوف ملفه ومستواه", "↩️ الرد على أي رسالة (اسحبها أو اضغط عليها مطوّلاً)",
+            "🔗 الروابط تنفتح بالضغط عليها", "ℹ️ اضغط على اسم الكروب فوق حتى تشوف معلومات الكروب", "🎤 البصمة بالكروبات صارت للإدارة والمدرسين فقط",
+            "🛠️ تصليح الطلوع من التطبيق عند إرسال رسالة").forEach { T(it, 15.sp, FontWeight.SemiBold) }
+        PrimaryBtn("تمام") { close() }
+    }
+}
