@@ -57,6 +57,12 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
     val act = LocalContext.current as? android.app.Activity
     BackHandler { if (!nav.back()) act?.moveTaskToBack(true) }
     val ctx = LocalContext.current
+    var rcRev by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Remote.restore(ctx) }; rcRev++
+        while (true) { if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Remote.refresh(ctx) }) rcRev++; kotlinx.coroutines.delay(180_000) }
+    }
+    rcRev.let { }
     if (a.role == "admin") LaunchedEffect(a) { if (!kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdminAuth.stillValid(ctx, a) }) onLogout() }
     val tabs = tabsFor(a)
     val op = AppState.open
@@ -225,6 +231,13 @@ fun Home(a: Account, nav: Nav) {
                 15.sp, FontWeight.SemiBold, p.tx2)
             if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
         }
+        Remote.banner?.let { (bt, bd) -> Glass(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Badge(Ic.mega, Tints[3 % Tints.size].first, Tints[3 % Tints.size].second, 40.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T(bt, 16.sp, FontWeight.ExtraBold); if (bd.isNotBlank()) T(bd, 13.sp, FontWeight.SemiBold, p.tx2) }
+            }
+        } }
+        if (Remote.maint.isNotBlank()) Glass(Modifier.fillMaxWidth()) { T(Remote.maint, 14.sp, FontWeight.Bold, Color(0xFFC0392B)) }
         UpdateCard(auto = true)
         if (a.role == "parent") { val cx = androidx.compose.ui.platform.LocalContext.current
             Glass(Modifier.fillMaxWidth().alpha(if (Ctl.SOON) .55f else 1f), onClick = { if (Ctl.SOON) Notifier.soon(cx) else nav.go(Route("ctl")) }) {
@@ -243,7 +256,7 @@ fun Home(a: Account, nav: Nav) {
             else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
                 Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
         }
-        tiles.chunked(2).forEachIndexed { ri, row ->
+        tiles.filter { it.third !in Remote.hide }.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { ci, t ->
                     val ti = Tints[(ri * 2 + ci) % Tints.size]

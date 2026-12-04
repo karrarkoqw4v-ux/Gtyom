@@ -180,9 +180,13 @@ fun IntroSplash(style: Int = INTRO_STYLE, onDone: () -> Unit) {
 fun AnimBg(content: @Composable BoxScope.() -> Unit) {
     val p = P
     val ph = if (Anim.on) rememberInfiniteTransition(label = "bg").animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "ph").value else .25f
-    Box(Modifier.fillMaxSize().background(p.w1)) {
+    Box(Modifier.fillMaxSize().background(if (p.dark) Brush.verticalGradient(listOf(p.w1, p.w1)) else Brush.verticalGradient(listOf(Color(0xFFFFF4E4), Color(0xFFF7C9A6), Color(0xFFEE9A6E))))) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height; val a = ph * 2f * PI.toFloat()
+            if (!p.dark) { val c0 = Offset(w / 2f, h * .16f)
+                for (i in 0 until 16) { val an = (i * 22.5f + ph * 360f / 4f) * PI.toFloat() / 180f
+                    val pa = Path().apply { moveTo(c0.x, c0.y); lineTo(c0.x + cos(an - .05f) * h, c0.y + sin(an - .05f) * h); lineTo(c0.x + cos(an + .05f) * h, c0.y + sin(an + .05f) * h); close() }
+                    drawPath(pa, Color.White.copy(alpha = .10f)) } }
             fun orb(cx: Float, cy: Float, r: Float, col: Color) = drawCircle(Brush.radialGradient(listOf(col, Color.Transparent), Offset(cx, cy), r), r, Offset(cx, cy))
             orb(w * (.85f + .10f * sin(a)), h * (.08f + .05f * cos(a)), w * .85f, p.w3.copy(alpha = .95f))
             orb(w * (.05f + .12f * cos(a + 1f)), h * (.38f + .06f * sin(a + 1f)), w * .75f, p.w4.copy(alpha = .9f))
