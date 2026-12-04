@@ -180,3 +180,6 @@ fun EmojiGlyph(e: String, size: TextUnit) {
     Text(e, style = TextStyle(fontSize = size, lineHeight = size * 1.15f, textAlign = TextAlign.Center,
         platformStyle = androidx.compose.ui.text.PlatformTextStyle(emojiSupportMatch = androidx.compose.ui.text.EmojiSupportMatch.None)))
 }
+
+/** عدد مع التمييز الصحيح: من 3 إلى 10 جمع، والباقي مفرد (1 عضو، 5 أعضاء، 20 عضو) */
+fun cnt(n: Int, one: String, many: String) = if (n in 3..10) "$n $many" else "$n $one"

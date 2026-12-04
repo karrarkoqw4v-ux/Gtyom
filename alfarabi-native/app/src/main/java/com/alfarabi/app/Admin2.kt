@@ -120,7 +120,7 @@ fun AdminChannels(a: Account, nav: Nav, back: () -> Unit) {
                     Avatar(ch.s("img"), ch.s("cn"), 50.dp); Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         T(ch.s("cn") + (if (ch.s("vf") == "1" || isSys(ch)) " ✔" else ""), 16.sp, FontWeight.ExtraBold, lines = 1)
-                        T(listOfNotNull(ch.s("on").ifEmpty { null }, ch.s("gr").ifEmpty { null }?.let { gradeName(it) }, "${ch.o.optJSONObject("m")?.length() ?: 0} مشترك").joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
+                        T(listOfNotNull(ch.s("on").ifEmpty { null }, ch.s("gr").ifEmpty { null }?.let { gradeName(it) }, cnt(ch.o.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين")).joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                     }
                     if (ch.s("ps") == "1") T("موقوفة", 12.5.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color(0xFFD03A2E),
                         Modifier.clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0x22D03A2E)).padding(horizontal = 10.dp, vertical = 3.dp))

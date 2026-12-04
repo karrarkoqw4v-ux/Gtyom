@@ -348,6 +348,10 @@ class AppTest {
         shot("51_reacted")
     }
 
+    @Test fun arabicCounts() {
+        assertEquals("1 عضو", cnt(1, "عضو", "أعضاء")); assertEquals("3 أعضاء", cnt(3, "عضو", "أعضاء")); assertEquals("10 أعضاء", cnt(10, "عضو", "أعضاء")); assertEquals("25 عضو", cnt(25, "عضو", "أعضاء"))
+    }
+
     @Test fun liveChatEventsAndEmoji() {
         val m = JSONObject()
         ChatApi.applyEvent(m, "put", "/", JSONObject("""{"m1":{"id":1,"u":"5","n":"أ","ts":1,"t":"هلا"},"mT5":{"c":"t","ts":0}}"""))

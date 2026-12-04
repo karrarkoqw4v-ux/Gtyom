@@ -165,7 +165,7 @@ fun MakeChannelPage(a: Account, nav: Nav, back: () -> Unit) {
                 }
             }
         }
-        if (own.isNotEmpty()) { T("قنواتي", 18.sp, FontWeight.ExtraBold); ListCard(own.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i, "${ch.o.optJSONObject("m")?.length() ?: 0} مشترك", img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } }) }
+        if (own.isNotEmpty()) { T("قنواتي", 18.sp, FontWeight.ExtraBold); ListCard(own.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i, cnt(ch.o.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } }) }
     }
 }
 

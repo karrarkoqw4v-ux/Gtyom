@@ -292,7 +292,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     T(title, 16.5.sp, FontWeight.ExtraBold, lines = 1)
-                    T(if (dm) (if (room.startsWith("dsup_")) "فريق الدعم · يرد بأقرب وقت" else "محادثة خاصة") else if (msgs == null) "جاري التحميل..." else "${GroupMeta.members(room).takeIf { it > 0 }?.let { "$it عضو" } ?: "${msgs?.map { it.uid }?.distinct()?.size ?: 0} مشارك"} · اضغط لمعلومات الكروب",
+                    T(if (dm) (if (room.startsWith("dsup_")) "فريق الدعم · يرد بأقرب وقت" else "محادثة خاصة") else if (msgs == null) "جاري التحميل..." else "${GroupMeta.members(room).takeIf { it > 0 }?.let { cnt(it, "عضو", "أعضاء") } ?: cnt(msgs?.map { it.uid }?.distinct()?.size ?: 0, "مشارك", "مشاركين")} · اضغط لمعلومات الكروب",
                         12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                 }
             }
@@ -483,7 +483,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             if (!m.deleted && m.poll) {
                 val tot = votes.values.count { it in m.opts.indices }; val mine = votes["u" + Net.okKey(uid)]
                 T("📊 " + m.q.ifEmpty { "سؤال" }, 15.5.sp, FontWeight.ExtraBold, fg)
-                T("سؤال · $tot صوت" + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, sub)
+                T("سؤال · " + cnt(tot, "صوت", "أصوات") + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, sub)
                 m.opts.forEachIndexed { i, t ->
                     val n = votes.values.count { it == i }; val pc = if (tot > 0) n * 100 / tot else 0
                     Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.clickable { onVote(i) } else Modifier)) {

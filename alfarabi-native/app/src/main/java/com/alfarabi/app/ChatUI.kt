@@ -138,7 +138,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
             Box(Modifier.size(118.dp).shadow(14.dp, CircleShape).clip(CircleShape).clickable(enabled = img.isNotEmpty()) { Viewer.img = img }) { Avatar(img, name, 118.dp) }
             Spacer(Modifier.height(12.dp))
             T(name, 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
-            T("كروب · ${GroupMeta.members(g)} عضو", 14.sp, FontWeight.SemiBold, p.tx2)
+            T("كروب · " + cnt(GroupMeta.members(g), "عضو", "أعضاء"), 14.sp, FontWeight.SemiBold, p.tx2)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickAct(Ic.chat, "المحادثة", Modifier.weight(1f)) { back() }
@@ -361,7 +361,7 @@ fun WhatsNew() {
     if (!show) return
     fun close() { Store.prefs(c).edit().putString("seen_ver", ver).apply(); show = false }
     FormSheet("تم التحديث ✓ نسخة " + ver.removeSuffix("-native"), { close() }) {
-        listOf("📅 «حصص اليوم» يكتب عطلة بدل حرف x بأيام العطلة", "🛡️ الإدارة: صفحة «قنوات المواد» للتوثيق والإيقاف المؤقت والحذف", "📢 تصميم جديد للقنوات: غلاف، تبويبات (المنشورات، الوسائط، الروابط)، وزر الإشعارات", "⚙️ المدرس يعدّل قناته: الصورة والاسم والوصف وتشغيل التعليقات والتفاعلات أو إطفاؤها", "📞 مكالمة صوتية بالمحادثات الخاصة", "👤 اضغط على اسم الطالب بالكروب حتى تشوف ملفه ومستواه", "↩️ الرد على أي رسالة (اسحبها أو اضغط عليها مطوّلاً)",
+        listOf("✍️ تصحيح كتابة الأعداد: 3 أعضاء، 5 مشتركين، 4 تعليقات", "📅 «حصص اليوم» يكتب عطلة بدل حرف x بأيام العطلة", "🛡️ الإدارة: صفحة «قنوات المواد» للتوثيق والإيقاف المؤقت والحذف", "📢 تصميم جديد للقنوات: غلاف، تبويبات (المنشورات، الوسائط، الروابط)، وزر الإشعارات", "⚙️ المدرس يعدّل قناته: الصورة والاسم والوصف وتشغيل التعليقات والتفاعلات أو إطفاؤها", "📞 مكالمة صوتية بالمحادثات الخاصة", "👤 اضغط على اسم الطالب بالكروب حتى تشوف ملفه ومستواه", "↩️ الرد على أي رسالة (اسحبها أو اضغط عليها مطوّلاً)",
             "🔗 الروابط تنفتح بالضغط عليها", "ℹ️ اضغط على اسم الكروب فوق حتى تشوف معلومات الكروب", "🎤 البصمة بالكروبات صارت للإدارة والمدرسين فقط",
             "🛠️ تصليح الطلوع من التطبيق عند إرسال رسالة").forEach { T(it, 15.sp, FontWeight.SemiBold) }
         PrimaryBtn("تمام") { close() }

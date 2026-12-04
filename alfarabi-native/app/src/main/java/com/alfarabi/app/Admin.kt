@@ -224,7 +224,7 @@ fun AdminHome(a: Account, nav: Nav) {
             Glass(Modifier.fillMaxWidth(), pad = 14.dp, onClick = { nav.go(Route("room", gr, ChatApi.roomName(gr))) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Badge(Ic.users, Tints[(gr.toIntOrNull() ?: 0) % Tints.size].first, Tints[(gr.toIntOrNull() ?: 0) % Tints.size].second, 40.dp); Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) { T(gradeName(gr), 16.sp, FontWeight.ExtraBold); T("$n طالب · كروب الصف", 13.sp, FontWeight.SemiBold, P.tx2) }
+                    Column(Modifier.weight(1f)) { T(gradeName(gr), 16.sp, FontWeight.ExtraBold); T(cnt(n, "طالب", "طلاب") + " · كروب الصف", 13.sp, FontWeight.SemiBold, P.tx2) }
                     Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(18.dp))
                 }
             }

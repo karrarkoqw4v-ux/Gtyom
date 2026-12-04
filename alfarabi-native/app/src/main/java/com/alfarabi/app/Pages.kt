@@ -255,7 +255,7 @@ fun SchoolPage(back: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             T(s?.name ?: "ثانوية الفارابي الأهلية للبنين", 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
-            T("${s?.students?.size ?: 0} طالب · ${s?.teachers?.size ?: 0} مدرّس", 14.sp, FontWeight.SemiBold, p.tx2)
+            T(cnt(s?.students?.size ?: 0, "طالب", "طلاب") + " · " + cnt(s?.teachers?.size ?: 0, "مدرّس", "مدرّسين"), 14.sp, FontWeight.SemiBold, p.tx2)
         }
         val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
         if (!s?.loc.isNullOrBlank()) T("📍 " + s!!.loc, 14.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center)

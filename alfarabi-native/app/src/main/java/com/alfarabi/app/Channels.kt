@@ -98,10 +98,9 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             if (meta.isNotEmpty()) T(meta.joinToString(" · "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                             ch?.s("cd")?.takeIf { it.isNotEmpty() }?.let { LinkText(it, 15.sp) }
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                fun st(n: Int, l: String) = "$n $l"
-                                T(st(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك"), 13.5.sp, FontWeight.Bold, p.tx2)
-                                T(st(posts.size, "منشور"), 13.5.sp, FontWeight.Bold, p.tx2)
-                                T(st(media.size, "صورة"), 13.5.sp, FontWeight.Bold, p.tx2)
+                                T(cnt(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), 13.5.sp, FontWeight.Bold, p.tx2)
+                                T(cnt(posts.size, "منشور", "منشورات"), 13.5.sp, FontWeight.Bold, p.tx2)
+                                T(cnt(media.size, "صورة", "صور"), 13.5.sp, FontWeight.Bold, p.tx2)
                             }
                             Spacer(Modifier.height(4.dp))
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,7 +172,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
                             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                                T((r.o.optJSONObject("vw")?.length() ?: 0).toString() + " مشاهدة" + (if (nc > 0) " · $nc تعليق" else ""), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
+                                T(cnt(r.o.optJSONObject("vw")?.length() ?: 0, "مشاهدة", "مشاهدات") + (if (nc > 0) " · " + cnt(nc, "تعليق", "تعليقات") else ""), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
                             }
                             Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(p.sep))
                             Row(Modifier.fillMaxWidth()) {
@@ -300,7 +299,7 @@ fun ChannelPoll(a: Account, r: Rec, canVote: Boolean) {
     val key = "u" + Net.okKey(a.uid); val mine = if (vt.has(key)) vt.optInt(key) else -1
     val tot = vt.length()
     T("📊 " + r.s("q"), 16.sp, FontWeight.ExtraBold)
-    T("$tot صوت", 12.sp, FontWeight.SemiBold, p.tx2)
+    T(cnt(tot, "صوت", "أصوات"), 12.sp, FontWeight.SemiBold, p.tx2)
     opts.forEachIndexed { i, t ->
         val n = vt.keys().asSequence().count { vt.optInt(it) == i }; val pc = if (tot > 0) n * 100 / tot else 0
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.field).then(if (canVote) Modifier.clickable {
