@@ -107,7 +107,7 @@ object Store {
             for (g in sc.keys()) {
                 val days = sc.optJSONObject(g)?.optJSONObject("days") ?: continue
                 val m = HashMap<String, List<String>>()
-                for (d in days.keys()) m[d] = Net.list(days.opt(d)).map { it.toString().trim() }
+                for (d in days.keys()) m[d] = Net.list(days.opt(d)).map { it.toString().trim() }.filter { it.isNotEmpty() && it.lowercase() !in setOf("x", "-", "—", "null", "0") }   /* "x" بالقاعدة يعني ماكو حصة */
                 sched[g] = m
             }
         }
