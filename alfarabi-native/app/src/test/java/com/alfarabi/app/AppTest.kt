@@ -350,6 +350,12 @@ class AppTest {
 
     @Test fun arabicCounts() {
         assertEquals("1 عضو", cnt(1, "عضو", "أعضاء")); assertEquals("3 أعضاء", cnt(3, "عضو", "أعضاء")); assertEquals("10 أعضاء", cnt(10, "عضو", "أعضاء")); assertEquals("25 عضو", cnt(25, "عضو", "أعضاء"))
+        val old = java.util.Locale.getDefault(); java.util.Locale.setDefault(java.util.Locale("ar"))
+        try {
+            val c = java.util.Calendar.getInstance().apply { set(2026, 11, 4, 13, 5) }
+            assertEquals("4 كانون الأول 2026", fmtDate(c.timeInMillis)); assertEquals("1:05 م", fmtTime(c.timeInMillis)); assertEquals("الجمعة، 4 كانون الأول", fmtDayMonth(c.timeInMillis))
+            assertEquals("2:07", "%d:%02d".format(java.util.Locale.US, 2, 7))
+        } finally { java.util.Locale.setDefault(old) }
     }
 
     @Test fun liveChatEventsAndEmoji() {

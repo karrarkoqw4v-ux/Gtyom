@@ -124,6 +124,6 @@ fun VoiceChip(id: String, data: String, me: Boolean, secs: Int) {
             T(if (on) "■" else "▶", 12.sp, FontWeight.ExtraBold, if (me) P.acc else Color.White)
         }
         Spacer(Modifier.width(8.dp))
-        T(if (on) "جاري التشغيل..." else "رسالة صوتية" + (if (secs > 0) " · ${secs / 60}:${"%02d".format(secs % 60)}" else ""), 14.sp, FontWeight.Bold, if (me) Color.White else P.tx)
+        T(if (on) "جاري التشغيل..." else "رسالة صوتية" + (if (secs > 0) " · ${secs / 60}:${"%02d".format(java.util.Locale.US, secs % 60)}" else ""), 14.sp, FontWeight.Bold, if (me) Color.White else P.tx)
     }
 }

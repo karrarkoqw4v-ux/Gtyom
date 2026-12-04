@@ -355,7 +355,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x22C0392B)).padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
-                T("● جاري التسجيل  ${recSecs / 60}:${"%02d".format(recSecs % 60)}", 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B))
+                T("● جاري التسجيل  ${recSecs / 60}:${"%02d".format(java.util.Locale.US, recSecs % 60)}", 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B))
             }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
@@ -418,7 +418,6 @@ private fun PollForm(dismiss: () -> Unit, send: (String, List<String>) -> Unit) 
     }
 }
 
-private val TF = SimpleDateFormat("h:mm a", Locale("ar"))
 
 private val NAME_COLORS = listOf(0xFFE0533D, 0xFF2E86DE, 0xFF16A085, 0xFF8E44AD, 0xFFD35400, 0xFF1E8449, 0xFFC0397A, 0xFF2C7DA0)
 fun nameColor(uid: String) = Color(NAME_COLORS[(uid.hashCode() and 0x7fffffff) % NAME_COLORS.size])
@@ -428,7 +427,7 @@ fun dayKey(ts: Long): Long { val c = java.util.Calendar.getInstance().apply { ti
 @Composable
 fun DateChip(ts: Long) {
     val p = P; val now = System.currentTimeMillis()
-    val l = when (dayKey(ts)) { dayKey(now) -> "اليوم"; dayKey(now - 86_400_000L) -> "أمس"; else -> SimpleDateFormat("EEEE، d MMMM", Locale("ar")).format(Date(ts)) }
+    val l = when (dayKey(ts)) { dayKey(now) -> "اليوم"; dayKey(now - 86_400_000L) -> "أمس"; else -> fmtDayMonth(ts) }
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xCC2A2420) else Color(0xE6FFFFFF)).padding(horizontal = 14.dp, vertical = 4.dp)) { T(l, 12.5.sp, FontWeight.ExtraBold, p.tx2) }
     }
@@ -508,7 +507,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             val meta: @Composable () -> Unit = {
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (m.edited && !m.deleted) T("معدّلة ", 10.5.sp, FontWeight.SemiBold, sub, lh = 13.sp)
-                    T(TF.format(Date(m.ts)), 10.5.sp, FontWeight.Bold, sub, lh = 13.sp)
+                    T(fmtTime(m.ts), 10.5.sp, FontWeight.Bold, sub, lh = 13.sp)
                     if (me && !m.deleted) { Spacer(Modifier.width(3.dp)); T("✓✓", 10.5.sp, FontWeight.ExtraBold, sub, lh = 13.sp) }
                 }
             }
@@ -528,7 +527,7 @@ fun CallLog(m: Msg, me: Boolean) {
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         Row(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xCC2A2420) else Color(0xEEFFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.phone, null, tint = if (ok) Color(0xFF16A36A) else Color(0xFFE5484D), modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
-            T((if (dc) (if (me) "رفضتَ المكالمة" else "رُفضت المكالمة") else if (ok) "مكالمة صوتية · %d:%02d".format(m.ad / 60, m.ad % 60) else "مكالمة فائتة") + " · " + TF.format(Date(m.ts)), 12.5.sp, FontWeight.Bold, p.tx2)
+            T((if (dc) (if (me) "رفضتَ المكالمة" else "رُفضت المكالمة") else if (ok) "مكالمة صوتية · %d:%02d".format(java.util.Locale.US, m.ad / 60, m.ad % 60) else "مكالمة فائتة") + " · " + fmtTime(m.ts), 12.5.sp, FontWeight.Bold, p.tx2)
         }
     }
 }

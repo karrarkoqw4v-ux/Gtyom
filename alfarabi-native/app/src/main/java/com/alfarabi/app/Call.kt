@@ -231,7 +231,7 @@ fun CallOverlay(a: Account) {
             Spacer(Modifier.height(6.dp))
             T(when (Call.st) {
                 "ring" -> if (Call.role == "in") "مكالمة صوتية واردة..." else "يرن..."
-                "conn" -> if (secs == 0) "جاري الاتصال..." else "%d:%02d".format(secs / 60, secs % 60)
+                "conn" -> if (secs == 0) "جاري الاتصال..." else "%d:%02d".format(java.util.Locale.US, secs / 60, secs % 60)
                 else -> Call.endText
             }, 17.sp, FontWeight.SemiBold, if (Call.st == "end") Color(0xFFFF8A80) else Color(0xCCFFFFFF))
             Spacer(Modifier.weight(1f))

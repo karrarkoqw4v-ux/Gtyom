@@ -178,7 +178,7 @@ fun UpdateCard(auto: Boolean = false) {
     androidx.compose.runtime.LaunchedEffect(job) { if (job == "ready") (c as? android.app.Activity)?.let { Updater.install(it, Updater.apkFile(c)) } }
     if (st.isEmpty()) return
     val p = P
-    val mb = { b: Long -> "%.1f".format(b / 1048576f) }
+    val mb = { b: Long -> "%.1f".format(java.util.Locale.US, b / 1048576f) }
     Glass(androidx.compose.ui.Modifier.fillMaxWidth(), pad = 14.dp) {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Badge(Ic.upd, Tints[2].first, Tints[2].second, 40.dp); androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(12.dp))

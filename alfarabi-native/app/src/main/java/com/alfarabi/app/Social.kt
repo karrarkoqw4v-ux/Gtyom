@@ -163,7 +163,7 @@ fun PostMedia(o: JSONObject) {
     }
 }
 
-fun fsz(b: Long): String = when { b <= 0 -> ""; b < 1024 * 1024 -> "${b / 1024} ك.ب"; else -> "%.1f م.ب".format(b / 1048576f) }
+fun fsz(b: Long): String = when { b <= 0 -> ""; b < 1024 * 1024 -> "${b / 1024} ك.ب"; else -> "%.1f م.ب".format(java.util.Locale.US, b / 1048576f) }
 
 /** التفاعلات مثل النسخة القديمة: تظهر بس المستخدمة مع العدد، وزر ➕ يفتح قائمة الإيموجيات */
 @Composable
@@ -217,7 +217,7 @@ fun MoreText(t: String, size: androidx.compose.ui.unit.TextUnit = 15.sp) {
 
 fun ago(ts: Long): String {
     val s = (System.currentTimeMillis() - ts) / 1000
-    return when { s < 60 -> "الآن"; s < 3600 -> "قبل ${s / 60} دقيقة"; s < 86400 -> "قبل ${s / 3600} ساعة"
+    return when { s < 60 -> "الآن"; s < 3600 -> (s / 60).toInt().let { if (it == 1) "قبل دقيقة" else if (it == 2) "قبل دقيقتين" else "قبل " + cnt(it, "دقيقة", "دقائق") }; s < 86400 -> (s / 3600).toInt().let { if (it == 1) "قبل ساعة" else if (it == 2) "قبل ساعتين" else "قبل " + cnt(it, "ساعة", "ساعات") }
         else -> { val d = s / 86400; if (d == 1L) "قبل يوم" else if (d == 2L) "قبل يومين" else if (d < 7) "قبل $d أيام" else fmtDate(ts) } }
 }
 

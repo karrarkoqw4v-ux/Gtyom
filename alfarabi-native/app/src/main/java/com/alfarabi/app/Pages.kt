@@ -36,7 +36,13 @@ import java.util.Locale
 /** اسم الطالب المقصود: الطالب نفسه أو ابن ولي الأمر */
 fun who(a: Account) = if (a.role == "parent") a.child else a.name
 
-fun fmtDate(ts: Long): String = if (ts <= 0) "" else SimpleDateFormat("d MMM yyyy", Locale("ar")).format(Date(ts))
+/** التاريخ بالأشهر العراقية وأرقام عادية (مثل النسخة القديمة ar-IQ): 4 كانون الأول 2026 */
+val IQ_MONTHS = listOf("كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول")
+val AR_DAYS = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+private fun calOf(ts: Long) = java.util.Calendar.getInstance().apply { timeInMillis = ts }
+fun fmtDate(ts: Long): String = if (ts <= 0) "" else calOf(ts).let { "${it.get(java.util.Calendar.DAY_OF_MONTH)} ${IQ_MONTHS[it.get(java.util.Calendar.MONTH)]} ${it.get(java.util.Calendar.YEAR)}" }
+fun fmtDayMonth(ts: Long): String = calOf(ts).let { "${AR_DAYS[it.get(java.util.Calendar.DAY_OF_WEEK) - 1]}، ${it.get(java.util.Calendar.DAY_OF_MONTH)} ${IQ_MONTHS[it.get(java.util.Calendar.MONTH)]}" }
+fun fmtTime(ts: Long): String = calOf(ts).let { val h = it.get(java.util.Calendar.HOUR); "${if (h == 0) 12 else h}:" + "%02d".format(Locale.US, it.get(java.util.Calendar.MINUTE)) + if (it.get(java.util.Calendar.AM_PM) == 0) " ص" else " م" }
 
 fun annsFor(a: Account): List<Ann> {
     val all = Store.school?.anns ?: emptyList()
