@@ -191,6 +191,29 @@ fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             }
         }
     }
+    /* غرف المراسلة المتاحة لغير الإدارة: الإدارة + الدعم + المدرّسين */
+    val cands = remember(people) { buildList {
+        add(Triple(ChatApi.dmKey(a, "admin"), "إدارة المدرسة", "مراسلة خاصة مع الإدارة"))
+        add(Triple("dsup_" + a.uid, "الدعم", "مشكلة بالتطبيق أو بحسابك"))
+        people?.sortedBy { it.optString("name") }?.forEach { t ->
+            val other = t.opt("createdAt")?.toString() ?: t.optString("name")
+            add(Triple(ChatApi.dmKey(a, other), t.optString("name"), listOf(t.optString("subject"), gradeName(t.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ")))
+        }
+    } }
+    /* آخر رسالة لكل شخص راسلته (فحص موازي خفيف: رسالة وحدة لكل غرفة) */
+    var talked by remember { mutableStateOf<Map<String, Msg>?>(null) }
+    LaunchedEffect(people) {
+        if (a.role == "admin" || people == null) return@LaunchedEffect
+        talked = withContext(Dispatchers.IO) {
+            val out = HashMap<String, Msg>()
+            cands.chunked(8).forEach { part ->
+                kotlinx.coroutines.coroutineScope {
+                    part.map { k -> kotlinx.coroutines.async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.await() }
+                }
+            }
+            out.toMap()
+        }
+    }
     Scroll {
         PageHead("المحادثات الخاصة", "", back)
         if (a.role == "admin") {
@@ -204,15 +227,17 @@ fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
                 Row3(nm, Ic.user, i + 2, acc?.let { x -> listOf(x.optString("role").let { r -> when (r) { "student" -> "طالب"; "teacher" -> "مدرّس"; "parent" -> "ولي أمر"; else -> "" } }, gradeName(x.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ") } ?: "") { nav.go(Route("room", k, nm)) }
             })
         } else {
-            T(if (a.role == "teacher") "محادثة المدرّسين" else "مراسلة المدرّسين والإدارة", 19.sp, FontWeight.ExtraBold)
-            val rows = mutableListOf(Row3("إدارة المدرسة", Ic.shield, 0, "مراسلة خاصة مع الإدارة") { nav.go(Route("room", ChatApi.dmKey(a, "admin"), "إدارة المدرسة")) },
-                Row3("الدعم", Ic.info, 1, "مشكلة بالتطبيق أو بحسابك") { nav.go(Route("room", "dsup_" + a.uid, "الدعم")) })
+            val tk = talked
+            val mine = cands.filter { tk?.containsKey(it.first) == true }.sortedByDescending { tk!![it.first]!!.ts }
+            T("محادثاتك", 19.sp, FontWeight.ExtraBold)
+            if (tk == null) Empty("جاري تحميل محادثاتك...")
+            else if (mine.isEmpty()) Empty("ما راسلت أحد بعد. اختر شخصاً من القائمة تحت لبدء محادثة")
+            else ListCard(mine.mapIndexed { i, k -> val m = tk[k.first]!!
+                Row3(k.second, if (k.first.startsWith("dsup_")) Ic.info else Ic.user, i, (if (m.uid == a.uid) "أنت: " else "") + ChatApi.preview(m), trailing = { T(fmtTime(m.ts), 12.sp, FontWeight.Bold, P.tx3) }) { nav.go(Route("room", k.first, k.second)) } })
+            T(if (a.role == "teacher") "مراسلة جديدة · المدرّسين والإدارة" else "مراسلة جديدة · المدرّسين والإدارة", 19.sp, FontWeight.ExtraBold)
+            val rows = cands.mapIndexed { i, k -> Row3(k.second, when { k.first.startsWith("dsup_") -> Ic.info; i == 0 -> Ic.shield; else -> Ic.teacher }, i, k.third) { nav.go(Route("room", k.first, k.second)) } }.toMutableList()
             if (a.role == "student") rows.add(0, Row3("محادثة الأصدقاء", Ic.users, 4, "طلاب " + gradeName(a.grade)) { nav.go(Route("friends")) })
             val p = people
-            if (p != null) p.sortedBy { it.optString("name") }.forEachIndexed { i, t ->
-                val other = t.opt("createdAt")?.toString() ?: t.optString("name")
-                rows.add(Row3(t.optString("name"), Ic.teacher, i + 3, listOf(t.optString("subject"), gradeName(t.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ")) { nav.go(Route("room", ChatApi.dmKey(a, other), t.optString("name"))) })
-            }
             ListCard(rows)
             if (p == null) Empty("جاري تحميل المدرّسين...")
         }
@@ -521,7 +546,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
         Column(Modifier.widthIn(min = 64.dp, max = 300.dp).shadow(if (me) 0.dp else 1.dp, sh, clip = false).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
             .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 4.dp)) {
             if (!me && group && first) Row(Modifier.clickable { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
-                T(m.name, 13.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
+                T(m.name, 14.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
                 if (m.role == "admin" || (m.role == "teacher" && isVer(m.name))) { Spacer(Modifier.width(4.dp)); VBadge(14.dp) }
                 if (m.role == "teacher" || m.role == "admin") { Spacer(Modifier.width(6.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(nameColor(m.uid).copy(alpha = .14f)).padding(horizontal = 7.dp)) { T(if (m.role == "admin") "الإدارة" else "مدرّس", 10.5.sp, FontWeight.ExtraBold, nameColor(m.uid)) } }
             }
@@ -529,12 +554,12 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 Row(Modifier.padding(top = 3.dp, bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .09f)).clickable { onJump(m.rpId) }.height(IntrinsicSize.Min)) {
                     Box(Modifier.width(3.dp).fillMaxHeight().background(if (onMe) Color.White else p.acc))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        T(m.rpN, 12.5.sp, FontWeight.ExtraBold, if (onMe) Color.White else p.acc, lines = 1)
-                        T(m.rpT, 12.5.sp, FontWeight.SemiBold, if (onMe) Color(0xDDFFFFFF) else p.tx2, lines = 1)
+                        T(m.rpN, 13.5.sp, FontWeight.ExtraBold, if (onMe) Color.White else p.acc, lines = 1)
+                        T(m.rpT, 13.5.sp, FontWeight.SemiBold, if (onMe) Color(0xDDFFFFFF) else p.tx2, lines = 1)
                     }
                 }
             }
-            if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, sub)
+            if (m.deleted) T("🚫 تم حذف هذه الرسالة", 15.5.sp, FontWeight.SemiBold, sub)
             else if (m.img.isNotEmpty()) { Spacer(Modifier.height(2.dp)); NetImage(m.img, Modifier.widthIn(max = 268.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.md.isNotEmpty()) { Spacer(Modifier.height(2.dp)); Box(Modifier.widthIn(max = 268.dp).clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", JSONObject(m.md))) }; Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
@@ -547,7 +572,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                     Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.clickable { onVote(i) } else Modifier)) {
                         Box(Modifier.matchParentSize()) { if (pc > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(pc / 100f).background(if (onMe) Color(0x33FFFFFF) else p.acc.copy(alpha = .18f))) }
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            T((if (mine == i) "✓ " else "") + t, 14.5.sp, FontWeight.Bold, fg, Modifier.weight(1f)); T("$n ($pc%)", 12.5.sp, FontWeight.Bold, sub)
+                            T((if (mine == i) "✓ " else "") + t, 15.5.sp, FontWeight.Bold, fg, Modifier.weight(1f)); T("$n ($pc%)", 12.5.sp, FontWeight.Bold, sub)
                         }
                     }
                 }
@@ -565,9 +590,9 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             }
             val meta: @Composable () -> Unit = {
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (m.edited && !m.deleted) T("معدّلة ", 10.5.sp, FontWeight.SemiBold, sub, lh = 13.sp)
-                    T(fmtTime(m.ts), 10.5.sp, FontWeight.Bold, sub, lh = 13.sp)
-                    if (me && !m.deleted) { Spacer(Modifier.width(3.dp)); T("✓✓", 10.5.sp, FontWeight.ExtraBold, sub, lh = 13.sp) }
+                    if (m.edited && !m.deleted) T("معدّلة ", 11.5.sp, FontWeight.SemiBold, sub, lh = 13.sp)
+                    T(fmtTime(m.ts), 11.5.sp, FontWeight.Bold, sub, lh = 13.sp)
+                    if (me && !m.deleted) { Spacer(Modifier.width(3.dp)); T("✓✓", 11.5.sp, FontWeight.ExtraBold, sub, lh = 13.sp) }
                 }
             }
             if (!m.deleted && m.text.isNotEmpty() && m.pfU.isEmpty()) TextWithMeta({ cb -> LinkText(m.text, (st.fs + 1).sp, if (st.bold) FontWeight.ExtraBold else FontWeight.Normal, fg, big = true,

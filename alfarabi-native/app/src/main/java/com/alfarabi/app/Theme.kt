@@ -116,11 +116,25 @@ fun Glass(modifier: Modifier = Modifier, radius: Dp = 26.dp, pad: Dp = 16.dp, on
     Column(m.padding(pad), content = content)
 }
 
-/** أيقونة داخل مربع ملوّن متدرّج */
+/** لون المربع حسب نوع الأيقونة (نفس الأيقونة دائماً بنفس اللون)، وإذا ما معروفة يُستعمل اللون الممرَّر */
+private fun iconTint(i: ImageVector): Pair<Color, Color>? = when (i) {
+    Ic.home, Ic.school -> Tints[0]
+    Ic.cal, Ic.upd, Ic.info -> Tints[1]
+    Ic.chat, Ic.users, Ic.send, Ic.phone, Ic.check -> Tints[2]
+    Ic.grid, Ic.cap, Ic.badge, Ic.poll, Ic.key -> Tints[3]
+    Ic.star, Ic.mega, Ic.bell, Ic.clip -> Tints[4]
+    Ic.book, Ic.file, Ic.teacher, Ic.id, Ic.link -> Tints[5]
+    Ic.absent, Ic.shield, Ic.lock, Ic.trash, Ic.out -> Tints[6]
+    Ic.gear, Ic.user, Ic.channel, Ic.video, Ic.image -> Tints[7]
+    else -> null
+}
+
+/** أيقونة كبيرة وواضحة داخل مربع ملوّن بلون الأيقونة */
 @Composable
 fun Badge(icon: ImageVector, c1: Color, c2: Color, size: Dp = 46.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(Brush.linearGradient(listOf(c1, c2))), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .58f))
+    val (a, b) = iconTint(icon) ?: (c1 to c2)
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * .30f)).background(Brush.linearGradient(listOf(a, b))), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .66f))
     }
 }
 

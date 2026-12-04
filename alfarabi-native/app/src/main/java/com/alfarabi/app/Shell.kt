@@ -189,6 +189,9 @@ fun Scroll(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
     val p = P; val sh = RoundedCornerShape(30.dp)
+    /* تلاشي ناعم خلف الشريط (تحته بالترتيب) حتى ما تبين الكتابة من ورا الشريط؛ الشريط نفسه فوقه وبنفس شكله */
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().height(104.dp)
+        .background(Brush.verticalGradient(listOf(Color.Transparent, p.w1.copy(alpha = .9f), p.w1))))
     Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 68.dp)
         .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3)).border(1.dp, p.glb, sh)
         .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {

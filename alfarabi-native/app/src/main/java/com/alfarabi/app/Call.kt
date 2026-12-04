@@ -136,7 +136,7 @@ var pc=null,ms=null,q=[],ready=false,vt=null,CFG={iceServers:[{urls:'stun:stun.l
 function S(t,d){AF.sig(t,d?JSON.stringify(d):'')}
 async function go(r){try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){AF.state('mic');return}
 pc=new RTCPeerConnection(CFG);ms.getTracks().forEach(function(t){pc.addTrack(t,ms)});
-pc.ontrack=function(e){var a=document.getElementById('a');a.srcObject=e.streams[0];a.play().catch(function(){});if(e.track.kind==='video'){var v=document.getElementById('rv');v.srcObject=e.streams[0];v.style.display='block';v.play().catch(function(){});AF.vid(1);e.track.onended=function(){v.style.display='none';AF.vid(0)}}};
+pc.ontrack=function(e){var a=document.getElementById('a');a.srcObject=e.streams[0];a.play().catch(function(){});if(e.track.kind==='video'){var v=document.getElementById('rv'),tk=e.track;v.srcObject=new MediaStream([tk]);function on(){v.style.display='block';v.play().catch(function(){});AF.vid(1)}function off(){v.style.display='none';AF.vid(0)}off();tk.onunmute=on;tk.onmute=off;tk.onended=off;if(!tk.muted)on()}};
 pc.onnegotiationneeded=async function(){if(!ready)return;try{var o=await pc.createOffer();await pc.setLocalDescription(o);S('co',pc.localDescription)}catch(e){}};
 pc.onicecandidate=function(e){if(e.candidate)S('ci',e.candidate)};
 pc.onconnectionstatechange=function(){AF.state(pc.connectionState)};
