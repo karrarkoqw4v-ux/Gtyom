@@ -343,7 +343,7 @@
 
   /* ===================== المزيد حسب الدور (نفس MorePage) ===================== */
   V.more = function (a) {
-    var h = K.head('المزيد', '', null) + '<div class="gl tap" data-go="account" style="padding:14px"><div class="row">' + (a.role === 'admin' ? K.av('', 54) : '<div class="circ accb b8" style="width:54px;height:54px;font-size:22px">' + esc(K.first(a).slice(0, 1)) + '</div>') + '<div class="f1"><div class="t17 b8 one">' + esc(a.name) + '</div><div class="c2 b6" style="font-size:13.5px">' + esc(K.roleName(a.role) + (a.grade ? ' · ' + K.gradeName(a.grade) : '')) + '</div></div>' + I('chev', 'color:var(--tx3);width:20px') + '</div></div>';
+    var h = K.head('المزيد', '', null) + '<div class="gl tap" data-go="account" style="padding:14px"><div class="row">' + (a.role === 'admin' ? K.av('', 54) : K.meAv(a, 54, 22)) + '<div class="f1"><div class="t17 b8 one">' + esc(a.name) + '</div><div class="c2 b6" style="font-size:13.5px">' + esc(K.roleName(a.role) + (a.grade ? ' · ' + K.gradeName(a.grade) : '')) + '</div></div>' + I('chev', 'color:var(--tx3);width:20px') + '</div></div>';
     var items;
     if (a.role === 'admin') items = [['لوحة الإدارة', 'shield', 'manage'], ['الإعلانات', 'mega', 'anns'], ['الملازم', 'file', 'handouts'], ['الأسئلة الوزارية', 'book', 'ministry'], ['بلاغات الطلبة', 'shield', 'reports']];
     else {
@@ -353,6 +353,7 @@
       items.push(['الإعلانات', 'mega', 'anns'], ['الملازم', 'file', 'handouts'], ['الأسئلة الوزارية', 'book', 'ministry'], ['صفحة المدرسة', 'school', 'school']);
     }
     h += K.listCard(items.map(function (t, i) { return { t: t[0], ic: t[1], ti: i, go: t[2] }; }));
+    if (a.role !== 'admin') h += K.listCard([{ t: 'أدوات مفيدة للطلبة', ic: 'book', ti: 4, s: 'المترجم', go: 'tools' }]);
     return h + K.listCard([{ t: 'الدعم', ic: 'phone', ti: 6, go: 'support' }, { t: 'الإعدادات', ic: 'gear', ti: 7, go: 'settings' }]);
   };
 })();

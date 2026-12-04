@@ -173,7 +173,7 @@
     school: ['M3 21h18', 'M5 21V9l7-5 7 5v12', 'M10 21v-5h4v5', 'M10 11h4'], phone: ['M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
     info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 8h.01'], id: ['M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M6 16a3 3 0 0 1 6 0', 'M14 9h4', 'M14 13h3'],
     lock: ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4'], teacher: ['M3 4h18v12H3z', 'M8 20h8', 'M12 16v4', 'M7 8h6', 'M7 11h4'], shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],
-    send: ['M4 12l16-8-6 16-2.5-6.5z', 'M11.5 13.5L20 4'], trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'], mic: ['M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3'], poll: ['M5 20V10', 'M12 20V4', 'M19 20v-7'], edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], key: ['M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2.5H4V18l6-6', 'M15.5 8.5h.01'], upd: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'], lock2: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0'], eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], reply: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'], smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01'], clip2: ['M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48'], speaker: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07', 'M19.07 4.93a10 10 0 0 1 0 14.14'],
+    send: ['M4 12l16-8-6 16-2.5-6.5z', 'M11.5 13.5L20 4'], trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'], mic: ['M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3'], poll: ['M5 20V10', 'M12 20V4', 'M19 20v-7'], edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'], key: ['M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2.5H4V18l6-6', 'M15.5 8.5h.01'], upd: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'], lock2: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0'], eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], reply: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'], smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9.5h.01', 'M15 9.5h.01'], clip2: ['M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48'], fp: ['M12 11v3a8 8 0 0 1-1.5 4.7', 'M8.5 8.5A4.5 4.5 0 0 1 16.5 11v2.5a12 12 0 0 1-.8 4.3', 'M6.2 6.2A8 8 0 0 1 20 11v2', 'M4 15a12 12 0 0 0 .5-4 7.5 7.5 0 0 1 1-3.8', 'M7.5 12v.5A10 10 0 0 1 6.3 18'], scan: ['M4 8V5a1 1 0 0 1 1-1h3', 'M16 4h3a1 1 0 0 1 1 1v3', 'M20 16v3a1 1 0 0 1-1 1h-3', 'M8 20H5a1 1 0 0 1-1-1v-3', 'M4 12h16'], speaker: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.54 8.46a5 5 0 0 1 0 7.07', 'M19.07 4.93a10 10 0 0 1 0 14.14'],
     check: ['M5 12.5l4.5 4.5L19 7'], plus: ['M12 5v14', 'M5 12h14'], image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 3-3 4 4', 'M15.5 9a1.5 1.5 0 1 0 0-.01'],
     channel: ['M4 9v6', 'M8 7v10', 'M4 12h4l9-6v12l-9-6', 'M20 10v4'], file: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5', 'M9 13h6', 'M9 17h4'],
     share: ['M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7', 'M12 3v12', 'M8 7l4-4 4 4'], like: ['M7 10v12', 'M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z'],
@@ -206,11 +206,13 @@
   function uid(a) { return a.createdAt != null && a.createdAt !== '' ? String(a.createdAt) : a.name; }
   function logoSrc() { return (Store.school && Store.school.logo) || 'logo.jpg'; }
   function av(img, size, isLogo) { return '<div class="av' + (img ? '' : ' lg') + '" style="width:' + size + 'px;height:' + size + 'px"><img src="' + esc(img || logoSrc()) + '" alt="" loading="lazy"></div>'; }
+  function meAv(a, size, fs, extra) { var p = K0.photo && a.role !== 'admin' ? K0.photo(a) : ''; return '<div class="circ accb b8' + (extra || '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + fs + 'px;overflow:hidden"' + (extra ? ' data-go="account"' : '') + '>' + (p ? '<img src="' + esc(p) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : esc(first(a).slice(0, 1))) + '</div>'; }
+  var K0 = {};
   var VB = '<span class="vb">' + I('check') + '</span>';
   function stageGrades(a) { var st = a.stage || '', g = String(a.grade || '').slice(0, 1), base = st === 'prep' || (!st && (g === '4' || g === '5')) ? ['4', '5'] : ['1', '2', '3']; if (a.role === 'teacher') String(a.xg || '').split(',').map(function (x) { return x.trim(); }).forEach(function (x) { if (/^[1-5]$/.test(x) && base.indexOf(x) < 0) base = base.concat([x]); }); return base.slice().sort(); }
   function head(title, sub, back) { return '<div style="padding:8px 0 6px">' + (back ? '<button class="circ gbtn tap" data-back style="width:44px;height:44px;margin-bottom:14px">' + I('back') + '</button>' : '') + '<div class="h1">' + esc(title) + '</div>' + (sub ? '<div class="t15 c2">' + esc(sub) + '</div>' : '') + '</div>'; }
   function empty(t) { return '<div class="gl ctr t15 c2">' + esc(t) + '</div>'; }
-  function listCard(rows) { return '<div class="gl lc">' + rows.map(function (r, i) { return '<div class="li tap" ' + (r.go ? 'data-go="' + r.go + '"' : r.act ? 'data-act="' + r.act + '"' : '') + '>' + (r.img != null ? av(r.img, 44) : bd(r.ic, r.ti)) + '<div class="f1"><div class="t16 b7">' + esc(r.t) + '</div>' + (r.s ? '<div class="t13 c2">' + esc(r.s) + '</div>' : '') + '</div>' + (r.tr || I('chev', 'color:var(--tx3);width:18px')) + '</div>' + (i < rows.length - 1 ? '<div class="sp"></div>' : ''); }).join('') + '</div>'; }
+  function listCard(rows) { return '<div class="gl lc">' + rows.map(function (r, i) { return '<div class="li tap" ' + (r.go ? 'data-go="' + r.go + '"' : r.act ? 'data-act="' + r.act + '"' : r.do ? 'data-do="' + r.do + '"' : '') + '>' + (r.img != null ? av(r.img, 44) : bd(r.ic, r.ti)) + '<div class="f1"><div class="t16 b7">' + esc(r.t) + '</div>' + (r.s ? '<div class="t13 c2">' + esc(r.s) + '</div>' : '') + '</div>' + (r.tr || I('chev', 'color:var(--tx3);width:18px')) + '</div>' + (i < rows.length - 1 ? '<div class="sp"></div>' : ''); }).join('') + '</div>'; }
 
   /* ===================== التنقّل ===================== */
   var Nav = { tab: 0, stack: [] };
@@ -229,7 +231,7 @@
   var V = {};
   V.home = function (a) {
     if (a.role === 'admin' && V.adminHome) return V.adminHome(a);
-    var g = a.grade, h = '<div class="row" style="padding-top:6px"><div class="circ accb tap b8 t19" data-go="account">' + esc(first(a).slice(0, 1)) + '</div><div class="f1"></div><button class="circ gbtn tap" data-go="anns">' + I('bell') + '</button></div>';
+    var g = a.grade, h = '<div class="row" style="padding-top:6px">' + meAv(a, 44, 19, ' tap') + '<div class="f1"></div><button class="circ gbtn tap" data-go="anns">' + I('bell') + '</button></div>';
     h += '<div><div class="big">' + greet() + '</div><div class="big ca">' + esc(first(a)) + '</div><div class="t15 c2">' + esc(today() + ' · ' + roleName(a.role) + (g ? ' · ' + gradeName(g) : '') + (a.role === 'teacher' && a.subject ? ' · ' + a.subject : '')) + '</div>' + (a.role === 'parent' && a.child ? '<div class="t14 c2">ولي أمر الطالب: ' + esc(a.child) + '</div>' : '') + '</div>';
     h += todayCard(g);
     var tiles = a.role === 'teacher' ? [['الجدول', 'cal', 'sched'], ['التحاضير', 'clip', 'plans'], ['الدرجات', 'star', 'grades'], ['الغيابات', 'absent', 'absence'], ['الإعلانات', 'mega', 'anns'], ['صفحة المدرسة', 'school', 'school']]
@@ -644,21 +646,21 @@
   if (ls('afw_dark') === '1') D.documentElement.classList.add('dk'); setMeta();
   /* ===================== نظام التحديثات: الموقع يفحص version.json ويعرض «تحديث جديد» ===================== */
   var WEBV = '__WEBV__';
-  function checkUpd() {
-    if (!/^\d+$/.test(WEBV)) return;
-    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || !(+j.v > +WEBV) || D.getElementById('updb')) return;
+  function checkUpd(manual) {
+    if (!/^\d+$/.test(WEBV)) return Promise.resolve(null);
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !(+j.v > +WEBV)) return j ? 0 : null; if (D.getElementById('updb')) return 1;
       var b = D.createElement('div'); b.id = 'updb'; b.className = 'gl tap';
       b.innerHTML = '<div class="row">' + bd('upd', 1, 40) + '<div class="f1"><div class="t15 b8">تحديث جديد للموقع ✨</div><div class="t13 c2">اضغط حتى تحدّث للنسخة الأخيرة</div></div></div>';
       b.onclick = function () { b.innerHTML = '<div class="t15 b8 ctr">جاري التحديث...</div>'; var done = function () { location.reload(); };
         Promise.resolve(W.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }) : 0)
           .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(function (g) { return g && g.update(); }) : 0; }).then(done, done); };
-      D.body.appendChild(b);
-    }).catch(function () { });
+      D.body.appendChild(b); return 1;
+    }).catch(function () { return null; });
   }
-  setInterval(checkUpd, 300000); D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') checkUpd(); });
+  setInterval(function () { checkUpd(); }, 300000); D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') checkUpd(); });
   function boot() {
-  setTimeout(checkUpd, 4000);
+  setTimeout(function () { checkUpd(); }, 4000);
   loadCached(); render(true); history.pushState(0, '');
   if (Store.acc && Store.acc.role === 'admin') AdminAuth.stillValid(Store.acc).then(function (ok) { if (!ok) { Store.acc = null; ls('afw_acc', null); Login.step = 'stage'; render(true); toast('تغيّرت بيانات دخول الإدارة، سجّل دخول من جديد'); } });
   refreshSchool().then(function (ok) { if (ok) render(); });
@@ -666,12 +668,12 @@
   setInterval(function () { if (Store.acc && D.visibilityState === 'visible') refreshRecs().then(function (ok) { if (ok && !D.querySelector('input:focus,.sheet,#vw')) render(); }); }, 60000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
   }
-  W.AFW = { Store: Store, render: render, Auth: Auth, AdminAuth: AdminAuth, boot: boot, K: {
+  W.AFW = { Store: Store, render: render, Auth: Auth, AdminAuth: AdminAuth, boot: boot, K: K0 }; var KX = {
     W: W, D: D, V: V, DO: DO, Store: Store, Nav: Nav, get: get, put: put, okKey: okKey, list: list, objs: objs, S: S, norm: norm, sid: sid, gradeEq: gradeEq, sameStudentName: sameStudentName, subjKey: subjKey, same: same,
     gradeName: gradeName, DAYS5: DAYS5, AR_DAYS: AR_DAYS, refreshSchool: refreshSchool, refreshRecs: refreshRecs, subjectsFor: subjectsFor, I: I, TINTS: TINTS, esc: esc, bd: bd, cnt: cnt, fmtDate: fmtDate, ago: ago, linkify: linkify, more: more,
     today: today, greet: greet, first: first, roleName: roleName, who: who, uid: uid, logoSrc: logoSrc, av: av, VB: VB, stageGrades: stageGrades, head: head, empty: empty, listCard: listCard, go: go, back: back, annCard: annCard, annsFor: annsFor,
     schoolPost: schoolPost, postMedia: postMedia, media: media, isMember: isMember, isSys: isSys, channelsFor: channelsFor, sheet: sheet, toast: toast, render: render, ls: ls, AdminAuth: AdminAuth,
     editList: editList, save: save, savePlan: savePlan, digits: digits, idTaken: idTaken, newId: newId, PREFIX: PREFIX, addRec: addRec, delRec: delRec, setRec: setRec, recById: recById, stopped: stopped, pickImg: pickImg,
     uf: uf, ua: ua, cf: cf, ugp: ugp, umsg: umsg, ubtn: ubtn, addBtn: addBtn, selF: selF, delIc: delIc, cnum: cnum, chipB: chipB, toggle: toggle, openSheet: openSheet, closeSheet: closeSheet, pick: pick, studentsOf: studentsOf, busy: busy,
-    chanTabVal: function () { return chanTab; }, U: U, clr: clr, SH: function () { return SH; }, setSH: function (f) { SH = f; } } };
+    chanTabVal: function () { return chanTab; }, checkUpd: function (f) { return checkUpd(f); }, WEBV: WEBV, setMeta: setMeta, Login: Login, U: U, clr: clr, SH: function () { return SH; }, setSH: function (f) { SH = f; }, meAv: meAv }; for (var kx in KX) K0[kx] = KX[kx];
 })();
