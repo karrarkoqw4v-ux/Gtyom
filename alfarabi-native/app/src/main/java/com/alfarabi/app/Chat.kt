@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -208,7 +209,7 @@ fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             val out = HashMap<String, Msg>()
             cands.chunked(8).forEach { part ->
                 kotlinx.coroutines.coroutineScope {
-                    part.map { k -> kotlinx.coroutines.async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.join() }
+                    part.map { k -> async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.join() }
                 }
             }
             out.toMap()
