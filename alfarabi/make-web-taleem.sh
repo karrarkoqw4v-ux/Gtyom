@@ -18,6 +18,11 @@ for a,b in [('#0aa6f5','#e07f58'),('#2a7de1','#c4573a'),('#2f6fe0','#c4573a'),('
     ('rgba(10,166,245','rgba(224,127,88'),('rgba(20,110,230','rgba(196,87,58'),('rgba(127,211,255','rgba(240,196,168'),('rgba(30,100,170','rgba(150,80,45'),('rgba(20,33,61','rgba(60,35,20'),
     ('#243556','#4a3a30'),('#0f1a33','#211a16'),('#1f2a44','#4a3a30'),('#c3d4ea','#ecd3c2'),('#eaf6ff','#fbeee3'),('#e1e8f4','#ecdccd'),('#f6f9fd','#fffaf3'),('#cfe6fb','#f3dccb'),
     ('#b8c6df','#e0c8b5'),('#eef2f9','#f6ece2'),('#5a6b8c','#7a6a5e'),('#51647e','#7a6a5e'),('#6b7a98','#8a7a6c'),('#14213d','#2b2420')]: s=s.replace(a,b)
+R='html:root body #afl#afl#afl#afl '
+FIX=[R+'.ds{position:relative;z-index:2;background:rgba(255,250,243,.92);color:#2b2420!important;border-radius:18px;padding:10px 14px;margin:10px 12px 0;box-shadow:0 6px 18px rgba(120,60,30,.12);font-weight:700}',
+ R+'small,'+R+'p:not(.ds),'+R+'li,'+R+'.cap2,'+R+'h4,'+R+'.fc small,'+R+'.sh2 small{color:#4a3c33!important;opacity:1!important}',
+ R+'b,'+R+'h3,'+R+'h2,'+R+'.sn{color:#2b2420!important}']
+s=s.replace("'#afl{contain:layout paint;","'"+"',\n    '".join(FIX)+"',\n    '#afl{contain:layout paint;",1)
 s=s.replace("'#afl{contain:layout paint;","'html:root body #afl#afl#afl#afl .bt.a .t,html:root body #afl#afl#afl#afl .bt.a .t *,html:root body #afl#afl#afl#afl .bt.i .t,html:root body #afl#afl#afl#afl .bt.i .t *{color:#fff!important}',\n    '#afl{contain:layout paint;",1)
 open(p,'w',encoding='utf8').write(s)
 m=json.load(open(o+'/manifest.json',encoding='utf8'))
