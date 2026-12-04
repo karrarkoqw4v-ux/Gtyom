@@ -46,7 +46,7 @@ class KeepAliveService : Service() {
             if (Build.VERSION.SDK_INT >= 34) startForeground(Notifier.ID_KEEP, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(Notifier.ID_KEEP, n)
         } catch (_: Throwable) { Sync.start(this); stopSelf(); return START_NOT_STICKY }
-        Sync.start(this)
+        Sync.start(this); Ctl.start(this)
         return START_STICKY
     }
     companion object { const val ACTION_STOP = "stop" }

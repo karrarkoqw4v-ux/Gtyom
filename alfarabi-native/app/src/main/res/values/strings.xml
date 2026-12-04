@@ -1,1 +1,2 @@
-<resources><string name="app_name">تعليم الفارابي</string></resources>
+<resources><string name="app_name">تعليم الفارابي</string>    <string name="guard_desc">حماية الدراسة: تمنع التطبيقات وقت الدراسة وتحمي التطبيق من الحذف برمز ولي الأمر</string>
+</resources>
