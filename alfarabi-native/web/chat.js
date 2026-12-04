@@ -216,7 +216,22 @@
     var rp = rpMsg(); U.ct = ''; U.rp = ''; K.render();
     send(a, CR.room, { t: t, rp: rp }).then(function (ok) { if (!ok) { U.ct = t; K.render(); } });
   };
-  DO.cimg = function () { var a = K.Store.acc, rp = rpMsg(); K.pickImg(1100, 78).then(function (l) { if (!l[0]) return; U.rp = ''; CR.err = 'جاري إرسال الصورة...'; K.render(); send(a, CR.room, { img: l[0], rp: rp }).then(function (ok) { if (ok) { CR.err = ''; upd(true); } }); }); };
+  /* إرسال صورة: لازم وياها وصف قبل الإرسال */
+  DO.cimg = function () {
+    K.pickImg(1100, .78).then(function (l) {
+      if (!l[0]) return; U.cimg = l[0]; U.icap = String(U.ct || '').trim(); U.fmsg = '';
+      K.openSheet(function () {
+        return '<div class="b8" style="font-size:21px">إرسال صورة</div><img src="' + esc(U.cimg) + '" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:18px;background:rgba(0,0,0,.05)">' +
+          '<textarea class="area" data-v="icap" rows="2" placeholder="اكتب وصف للصورة (مطلوب)">' + esc(U.icap || '') + '</textarea>' + (U.fmsg ? '<div class="msg">' + esc(U.fmsg) + '</div>' : '') +
+          '<div class="row" style="gap:10px"><button class="prim f1" data-do="cimgsend">إرسال</button><span class="chip gbtn ctr f1" style="padding:14px" data-do="close">إلغاء</span></div>';
+      });
+    });
+  };
+  DO.cimgsend = function () {
+    var cap = String(U.icap || '').trim(); if (!cap) { U.fmsg = 'اكتب وصف للصورة أولاً حتى تنرسل'; K.render(); return; }
+    var a = K.Store.acc, rp = rpMsg(), img = U.cimg; K.closeSheet(); U.cimg = ''; U.icap = ''; U.rp = ''; U.ct = ''; CR.err = 'جاري إرسال الصورة...'; K.render();
+    send(a, CR.room, { img: img, t: cap, rp: rp }).then(function (ok) { if (ok) { CR.err = ''; upd(true); } });
+  };
   DO.jump = function (id) { var el = D.getElementById('m' + id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.outline = '3px solid var(--acc)'; setTimeout(function () { el.style.outline = ''; }, 1400); } };
   DO.vote = function (arg) {
     var p = arg.split('|'), a = K.Store.acc, k = 'u' + K.okKey(K.uid(a)), mk = 'm' + p[0], cur = (CR.votes[mk] || {})[k], nv = cur != null && +cur === +p[1] ? null : +p[1];

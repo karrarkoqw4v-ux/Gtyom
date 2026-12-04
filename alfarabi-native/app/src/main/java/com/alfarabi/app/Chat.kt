@@ -220,12 +220,13 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     var replyTo by remember { mutableStateOf<Msg?>(null) }
     var pollForm by remember { mutableStateOf(false) }
     var recOn by remember { mutableStateOf(false) }; var recSecs by remember { mutableIntStateOf(0) }
+    var capImg by remember { mutableStateOf("") }; var cap by remember { mutableStateOf("") }; var capErr by remember { mutableStateOf("") }
     fun added(m: Msg?) { if (m == null) err = "ما انرسلت، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()).filter { it.id != m.id } + m } }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        /* الصورة ما تنرسل إلا وياها وصف */
         if (uri != null) scope.launch {
-            err = "جاري إرسال الصورة..."
-            val rp = replyTo; replyTo = null
-            added(withContext(Dispatchers.IO) { ChatApi.imageData(c, uri)?.let { ChatApi.send(c, room, a, "", it, rp = rp) } })
+            val d = withContext(Dispatchers.IO) { ChatApi.imageData(c, uri) }
+            if (d == null) err = "تعذّر فتح الصورة" else { capImg = d; cap = text.trim(); capErr = "" }
         }
     }
     val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
@@ -389,6 +390,19 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     if (sent == null) { text = t; replyTo = rp; err = "ما انرسلت الرسالة، حاول مرة ثانية" } else added(sent)
                 }
             }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank() && canVoice) Ic.mic else Ic.send, if (text.isBlank() && canVoice) "تسجيل صوت" else "إرسال", tint = if (text.isBlank() && !canVoice) Color(0x99FFFFFF) else Color.White, modifier = Modifier.size(22.dp)) }
+        }
+    }
+    if (capImg.isNotEmpty()) FormSheet("إرسال صورة", { capImg = "" }) {
+        NetImage(capImg, Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(RoundedCornerShape(18.dp)), crop = false, desc = "الصورة")
+        Area(cap, { cap = it; capErr = "" }, "اكتب وصف للصورة (مطلوب)")
+        if (capErr.isNotEmpty()) Msg(capErr)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { PrimaryBtn("إرسال") {
+                val t = cap.trim(); if (t.isEmpty()) { capErr = "اكتب وصف للصورة أولاً حتى تنرسل"; return@PrimaryBtn }
+                val img = capImg; val rp = replyTo; capImg = ""; cap = ""; replyTo = null; text = ""; err = "جاري إرسال الصورة..."
+                scope.launch { added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, t, img, rp = rp) }) }
+            } }
+            Box(Modifier.weight(1f)) { ChipFill("إلغاء", false) { capImg = "" } }
         }
     }
     if (attach) FormSheet("إرسال", { attach = false }) {

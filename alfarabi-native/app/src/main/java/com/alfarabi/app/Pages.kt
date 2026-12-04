@@ -441,7 +441,7 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
             Row3("صلاحيات التطبيق", Ic.shield, 0, "الإشعارات والعمل بالخلفية") { nav.go(Route("appperm")) },
             Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) }
         ))
-        if (a.role != "admin") ListCard(buildList {
+        ListCard(buildList {
             add(Row3("إعدادات المحادثة", Ic.chat, 5, "الألوان، الخط، الخلفية") { nav.go(Route("cset")) })
             if (a.role == "teacher") add(Row3("الصفوف الإضافية", Ic.school, 6, a.o.optString("xg").split(",").filter { it.isNotBlank() && it != a.grade }.joinToString(" + ") { gradeName(it) }) { nav.go(Route("xgr")) })
         })

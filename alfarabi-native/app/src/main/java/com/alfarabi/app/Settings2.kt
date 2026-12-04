@@ -54,12 +54,14 @@ val TXS = listOf(0xFFFFFFFF, 0xFF0B3A5B, 0xFF16213A, 0xFF0E4A2F, 0xFF6A1030, 0xF
 
 object ChatStyle {
     private fun sp(c: Context) = c.getSharedPreferences("chat_style", Context.MODE_PRIVATE)
+    /** المحادثات الخاصة كلها تشترك بتخصيص واحد (المفتاح d) */
+    fun key(room: String) = if (room.startsWith("d")) "d" else room
     fun load(c: Context, room: String): ChatSt {
-        val s = sp(c).getString(room, null) ?: return ChatSt()
+        val s = sp(c).getString(key(room), null) ?: return ChatSt()
         return try { val o = JSONObject(s); ChatSt(o.optLong("bub"), o.optLong("bg"), o.optLong("tx"), o.optBoolean("bold"), o.optInt("fs", 15).coerceIn(13, 26), o.optInt("wall", -1)) } catch (_: Throwable) { ChatSt() }
     }
-    fun save(c: Context, room: String, s: ChatSt) { sp(c).edit().putString(room, JSONObject().put("bub", s.bub).put("bg", s.bg).put("tx", s.tx).put("bold", s.bold).put("fs", s.fs).put("wall", s.wall).toString()).apply() }
-    fun reset(c: Context, room: String) { sp(c).edit().remove(room).apply() }
+    fun save(c: Context, room: String, s: ChatSt) { sp(c).edit().putString(key(room), JSONObject().put("bub", s.bub).put("bg", s.bg).put("tx", s.tx).put("bold", s.bold).put("fs", s.fs).put("wall", s.wall).toString()).apply() }
+    fun reset(c: Context, room: String) { sp(c).edit().remove(key(room)).apply() }
 }
 
 /** كروبات المستخدم (للتخصيص) */
@@ -68,7 +70,9 @@ fun myRooms(a: Account): List<String> = when (a.role) {
     "admin" -> a.stageGrades + "p"
     "teacher" -> a.stageGrades
     else -> listOf(a.grade.ifEmpty { "2" })
-}
+} + "d"
+
+fun styleRoomName(g: String) = if (g == "d") "المحادثات الخاصة" else ChatApi.roomName(g)
 
 @Composable
 fun ChatSettingsPage(a: Account, back: () -> Unit) {
@@ -77,7 +81,7 @@ fun ChatSettingsPage(a: Account, back: () -> Unit) {
     if (room.isEmpty()) {
         Scroll {
             PageHead("إعدادات المحادثة", "اختر الكروب اللي تريد تخصّصه", back)
-            ListCard(rooms.mapIndexed { i, g -> Row3(ChatApi.roomName(g), Ic.users, i, "", img = ChatApi.groupImg(g)) { room = g } })
+            ListCard(rooms.mapIndexed { i, g -> if (g == "d") Row3(styleRoomName(g), Ic.user, i, "كل محادثاتك الخاصة") { room = g } else Row3(ChatApi.roomName(g), Ic.users, i, "", img = ChatApi.groupImg(g)) { room = g } })
         }
     } else ChatCustom(room) { if (rooms.size == 1) back() else room = "" }
 }
@@ -95,7 +99,7 @@ fun ChatCustom(room: String, back: () -> Unit) {
     var st by remember { mutableStateOf(ChatStyle.load(c, room)) }
     fun set(n: ChatSt) { st = n; ChatStyle.save(c, room, n) }
     Scroll {
-        PageHead("تخصيص " + ChatApi.roomName(room), "التغييرات تبين عندك فقط", back)
+        PageHead("تخصيص " + styleRoomName(room), "التغييرات تبين عندك فقط", back)
         // معاينة
         Box(Modifier.fillMaxWidth().heightIn(min = 150.dp).clip(RoundedCornerShape(24.dp)).then(wallBrush(st.wall)?.let { Modifier.background(it) } ?: Modifier.background(if (st.bg != 0L) Color(st.bg) else p.gl2)).padding(12.dp)) {
             CompositionLocalProvider(LocalChatSt provides st) {

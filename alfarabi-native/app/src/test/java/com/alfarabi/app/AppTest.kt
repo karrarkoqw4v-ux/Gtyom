@@ -248,9 +248,21 @@ class AppTest {
     }
 
     @Test fun settingsPagesAndChatStyle() {
-        host(student); click("المزيد"); click("الإعدادات"); click("إعدادات المحادثة"); wait("خلفية المحادثة"); click("محيط"); click("عريض"); shot("60_chat_custom")
+        host(student); click("المزيد"); click("الإعدادات"); click("إعدادات المحادثة"); click("كروب الثالث متوسط"); wait("خلفية المحادثة"); click("محيط"); click("عريض"); shot("60_chat_custom")
         val st = ChatStyle.load(ctx(), "3")
         assertEquals(1, st.wall); assertTrue(st.bold)
+    }
+
+    @Test fun chatStyleAppliesInRoom() {
+        host(student); click("المزيد"); click("الإعدادات"); click("إعدادات المحادثة"); shot("69_cset_rooms"); click("كروب الثالث متوسط"); wait("خلفية المحادثة")
+        click("ليل"); click("عريض"); click("20"); shot("70_custom")
+        Espresso_back(); click("إعدادات المحادثة"); click("المحادثات الخاصة"); wait("خلفية المحادثة"); click("غابة"); shot("70b_custom_dm")
+        assertEquals(2, ChatStyle.load(ctx(), "d111~901").wall); assertEquals(3, ChatStyle.load(ctx(), "3").wall)
+        click("المحادثات"); click("كروب الثالث متوسط"); wait("الواجب للصفحة")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("رسالة بالتصميم الجديد")
+        rule.onNodeWithContentDescription("إرسال").performClick()
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/g3/m") } }
+        wait("رسالة بالتصميم الجديد"); shot("71_room_styled")
     }
 
     @Test fun privacyDevicesPermsTools() {

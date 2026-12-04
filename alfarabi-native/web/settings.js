@@ -48,12 +48,10 @@
       { t: 'صلاحيات التطبيق', ic: 'shield', ti: 0, s: 'الإشعارات والكاميرا والمايك', go: 'appperm' },
       { t: 'الوضع الداكن', ic: 'moon', ti: 3, s: dk ? 'مفعّل' : 'متوقف', act: 'dark', tr: '<div class="toggle' + (dk ? ' on' : '') + '"></div>' }
     ]);
-    if (a.role !== 'admin') {
-      var l = [{ t: 'إعدادات المحادثة', ic: 'chat', ti: 5, s: 'الألوان، الخط، الخلفية', go: 'cset' }];
-      if (a.role === 'teacher') l.push({ t: 'الصفوف الإضافية', ic: 'school', ti: 6, s: xgNames(a), go: 'xgr' });
-      h += K.listCard(l);
-      h += bioRow(a);
-    }
+    var l = [{ t: 'إعدادات المحادثة', ic: 'chat', ti: 5, s: 'الألوان، الخط، الخلفية', go: 'cset' }];
+    if (a.role === 'teacher') l.push({ t: 'الصفوف الإضافية', ic: 'school', ti: 6, s: xgNames(a), go: 'xgr' });
+    h += K.listCard(l);
+    if (a.role !== 'admin') h += bioRow(a);
     h += updCard();
     h += K.listCard([{ t: 'عن التطبيق', ic: 'info', ti: 5, s: 'ثانوية الفارابي · نسخة الآيفون ' + verTxt(), tr: ' ' }]);
     h += '<div class="gl lc"><div class="li tap" data-do="set|lo=1">' + K.bd('out', 6) + '<div class="f1"><div class="t16 b7">تسجيل الخروج</div></div>' + I('chev', 'color:var(--tx3);width:18px') + '</div></div>';
@@ -171,8 +169,9 @@
   var BGS = [0xFFFFFFFF, 0xFFF4FAFF, 0xFFF4FFF9, 0xFFFFF6F9, 0xFFFAF7FF, 0xFFFFFAF5, 0xFF0F172A, 0xFF0F0F10, 0xFF1B1020].map(hex);
   var TXS = [0xFFFFFFFF, 0xFF0B3A5B, 0xFF16213A, 0xFF0E4A2F, 0xFF6A1030, 0xFF33176B, 0xFFFFE27A, 0xFF9DE0FF].map(hex);
   function wallCss(i) { var w = WALLS[i]; return w ? 'linear-gradient(180deg,' + w[1].map(hex).join(',') + ')' : ''; }
-  function stLoad(room) { try { var o = JSON.parse(K.ls('afw_cs_' + room) || 'null'); if (o) { o.fs = Math.max(13, Math.min(26, +o.fs || 15)); if (o.wall == null) o.wall = -1; return o; } } catch (e) { } return { bub: '', bg: '', tx: '', bold: false, fs: 15, wall: -1 }; }
-  function stSave(room, s) { K.ls('afw_cs_' + room, JSON.stringify(s)); }
+  function skey(room) { return room.charAt(0) === 'd' ? 'd' : room; }
+  function stLoad(room) { room = skey(room); try { var o = JSON.parse(K.ls('afw_cs_' + room) || 'null'); if (o) { o.fs = Math.max(13, Math.min(26, +o.fs || 15)); if (o.wall == null) o.wall = -1; return o; } } catch (e) { } return { bub: '', bg: '', tx: '', bold: false, fs: 15, wall: -1 }; }
+  function stSave(room, s) { K.ls('afw_cs_' + skey(room), JSON.stringify(s)); }
   function lum(h) { if (!h) return 0; var n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
   /* CSS خاص بالغرفة حسب تخصيص المستخدم */
   function roomCss(st, sel) {
@@ -187,12 +186,12 @@
   K.roomCss = function (room) { return roomCss(stLoad(room), '.room'); };
   var _room = V.room;
   if (_room) { V.room = function (a, b, arg) { var room = String(arg).split('¦')[0]; return K.roomCss(room) + _room(a, b, arg); }; V.room.flat = true; V.room.notb = true; }
-  function myRooms(a) { return a.role === 'parent' ? ['p'] : a.role === 'admin' ? K.stageGrades(a).concat(['p']) : a.role === 'teacher' ? K.stageGrades(a) : [a.grade || '2']; }
+  function myRooms(a) { return (a.role === 'parent' ? ['p'] : a.role === 'admin' ? K.stageGrades(a).concat(['p']) : a.role === 'teacher' ? K.stageGrades(a) : [a.grade || '2']).concat(['d']); }
   function dots(list, sel, k) { return '<div class="row" style="gap:8px;flex-wrap:wrap">' + list.map(function (c) { return '<span class="tap" data-do="cs|' + k + '=' + c + '" style="width:30px;height:30px;border-radius:50%;background:' + c + ';border:' + (sel === c ? '3px solid var(--acc)' : '1px solid var(--glb)') + ';box-sizing:border-box"></span>'; }).join('') + '</div>'; }
   V.cset = function (a, b, arg) {
     var rooms = myRooms(a), room = arg || (rooms.length === 1 ? rooms[0] : '');
-    var cn = K.chat || { roomName: function (g) { return K.gradeName(g); }, groupImg: function () { return ''; } };
-    if (!room) return K.head('إعدادات المحادثة', 'اختر الكروب اللي تريد تخصّصه', b) + K.listCard(rooms.map(function (g, i) { return { t: cn.roomName(g), ic: 'users', ti: i, img: cn.groupImg(g) || null, go: 'cset:' + g }; }));
+    var cn0 = K.chat || { roomName: function (g) { return K.gradeName(g); }, groupImg: function () { return ''; } }, cn = { roomName: function (g) { return g === 'd' ? 'المحادثات الخاصة' : cn0.roomName(g); }, groupImg: function (g) { return g === 'd' ? '' : cn0.groupImg(g); } };
+    if (!room) return K.head('إعدادات المحادثة', 'اختر الكروب اللي تريد تخصّصه', b) + K.listCard(rooms.map(function (g, i) { return g === 'd' ? { t: cn.roomName(g), ic: 'user', ti: i, s: 'كل محادثاتك الخاصة', go: 'cset:d' } : { t: cn.roomName(g), ic: 'users', ti: i, img: cn.groupImg(g) || null, go: 'cset:' + g }; }));
     var st = stLoad(room), me = K.uid(a);
     U.csr = room;
     var prev = '<div class="cprev" style="border-radius:24px;min-height:150px;padding:12px;background:var(--gl2)">' + roomCss(st, '.cpv') + '<div class="cpv" style="display:flex;flex-direction:column;gap:6px"><div class="mr ot"><div class="bb l"><div class="nm" style="color:#2E86DE">زميلك</div><div class="tx">هلا شلونك؟ 👋</div><div class="mt">' + (K.chat ? K.chat.fmtTime(Date.now()) : '') + '</div></div></div><div class="mr me"><div class="bb l"><div class="tx">تمام الحمد لله</div><div class="mt">' + (K.chat ? K.chat.fmtTime(Date.now()) : '') + ' ✓✓</div></div></div></div></div>';
@@ -213,7 +212,7 @@
     if (k === 'bold') st.bold = v === '1'; else if (k === 'fs') st.fs = +v; else if (k === 'wall') st.wall = st.wall === +v ? -1 : +v; else if (k === 'bg') { st.bg = v; st.wall = -1; } else st[k] = v;
     stSave(room, st); r();
   };
-  DO.csreset = function () { if (U.csr) K.ls('afw_cs_' + U.csr, null); r(); };
+  DO.csreset = function () { if (U.csr) K.ls('afw_cs_' + skey(U.csr), null); r(); };
 
   /* ===================== الصفوف الإضافية للمدرس (ExtraGradesPage) ===================== */
   V.xgr = function (a, b) {
