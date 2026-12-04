@@ -60,7 +60,7 @@
   };
   function verTxt() { return /^\d+$/.test(K.WEBV) ? '6.' + K.WEBV : '6.0'; }
   DO.logout = function () {
-    var a = K.Store.acc; K.Store.acc = null; K.ls('afw_acc', null); K.ls('afw_bio', null); K.Nav.stack = []; K.Nav.tab = 0; K.Login.step = 'stage'; K.clr(); K.render(true);
+    var a = K.Store.acc; K.Store.acc = null; K.ls('afw_acc', null); K.Nav.stack = []; K.Nav.tab = 0; K.Login.step = 'stage'; K.clr(); K.render(true);
     if (a) void 0;
   };
 

@@ -122,7 +122,7 @@
     var b = '<div class="bb' + (joinNext ? '' : ' l') + '" data-do="mm|' + m.id + '" id="m' + m.id + '">';
     if (!me && group && !joinPrev) {
       var nc = nameColor(m.uid);
-      b += '<div class="nm" style="color:' + nc + '">' + esc(m.name) + (m.role === 'admin' || (m.role === 'teacher' && isVer(m.name)) ? K.VB : '') + (m.role === 'teacher' || m.role === 'admin' ? '<span class="rtag" style="background:color-mix(in srgb,' + nc + ' 14%,transparent)">' + (m.role === 'admin' ? 'الإدارة' : 'مدرّس') + '</span>' : '') + '</div>';
+      b += '<div class="nm tap" data-go="user:' + esc(m.uid) + '¦' + esc(m.name) + '" style="color:' + nc + '">' + esc(m.name) + (m.role === 'admin' || (m.role === 'teacher' && isVer(m.name)) ? K.VB : '') + (m.role === 'teacher' || m.role === 'admin' ? '<span class="rtag" style="background:color-mix(in srgb,' + nc + ' 14%,transparent)">' + (m.role === 'admin' ? 'الإدارة' : 'مدرّس') + '</span>' : '') + '</div>';
     }
     if (m.rpId && !m.deleted) b += '<div class="rp" data-do="jump|' + m.rpId + '"><i></i><div><div class="b8 one">' + esc(m.rpN) + '</div><div class="one" style="opacity:.8">' + esc(m.rpT) + '</div></div></div>';
     if (m.deleted) b += '<div class="tx" style="opacity:.7">🚫 تم حذف هذه الرسالة</div>';
@@ -160,7 +160,7 @@
     var dm = room.charAt(0) === 'd', title = roomTitle(room), keep = CR.room === room, ml0 = D.getElementById('ml'), st = ml0 ? ml0.scrollTop : 0;
     openRoom(room);
     var rp = U.rp ? parseAll(CR.map).filter(function (m) { return String(m.id) === String(U.rp); })[0] : null;
-    var h = '<div class="room"><div class="rh"><button class="circ tap" style="width:44px;height:44px" data-back>' + I('back') + '</button><div class="row f1 tap" style="gap:10px"' + (!dm ? ' data-go="ginfo:' + esc(room) + '"' : '') + '>' +
+    var h = '<div class="room"><div class="rh"><button class="circ tap" style="width:44px;height:44px" data-back>' + I('back') + '</button><div class="row f1 tap" style="gap:10px"' + (!dm ? ' data-go="ginfo:' + esc(room) + '"' : K.dmOther && K.dmOther(room, a) ? ' data-go="user:' + esc(K.dmOther(room, a)) + '¦' + esc(title) + '"' : '') + '>' +
       (dm ? uav(title, 42, title === 'إدارة المدرسة' || title === 'الدعم' ? K.logoSrc() : '') : K.av(groupImg(room), 42)) + '<div class="f1"><div class="b8 one" style="font-size:16.5px">' + esc(title) + '</div><div class="c2 b6 one" style="font-size:12.5px" id="rsub">' +
       (dm ? (room.indexOf('dsup_') === 0 ? 'فريق الدعم · يرد بأقرب وقت' : 'محادثة خاصة') : CR.loaded ? K.cnt(members(room), 'عضو', 'أعضاء') : 'جاري التحميل...') + '</div></div></div>' +
       (dm && K.callBtn ? K.callBtn(a, room, title) : '') + (!dm ? '<button class="circ tap" style="width:40px;height:40px;color:var(--tx2)" data-go="ginfo:' + esc(room) + '">' + I('info') + '</button>' : '') + '</div>';
