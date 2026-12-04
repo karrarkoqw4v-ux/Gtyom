@@ -165,6 +165,15 @@ fun Empty(text: String) {
     Glass(Modifier.fillMaxWidth()) { T(text, 15.sp, FontWeight.SemiBold, P.tx2, Modifier.fillMaxWidth(), TextAlign.Center) }
 }
 
+/** فشل التحميل (ماكو إنترنت): رسالة واضحة وزر إعادة المحاولة بدل "جاري التحميل" للأبد */
+@Composable
+fun LoadFail(retry: () -> Unit) {
+    Glass(Modifier.fillMaxWidth()) {
+        T("تعذّر التحميل، تأكد من الإنترنت", 15.sp, FontWeight.Bold, P.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
+        T("إعادة المحاولة", 15.sp, FontWeight.ExtraBold, P.acc, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).clickable { retry() }.padding(8.dp), TextAlign.Center)
+    }
+}
+
 @Composable
 fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(50)

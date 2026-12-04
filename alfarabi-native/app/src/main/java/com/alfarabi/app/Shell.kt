@@ -44,7 +44,7 @@ class Nav {
 data class TabDef(val label: String, val icon: ImageVector, val key: String)
 
 fun tabsFor(a: Account) = when (a.role) {
-    "admin" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الإدارة", Ic.shield, "manage"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("الملازم", Ic.file, "handouts"), TabDef("المزيد", Ic.grid, "more"))
+    "admin" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الإدارة", Ic.shield, "manage"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("المدرسة", Ic.school, "school"), TabDef("المزيد", Ic.grid, "more"))
     "teacher" -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("التحاضير", Ic.clip, "plans"), TabDef("المزيد", Ic.grid, "more"))
     else -> listOf(TabDef("الرئيسية", Ic.home, "home"), TabDef("الجدول", Ic.cal, "sched"), TabDef("المحادثات", Ic.chat, "chats"), TabDef("الدرجات", Ic.star, "grades"), TabDef("المزيد", Ic.grid, "more"))
 }
@@ -100,6 +100,7 @@ fun TabScreen(key: String, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean
     "home" -> if (a.role == "admin") AdminHome(a, nav) else Home(a, nav)
     "manage" -> AdminPanel(a, nav, null)
     "handouts" -> HandoutsPage(a, nav, null)
+    "school" -> SchoolPage(null, a.role == "admin")
     "sched" -> SchedulePage(a, null)
     "chats" -> ChatsPage(a, nav, null)
     "grades" -> GradesPage(a, null)
@@ -116,7 +117,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "absence" -> AbsencePage(a, back)
         "plans" -> PlansPage(a, back)
         "anns" -> AnnsPage(a, back)
-        "school" -> SchoolPage(back)
+        "school" -> SchoolPage(back, a.role == "admin")
         "chats" -> ChatsPage(a, nav, back)
         "room" -> ChatRoom(a, r.arg, r.title, back)
         "chan" -> ChannelPage(a, r.arg, r.title, back)
@@ -283,7 +284,7 @@ fun MorePage(a: Account, nav: Nav) {
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
             }
         }
-        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
+        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
             if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); add(Triple("التحاضير", Ic.clip, "plans")) }

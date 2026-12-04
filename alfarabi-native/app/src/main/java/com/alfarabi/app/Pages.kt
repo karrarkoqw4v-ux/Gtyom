@@ -6,6 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -246,59 +249,150 @@ fun AnnsPage(a: Account, back: (() -> Unit)?) {
     }
 }
 
+/** صفحة المدرسة بطابع فيسبوك: غلاف + صورة شخصية + أزرار + تبويبات + تفاصيل + صور + منشورات */
 @Composable
-fun SchoolPage(back: () -> Unit) {
+fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
     val p = P; val s = Store.school; val c = LocalContext.current
+    val fb = if (p.dark) Color(0xFF2D88FF) else Color(0xFF0866FF)
+    val gray = p.field
     var cm by remember { mutableStateOf<Rec?>(null) }
+    var tick by remember { mutableIntStateOf(0) }; tick.let { }
     cm?.let { r -> PostComments(r) { cm = null } }
-    Scroll {
-        Row { BackCircle(back) }
-        if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(26.dp)))
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(120.dp).shadow(16.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, Color.White, CircleShape)) {
-                if (!s?.logo.isNullOrEmpty()) NetImage(s!!.logo, Modifier.fillMaxSize())
-                else Image(painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(10.dp), contentScale = ContentScale.Fit)
-            }
-            Spacer(Modifier.height(12.dp))
-            T(s?.name ?: "ثانوية الفارابي الأهلية للبنين", 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
-            T(cnt(s?.students?.size ?: 0, "طالب", "طلاب") + " · " + cnt(s?.teachers?.size ?: 0, "مدرّس", "مدرّسين"), 14.sp, FontWeight.SemiBold, p.tx2)
+    val name = s?.name ?: "ثانوية الفارابي الأهلية للبنين"
+    val posts = Store.recs.filter { it.k == "p" }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" || it.s("pin") == "true" }.thenByDescending { it.ts })
+    fun media(r: Rec, t: String): List<String> = (r.o.optJSONArray("media")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("t") == t }.map { it.optString("d") } } ?: emptyList()) +
+        (if (t == "i" && r.s("img").length > 8) listOf(r.s("img")) else emptyList())
+    val imgs = posts.flatMap { media(it, "i") }.filter { it.isNotBlank() }
+    val vids = posts.filter { media(it, "v").isNotEmpty() || it.s("vid").isNotEmpty() }
+    val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
+    val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
+    var tab by remember { mutableStateOf("p") }
+    fun dial(ph: String) { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
+    @Composable fun Logo(m: Modifier) = Box(m.clip(CircleShape).background(Color.White)) {
+        if (!s?.logo.isNullOrEmpty()) NetImage(s!!.logo, Modifier.fillMaxSize())
+        else Image(painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+    }
+    @Composable fun Sep() = Box(Modifier.fillMaxWidth().height(8.dp).background(if (p.dark) Color.Black.copy(alpha = .35f) else Color(0x0F000000)))
+    @Composable fun Btn(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector, main: Boolean, m: Modifier, on: () -> Unit) =
+        Row(m.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (main) fb else gray).clickable { on() }.padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(ic, null, tint = if (main) Color.White else p.tx, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+            T(t, 15.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
         }
-        val phones = s?.phones?.filter { it.isNotBlank() } ?: emptyList()
-        if (!s?.loc.isNullOrBlank()) T("📍 " + s!!.loc, 14.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
-        if (!s?.bio.isNullOrBlank()) Glass(Modifier.fillMaxWidth()) { LinkText(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth(), align = TextAlign.Center) }
-        if (phones.isNotEmpty()) ListCard(phones.mapIndexed { i, ph ->
-            Row3(ph, Ic.phone, 2, s?.phoneLabels?.getOrNull(i)?.ifBlank { null } ?: "اتصال بالمدرسة") { try { c.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$ph"))) } catch (_: Throwable) {} }
-        })
-        val links = s?.links?.filter { it.second.isNotBlank() } ?: emptyList()
-        if (links.isNotEmpty()) ListCard(links.mapIndexed { i, l -> Row3(l.first.ifBlank { "رابط" }, Ic.info, i + 3, l.second) { Links.open(c, l.second) } })
-        val posts = Store.recs.filter { it.k == "p" }.sortedWith(compareByDescending<Rec> { it.s("pin") == "1" || it.s("pin") == "true" }.thenByDescending { it.ts })
-        var tab by remember { mutableStateOf("p") }
-        fun media(r: Rec, t: String): List<String> = (r.o.optJSONArray("media")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("t") == t }.map { it.optString("d") } } ?: emptyList()) +
-            (if (t == "i" && r.s("img").length > 8) listOf(r.s("img")) else emptyList())
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("p" to "المنشورات", "i" to "الصور", "v" to "الفيديوهات").forEach { (k, l) -> Box(Modifier.weight(1f)) { ChipFill(l, tab == k) { tab = k } } } }
-        when (tab) {
-            "i" -> {
-                val imgs = posts.flatMap { media(it, "i") }.filter { it.isNotBlank() }
-                if (imgs.isEmpty()) Empty("لا توجد صور بعد")
-                imgs.take(60).chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { im -> NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = im }, desc = "صورة") }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
+    @Composable fun Info(ic: androidx.compose.ui.graphics.vector.ImageVector, t: String, sub: String = "", on: (() -> Unit)? = null) =
+        Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.clickable { on() } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(ic, null, tint = p.tx2, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                T(t, 15.sp, FontWeight.SemiBold, if (on != null && sub.isEmpty()) fb else p.tx, lines = 3)
+                if (sub.isNotEmpty()) T(sub, 13.sp, FontWeight.SemiBold, p.tx3, lines = 1)
+            }
+        }
+    @Composable fun Grid(list: List<String>, n: Int) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        list.take(n).chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                row.forEach { im -> NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).clickable { Viewer.img = im }, desc = "صورة") }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    @Composable fun Head(t: String, more: String = "", on: () -> Unit = {}) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        T(t, 19.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        if (more.isNotEmpty()) T(more, 15.sp, FontWeight.SemiBold, fb, Modifier.clip(RoundedCornerShape(8.dp)).clickable { on() }.padding(6.dp))
+    }
+    @Composable fun Details(full: Boolean) = Column(Modifier.padding(16.dp)) {
+        Head(if (full) "نظرة عامة" else "التفاصيل")
+        Spacer(Modifier.height(4.dp))
+        Info(Ic.info, "الصفحة · مدرسة ثانوية أهلية")
+        if (full && !s?.bio.isNullOrBlank()) Row(Modifier.padding(vertical = 8.dp)) { LinkText(s!!.bio, 15.sp, FontWeight.SemiBold, p.tx, Modifier.fillMaxWidth()) }
+        if (!s?.loc.isNullOrBlank()) Info(Ic.school, s!!.loc, "العنوان")
+        Info(Ic.users, cnt(s?.students?.size ?: 0, "طالب", "طلاب") + " · " + cnt(s?.teachers?.size ?: 0, "مدرّس", "مدرّسين"))
+        (if (full) phones else phones.take(1)).forEachIndexed { i, ph -> Info(Ic.phone, ph, s?.phoneLabels?.getOrNull(i)?.ifBlank { null } ?: "اتصال بالمدرسة") { dial(ph) } }
+        (if (full) links else links.take(1)).forEach { l -> Info(Ic.link, l.first.ifBlank { l.second }, if (l.first.isBlank()) "" else l.second) { Links.open(c, l.second) } }
+        if (!full) {
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(gray).clickable { tab = "a" }, contentAlignment = Alignment.Center) { T("عرض المزيد عن المدرسة", 15.sp, FontWeight.ExtraBold, p.tx, lines = 1) }
+        }
+    }
+    @Composable fun PostList(list: List<Rec>, empty: String) {
+        if (list.isEmpty()) Box(Modifier.padding(16.dp)) { Empty(empty) }
+        list.take(30).forEach { r -> key(tab + r.id) { Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) { SchoolPost(r, onComments = { cm = r }) } } }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
+        /* الغلاف والصورة الشخصية */
+        Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(200.dp).background(p.accB)) {
+                if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxSize().clickable { Viewer.img = s.cover }, desc = "الغلاف")
+                else {
+                    Box(Modifier.size(190.dp).offset((-50).dp, 60.dp).clip(CircleShape).background(Color.White.copy(alpha = .13f)).align(Alignment.BottomStart))
+                    Box(Modifier.size(110.dp).offset(30.dp, (-20).dp).clip(CircleShape).background(Color.White.copy(alpha = .11f)).align(Alignment.TopEnd))
+                    Icon(Ic.school, null, tint = Color.White.copy(alpha = .22f), modifier = Modifier.size(96.dp).align(Alignment.Center))
+                }
+                if (back != null) Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = .35f)).clickable { back() }, contentAlignment = Alignment.Center) {
+                    Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(21.dp))
                 }
             }
-            "v" -> {
-                val vp = posts.filter { media(it, "v").isNotEmpty() || it.s("vid").isNotEmpty() }
-                if (vp.isEmpty()) Empty("لا توجد فيديوهات بعد")
-                vp.take(30).forEach { r -> key("v" + r.id) { SchoolPost(r, onComments = { cm = r }) } }
-            }
-            else -> {
-                if (posts.isEmpty()) Empty("لا توجد منشورات بعد")
-                posts.take(30).forEach { r -> key(r.id) { SchoolPost(r, onComments = { cm = r }) } }
+            Box(Modifier.padding(top = 128.dp, start = 14.dp).size(140.dp).clip(CircleShape).background(p.w1).padding(4.dp)) {
+                Logo(Modifier.fillMaxSize().border(1.dp, p.sep, CircleShape))
             }
         }
-        val anns = s?.anns ?: emptyList()
-        if (anns.isNotEmpty()) { T("إعلانات المدرسة", 19.sp, FontWeight.ExtraBold); anns.take(5).forEach { AnnCard(it) } }
+        /* الاسم والإحصاءات والأزرار */
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(name, 25.sp, FontWeight.ExtraBold, lines = 2, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(6.dp)); VBadge(22.dp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T("${s?.students?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.students?.size ?: 0) in 3..10) "طلاب" else "طالب") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
+                T("${s?.teachers?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.teachers?.size ?: 0) in 3..10) "مدرّسين" else "مدرّس") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
+                T("${posts.size}", 15.sp, FontWeight.ExtraBold); T(" " + (if (posts.size in 3..10) "منشورات" else "منشور"), 15.sp, FontWeight.SemiBold, p.tx2)
+            }
+            if (!s?.bio.isNullOrBlank()) LinkText(s!!.bio.lines().first().take(140), 15.sp, FontWeight.SemiBold, p.tx, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (admin) Btn("منشور جديد", Ic.plus, true, Modifier.weight(1f)) { Composer.start { tick++ } }
+                else if (phones.isNotEmpty()) Btn("اتصال", Ic.phone, true, Modifier.weight(1f)) { dial(phones[0]) }
+                else Btn("حول المدرسة", Ic.info, true, Modifier.weight(1f)) { tab = "a" }
+                Btn("مشاركة", Ic.share, false, Modifier.weight(1f)) { MediaDl.share(c, (name + "\n" + (s?.bio ?: "")).trim()) }
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(gray).clickable { tab = "a" }, contentAlignment = Alignment.Center) { Icon(Ic.info, "حول", tint = p.tx, modifier = Modifier.size(19.dp)) }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
+        /* التبويبات (حبوب مثل فيسبوك) */
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("p" to "المنشورات", "a" to "حول", "i" to "الصور", "v" to "الفيديوهات").forEach { (k, l) ->
+                Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(if (tab == k) fb.copy(alpha = .13f) else Color.Transparent).clickable { tab = k }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    T(l, 15.sp, FontWeight.ExtraBold, if (tab == k) fb else p.tx2, lines = 1)
+                }
+            }
+        }
+        Sep()
+        when (tab) {
+            "a" -> {
+                Details(true)
+                val anns = s?.anns ?: emptyList()
+                if (anns.isNotEmpty()) { Sep(); Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Head("إعلانات المدرسة"); anns.take(5).forEach { AnnCard(it) } } }
+            }
+            "i" -> Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Head("الصور"); if (imgs.isEmpty()) Empty("لا توجد صور بعد") else Grid(imgs, 60)
+            }
+            "v" -> { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) { Head("الفيديوهات") }; PostList(vids, "لا توجد فيديوهات بعد") }
+            else -> {
+                Details(false)
+                if (imgs.isNotEmpty()) { Sep(); Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Head("الصور", "عرض الكل") { tab = "i" }; Grid(imgs, 6) } }
+                Sep()
+                if (admin) {
+                    Row(Modifier.fillMaxWidth().clickable { Composer.start { tick++ } }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Logo(Modifier.size(42.dp).border(1.dp, p.sep, CircleShape)); Spacer(Modifier.width(10.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(50)).border(1.dp, p.sep, RoundedCornerShape(50)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                            T("اكتب شي للطلاب وأولياء الأمور...", 15.sp, FontWeight.SemiBold, p.tx2, lines = 1)
+                        }
+                        Spacer(Modifier.width(10.dp)); Icon(Ic.image, "صورة", tint = Color(0xFF45BD62), modifier = Modifier.size(26.dp))
+                    }
+                    Sep()
+                }
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) { Head("المنشورات") }
+                PostList(posts, "لا توجد منشورات بعد")
+            }
+        }
     }
 }
 
@@ -410,7 +504,7 @@ fun SchoolPost(r: Rec, onComments: () -> Unit) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar("", Store.school?.name ?: "", 44.dp); Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                T((Store.school?.name ?: "ثانوية الفارابي") + " ✔️", 15.5.sp, FontWeight.ExtraBold, lines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) { T(Store.school?.name ?: "ثانوية الفارابي", 15.5.sp, FontWeight.ExtraBold, lines = 1, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(5.dp)); VBadge(16.dp) }
                 T((if (r.s("pin") == "1" || r.s("pin") == "true") "📌 مثبّت · " else "") + ago(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3)
             }
         }

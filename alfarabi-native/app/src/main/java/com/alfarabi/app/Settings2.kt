@@ -320,17 +320,19 @@ fun ToolsPage(back: () -> Unit) {
 fun FriendsPage(a: Account, nav: Nav, back: () -> Unit) {
     val c = LocalContext.current
     var list by remember { mutableStateOf<List<JSONObject>?>(null) }
-    var q by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
+    var q by remember { mutableStateOf("") }; var fail by remember { mutableStateOf(false) }; var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) {
+        fail = false
         list = withContext(Dispatchers.IO) {
             val o = Net.obj(Net.get(c, "accounts", "?orderBy=%22grade%22&equalTo=%22" + a.grade + "%22") ?: Net.get(c, "accounts", timeout = 30000))
             o?.let { x -> x.keys().asSequence().mapNotNull { x.optJSONObject(it) }.filter { it.optString("role") == "student" && !it.optBoolean("kicked") && it.optString("grade") == a.grade && (it.opt("createdAt")?.toString() ?: it.optString("name")) != a.uid }.sortedBy { it.optString("name") }.toList() } ?: emptyList()
         }
+        if (list == null) fail = true
     }
     Scroll {
         PageHead("محادثة الأصدقاء", "أصدقاؤك في " + gradeName(a.grade) + " فقط", back)
         val l = list
-        if (l == null) Empty("جاري التحميل...")
+        if (l == null) { if (fail) LoadFail { tick++ } else Empty("جاري التحميل...") }
         else if (l.isEmpty()) Empty("ما في طلاب مسجّلين بصفك بعد")
         else {
             if (l.size > 6) Field(q, { q = it }, "ابحث بالاسم", Ic.user)

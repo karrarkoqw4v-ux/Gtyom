@@ -273,8 +273,7 @@ class AppTest {
 
     @Test fun schoolPostBar() {
         host(student, dark = true); click("المزيد"); click("صفحة المدرسة"); wait("تربية هادفة")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("إعلانات المدرسة"))
-        rule.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = centerY + 300f, endY = centerY - 300f) }
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("أعجبني"))
         shot("70_post_bar_dark")
         rule.onNodeWithText("أعجبني").performTouchInput { longClick() }; shot("71_post_react_pick")
     }
@@ -515,6 +514,13 @@ class AppTest {
     @Test fun adminRecordsAndAnns() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
         click("الإدارة"); click("درجات الامتحانات"); click("الثالث"); wait("92"); shot("36_admin_grades")
+    }
+
+    @Test fun schoolPageFacebook() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("المدرسة"); wait("التفاصيل"); wait("اكتب شي للطلاب"); shot("60_school_admin")
+        click("حول"); wait("نظرة عامة"); shot("61_school_about")
+        click("الصور"); shot("62_school_photos")
     }
 
     @Test fun handoutsAndPoll() {
