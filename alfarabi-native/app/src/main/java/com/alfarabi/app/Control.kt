@@ -82,7 +82,7 @@ object Ctl {
         if (allowedUntil(c, pkg) > System.currentTimeMillis()) return false
         val cf = cfg(c); val ap = cf.optJSONObject("ap")
         val mark = ap?.optInt(pkg, 0) == 1
-        return if (cf.optString("mode", "deny") == "allow") !mark else mark
+        return if (cf.optString("mode", "allow") == "allow") !mark else mark
     }
 
     private var launcherPkg: String? = null

@@ -47,7 +47,7 @@ fun StudyControlPage(a: Account, back: () -> Unit) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var ask by remember { mutableStateOf("") }   // إدخال الرمز لإلغاء الوضع الآمن
     var showApps by remember { mutableStateOf(true) }
-    val mode = cfg.optString("mode", "deny"); val ap = cfg.optJSONObject("ap") ?: JSONObject()
+    val mode = cfg.optString("mode", "allow"); val ap = cfg.optJSONObject("ap") ?: JSONObject()
 
     suspend fun load() {
         if (key == null) { loading = false; return }
@@ -161,7 +161,7 @@ fun StudyControlPage(a: Account, back: () -> Unit) {
                     }
                     Box(Modifier.weight(1f)) { ChipFill("إلغاء الوقت", false) { saveCfg(JSONObject(cfg.toString()).put("until", 0).put("rem", 0).put("dur", 0)) } }
                     Box(Modifier.weight(1f)) { ChipFill("سحب الصلاحية", false) {
-                        saveCfg(JSONObject().put("until", 0).put("rem", 0).put("dur", 0).put("mode", "deny").put("ap", JSONObject()))
+                        saveCfg(JSONObject().put("until", 0).put("rem", 0).put("dur", 0).put("mode", "allow").put("ap", JSONObject()))
                     } }
                 }
             }
@@ -199,11 +199,11 @@ fun StudyControlPage(a: Account, back: () -> Unit) {
             T("تطبيقات جهاز ابنك", 17.sp, FontWeight.ExtraBold)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { ChipFill("أمنع المحدد", mode == "deny") { saveCfg(JSONObject(cfg.toString()).put("mode", "deny")) } }
-                Box(Modifier.weight(1f)) { ChipFill("أسمح بالمحدد فقط", mode == "allow") { saveCfg(JSONObject(cfg.toString()).put("mode", "allow")) } }
+                Box(Modifier.weight(1f)) { ChipFill("أمنع المحدد فقط", mode == "deny") { saveCfg(JSONObject(cfg.toString()).put("mode", "deny")) } }
+                Box(Modifier.weight(1f)) { ChipFill("أقفل الكل إلا المسموح", mode == "allow") { saveCfg(JSONObject(cfg.toString()).put("mode", "allow")) } }
             }
             Spacer(Modifier.height(4.dp))
-            T(if (mode == "deny") "التطبيقات المفعّلة تحت ممنوعة وقت الدراسة" else "التطبيقات المفعّلة تحت هي المسموحة فقط وقت الدراسة", 12.sp, color = p.tx2)
+            T(if (mode == "deny") "التطبيقات المفعّلة تحت ممنوعة وقت الدراسة، والباقي مفتوح" else "كل تطبيقات الجهاز مقفولة وقت الدراسة، إلا اللي تفعّلها تحت (المسموحة)", 12.sp, color = p.tx2)
             val list = apps.keys().asSequence().toList().mapNotNull { k -> apps.optJSONObject(k)?.let { k to it } }.sortedWith(compareBy({ it.second.optInt("h") }, { it.second.optString("n") }))
             if (list.isEmpty()) { Spacer(Modifier.height(8.dp)); T("بانتظار جهاز الطالب حتى يرسل قائمة التطبيقات (تظهر خلال دقائق من فتح التطبيق عنده)", 13.sp, color = p.tx2) }
             list.forEach { (pk, o) ->
