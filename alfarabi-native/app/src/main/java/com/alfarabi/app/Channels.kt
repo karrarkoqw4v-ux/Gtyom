@@ -52,7 +52,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     var member by remember(ch) { mutableStateOf(ch != null && (isMember(ch, a) || isSys(ch) || (a.role == "student" && a.grade.isNotEmpty() && ch.s("gr") == a.grade))) }
     val key = "u" + Net.okKey(a.uid)
     var muted by remember(ch) { mutableStateOf(ch?.o?.optJSONObject("mu")?.has(key) == true) }
-    val noCm = ch?.s("nc") == "1"; val noRx = ch?.s("nr") == "1"
+    val noCm = ch?.s("nc") == "1"; val noRx = ch?.s("nr") == "1"; val paused = ch?.s("ps") == "1"
     val list = rememberLazyListState()
     /* تسجيل المشاهدة مثل الويب: vw/u<uid> */
     LaunchedEffect(posts.size) {
@@ -205,7 +205,10 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
             }
         }
         if (err.isNotEmpty()) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
-        if (owner && composing) {
+        if (paused) Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x22D03A2E)).padding(12.dp), contentAlignment = Alignment.Center) {
+            T("القناة موقوفة مؤقتاً من الإدارة", 14.sp, FontWeight.ExtraBold, Color(0xFFD03A2E))
+        }
+        if (owner && composing && (!paused || a.role == "admin")) {
             if (img.isNotEmpty()) Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 NetImage(img, Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))); Spacer(Modifier.width(8.dp))
                 T("إزالة الصورة", 14.sp, FontWeight.Bold, p.acc, Modifier.clickable { img = "" }.padding(6.dp))

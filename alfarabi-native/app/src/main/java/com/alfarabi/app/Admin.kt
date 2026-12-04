@@ -177,7 +177,7 @@ fun adminItems(a: Account) = listOf(
     Triple("الجدول الأسبوعي", Ic.cal, "ad_sched"), Triple("الإعلانات المدرسية", Ic.mega, "ad_ann"), Triple("العطل والدوام", Ic.cal, "ad_days"),
     Triple("درجات الامتحانات", Ic.star, "ad_rec:g"), Triple("غيابات الطلبة", Ic.absent, "ad_rec:a"), Triple("تحاضير الدروس", Ic.clip, "ad_rec:lp"),
     Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("توثيق حسابات المدرسين", Ic.badge, "ad_ver"),
-    Triple("حسابات المستخدمين", Ic.id, "ad_acc"), Triple("صفحة المدرسة", Ic.school, "ad_page"), Triple("منشورات المدرسة", Ic.image, "ad_posts"), Triple("الكروبات (الصورة والوصف والروابط)", Ic.users, "ad_groups"), Triple("بلاغات الطلبة", Ic.shield, "reports"), Triple("مستوى الطلاب", Ic.star, "ad_level"), Triple("بيانات دخول الإدارة", Ic.key, "ad_pass")
+    Triple("حسابات المستخدمين", Ic.id, "ad_acc"), Triple("صفحة المدرسة", Ic.school, "ad_page"), Triple("منشورات المدرسة", Ic.image, "ad_posts"), Triple("الكروبات (الصورة والوصف والروابط)", Ic.users, "ad_groups"), Triple("قنوات المواد", Ic.channel, "ad_ch"), Triple("بلاغات الطلبة", Ic.shield, "reports"), Triple("مستوى الطلاب", Ic.star, "ad_level"), Triple("بيانات دخول الإدارة", Ic.key, "ad_pass")
 )
 
 /** حساب إدارة واحد للقسمين: التبديل بين المتوسطة والإعدادية بدون تسجيل خروج */

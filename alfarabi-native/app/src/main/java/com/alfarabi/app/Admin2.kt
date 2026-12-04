@@ -92,3 +92,50 @@ fun AdminLevel(a: Account, back: () -> Unit) {
     }
     if (pick) PickSheet("طلاب " + gradeName(g), studentsOf(g), st, { pick = false }) { st = it; pick = false }
 }
+
+/** قنوات المواد للإدارة: توثيق، إيقاف مؤقت، فتح، حذف */
+@Composable
+fun AdminChannels(a: Account, nav: Nav, back: () -> Unit) {
+    val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
+    var tick by remember { mutableIntStateOf(0) }; var f by remember { mutableIntStateOf(0) }; var sure by remember { mutableStateOf("") }; var msg by remember { mutableStateOf("") }
+    tick.let { }
+    val all = Store.recs.filter { it.k == "ch" }.sortedByDescending { it.ts }
+    val list = when (f) { 1 -> all.filter { it.s("vf") == "1" || isSys(it) }; 2 -> all.filter { it.s("ps") == "1" }; else -> all }
+    fun flip(ch: Rec, k: String) {
+        val on = ch.s(k) != "1"
+        scope.launch {
+            if (withContext(Dispatchers.IO) { Store.setRec(c, ch.id, k, if (on) "\"1\"" else "null") }) { if (on) ch.o.put(k, "1") else ch.o.remove(k); msg = ""; tick++ } else msg = "ما انحفظ، تأكد من الإنترنت"
+        }
+    }
+    Scroll {
+        PageHead("قنوات المواد", "كل قنوات المدرسين بمكان واحد", back)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("الكل (${all.size})", "الموثّقة", "الموقوفة (${all.count { it.s("ps") == "1" }})").forEachIndexed { i, l -> Box(Modifier.weight(1f)) { ChipFill(l, f == i) { f = i } } }
+        }
+        if (msg.isNotEmpty()) Msg(msg)
+        if (list.isEmpty()) T("ماكو قنوات هنا", 15.sp, FontWeight.SemiBold, p.tx2, Modifier.fillMaxWidth().padding(20.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
+        list.forEach { ch ->
+            Glass(Modifier.fillMaxWidth(), onClick = { nav.go(Route("chan", ch.id, ch.s("cn"))) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(ch.s("img"), ch.s("cn"), 50.dp); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        T(ch.s("cn") + (if (ch.s("vf") == "1" || isSys(ch)) " ✔" else ""), 16.sp, FontWeight.ExtraBold, lines = 1)
+                        T(listOfNotNull(ch.s("on").ifEmpty { null }, ch.s("gr").ifEmpty { null }?.let { gradeName(it) }, "${ch.o.optJSONObject("m")?.length() ?: 0} مشترك").joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
+                    }
+                    if (ch.s("ps") == "1") T("موقوفة", 12.5.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color(0xFFD03A2E),
+                        Modifier.clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0x22D03A2E)).padding(horizontal = 10.dp, vertical = 3.dp))
+                }
+                if (!isSys(ch)) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    @Composable fun Act(t: String, col: androidx.compose.ui.graphics.Color, m: Modifier, on: () -> Unit) =
+                        T(t, 13.5.sp, FontWeight.ExtraBold, col, m.clip(RoundedCornerShape(50)).background(p.gl2).clickable { on() }.padding(vertical = 8.dp), lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center)
+                    Act(if (ch.s("vf") == "1") "إلغاء التوثيق" else "توثيق ✔", p.tx, Modifier.weight(1f)) { flip(ch, "vf") }
+                    Act(if (ch.s("ps") == "1") "تشغيل" else "إيقاف مؤقت", p.tx, Modifier.weight(1f)) { flip(ch, "ps") }
+                    Act(if (sure == ch.id) "متأكد؟" else "حذف", androidx.compose.ui.graphics.Color(0xFFD03A2E), Modifier.weight(0.8f)) {
+                        if (sure != ch.id) { sure = ch.id; return@Act }
+                        scope.launch { if (withContext(Dispatchers.IO) { Store.delRec(c, ch.id) }) { sure = ""; tick++ } else msg = "ما انحذفت" }
+                    }
+                }
+            }
+        }
+    }
+}

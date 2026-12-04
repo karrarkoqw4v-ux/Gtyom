@@ -448,6 +448,16 @@ class AppTest {
         assertEquals(listOf("www.google.com", "https://x.iq/a?b=1", "n.m/math3"), l.map { it.second })
     }
 
+    @Test fun adminChannels() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("الإدارة"); click("قنوات المواد"); wait("قناة الرياضيات"); shot("89_admin_channels")
+        click("إيقاف مؤقت")
+        rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/ps" && it.second == "\"1\"" } }
+        wait("موقوفة"); click("توثيق ✔")
+        rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/vf" } }
+        shot("89b_admin_channels_done")
+    }
+
     @Test fun adminGroupEditAndStage() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
         click("القسم الإعدادي"); wait("الرابع"); shot("87_admin_stage_prep"); assertEquals("prep", Store.session(ctx())?.o?.optString("stage"))
