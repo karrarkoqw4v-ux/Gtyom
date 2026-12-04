@@ -116,6 +116,10 @@ class AppTest {
     private fun wait(text: String) = try { rule.waitUntil(25000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { try { shot("FAIL_" + text.take(12)) } catch (_: Throwable) {}
         val seen = try { rule.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString { t -> t.text }.ifEmpty { null } }.take(40) } catch (_: Throwable) { emptyList() }
         throw AssertionError("waited for [$text]; screen shows: $seen", e) }
+    private fun tab(t: String) {
+        repeat(5) { if (rule.onAllNodesWithText("مساء", substring = true).fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithText("صباح", substring = true).fetchSemanticsNodes().isEmpty()) Espresso_back() }
+        click(t)
+    }
     private fun click(text: String) {
         wait(text)
         val exact = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -161,16 +165,16 @@ class AppTest {
 
     @Test fun studentScreens() {
         host(student); wait("حصص اليوم"); shot("10_home")
-        click("الجدول"); wait("الجدول الأسبوعي"); shot("11_schedule")
-        click("الدرجات"); wait("92"); shot("12_grades")
+        tab("الجدول"); wait("الجدول الأسبوعي"); shot("11_schedule")
+        tab("الدرجات"); wait("92"); shot("12_grades")
         assertTrue(rule.onAllNodesWithText("محمد كاظم", substring = true).fetchSemanticsNodes().isEmpty())   // درجات غيره ما تطلع له
-        click("المزيد"); shot("13_more")
+        tab("المزيد"); shot("13_more")
         click("الغيابات"); wait("غياب يوم"); shot("14_absence")
         Espresso_back(); wait("صفحة المدرسة"); shot("15_back_to_more")
         click("الإعدادات"); shot("16_settings")
-        Espresso_back(); click("الرئيسية"); click("الإعلانات"); wait("عطلة رسمية"); shot("17_anns")
+        Espresso_back(); tab("الإعلانات"); wait("عطلة رسمية"); shot("17_anns")
         Espresso_back(); wait("حصص اليوم")
-        click("المزيد"); click("صفحة المدرسة"); wait("طالب ·"); shot("18_school")
+        tab("المزيد"); click("صفحة المدرسة"); wait("طالب ·"); shot("18_school")
         Espresso_back(); wait("الجدول الأسبوعي")
     }
 
@@ -188,16 +192,16 @@ class AppTest {
 
     @Test fun teacherScreens() {
         host(teacher); wait("حصص اليوم"); shot("30_teacher_home")
-        click("التحاضير"); shot("31_teacher_plans")
-        click("المحادثات"); wait("علي صادق"); shot("32_teacher_chats")
-        click("الرئيسية"); click("الدرجات"); wait("محمد كاظم"); shot("33_teacher_grades")
+        tab("التحاضير"); shot("31_teacher_plans")
+        tab("المحادثات"); wait("علي صادق"); shot("32_teacher_chats")
+        tab("الدرجات"); wait("محمد كاظم"); shot("33_teacher_grades")
     }
 
     @Test fun parentScreens() {
         host(parent); wait("حصص اليوم"); shot("40_parent_home")
-        click("الدرجات"); wait("92"); shot("41_parent_grades")
-        click("المحادثات"); wait("كروب ولي الأمر"); shot("42_parent_chats")
-        click("المزيد"); click("تفاصيل الطالب"); wait("المستوى"); shot("43_parent_kid")
+        tab("الدرجات"); wait("92"); shot("41_parent_grades")
+        tab("المحادثات"); wait("كروب ولي الأمر"); shot("42_parent_chats")
+        tab("المزيد"); click("تفاصيل الطالب"); wait("المستوى"); shot("43_parent_kid")
     }
 
     @Test fun prepStageGrades() {
@@ -235,7 +239,7 @@ class AppTest {
 
     @Test fun teacherStageGroupsAndEvals() {
         host(teacher); click("المحادثات"); wait(ChatApi.roomName("1")); wait(ChatApi.roomName("2")); shot("36_teacher_stage_groups")
-        click("المزيد"); click("تقييم الطلاب"); wait("حفظ التقييم")
+        tab("المزيد"); click("تقييم الطلاب"); wait("حفظ التقييم")
         click("اختر الطالب"); click("محمد كاظم جواد"); click("جيد جداً"); click("حفظ التقييم")
         rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") && it.second.contains("\"k\":\"ev\"") } }
         val r = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
@@ -260,7 +264,7 @@ class AppTest {
         click("ليل"); click("عريض"); click("20"); shot("70_custom")
         Espresso_back(); click("إعدادات المحادثة"); click("المحادثات الخاصة"); wait("خلفية المحادثة"); click("غابة"); shot("70b_custom_dm")
         assertEquals(2, ChatStyle.load(ctx(), "d111~901").wall); assertEquals(3, ChatStyle.load(ctx(), "3").wall)
-        click("المحادثات"); click("كروب الثالث متوسط"); wait("الواجب للصفحة")
+        tab("المحادثات"); click("كروب الثالث متوسط"); wait("الواجب للصفحة")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("رسالة بالتصميم الجديد")
         rule.onNodeWithContentDescription("إرسال").performClick()
         rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/g3/m") } }
@@ -281,7 +285,7 @@ class AppTest {
 
     @Test fun elearnStudentAndModeration() {
         host(student); wait("الدراسة الإلكترونية"); click("الدراسة الإلكترونية"); wait("كروب صفك"); shot("95_elearn_page")
-        click("الدراسة الإلكترونية · الثالث متوسط"); wait("مرحباً بك في الدراسة الإلكترونية"); shot("96_elearn_room")
+        click("الدراسة الإلكترونية · الثالث متوسط"); wait("اكتب"); shot("96_elearn_room")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("سؤال بالدراسة الإلكترونية")
         rule.onNodeWithContentDescription("إرسال").performClick()
         rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/ge3/m") } }
@@ -316,7 +320,7 @@ class AppTest {
     @Test fun teacherExtraGradeAcrossStages() {
         val t = Account(JSONObject("""{"role":"teacher","name":"سعد كريم جاسم","accountId":"T1001","grade":"3","xg":"4","subject":"العربي","createdAt":901,"email":"t"}"""))
         assertEquals(listOf("1", "2", "3", "4"), t.stageGrades)
-        host(t); click("المحادثات"); wait(ChatApi.roomName("4")); shot("64_teacher_xg_groups")
+        host(t); tab("المحادثات"); wait(ChatApi.roomName("4")); shot("64_teacher_xg_groups")
     }
 
     @Test fun studentFriendsList() {
@@ -324,7 +328,7 @@ class AppTest {
     }
 
     @Test fun schoolPostBar() {
-        host(student, dark = true); click("المزيد"); click("صفحة المدرسة"); wait("تربية هادفة")
+        host(student, dark = true); tab("المزيد"); click("صفحة المدرسة"); wait("تربية هادفة")
         rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("أعجبني"))
         shot("70_post_bar_dark")
         rule.onNodeWithText("أعجبني").performTouchInput { longClick() }; shot("71_post_react_pick")
@@ -354,7 +358,7 @@ class AppTest {
 
     @Test fun channelOwnerDesign() {
         val t2 = Account(JSONObject("""{"role":"teacher","name":"علي صادق محمد","accountId":"T1002","grade":"3","subject":"الرياضيات","createdAt":902,"email":"t2"}"""))
-        host(t2); click("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("25b_channel_owner")
+        host(t2); tab("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("25b_channel_owner")
         click("الوسائط"); shot("25c_channel_media"); click("المنشورات")
         click("منشور جديد"); wait("اكتب منشوراً للقناة"); shot("25d_channel_compose")
         click("تعديل القناة"); wait("تعليقات الطلاب"); shot("25e_channel_edit")
@@ -384,7 +388,7 @@ class AppTest {
     }
 
     @Test fun darkChannelAndProfile() {
-        host(student, dark = true); click("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("52_dark_channel")
+        host(student, dark = true); tab("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("52_dark_channel")
     }
 
     @Test fun darkHome() { host(student, dark = true); wait("حصص اليوم"); shot("50_dark_home") }
@@ -432,13 +436,13 @@ class AppTest {
     }
 
     @Test fun adminLoginAndManage() {
-        host(null); click("الإدارة"); shot("30_admin_login")
+        host(null); tab("الإدارة"); shot("30_admin_login")
         val f = rule.onAllNodes(hasSetTextAction())
         f[0].performTextInput("test@school.iq"); f[1].performTextInput("wrong")
         click("دخول"); wait("غير صحيحة")
         f[1].performTextClearance(); f[1].performTextInput("secret123")
         click("دخول"); wait("إدارة المدرسة"); shot("31_admin_home")
-        repeat(5) { if (rule.onAllNodesWithText("لوحة الإدارة").fetchSemanticsNodes().isEmpty()) { Thread.sleep(500); click("الإدارة") } }
+        repeat(5) { if (rule.onAllNodesWithText("لوحة الإدارة").fetchSemanticsNodes().isEmpty()) { Thread.sleep(500); tab("الإدارة") } }
         wait("لوحة الإدارة"); shot("32_admin_panel")
         click("الطلاب"); click("الثالث"); wait("حيدر علي حسين"); shot("33_admin_students")
         click("إضافة طالب"); wait("إضافة طالب ·")
@@ -501,7 +505,7 @@ class AppTest {
     }
 
     @Test fun chatDesignDark() {
-        host(student, dark = true); click("المحادثات"); wait("زملاؤك"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
+        host(student, dark = true); tab("المحادثات"); wait("زملاؤك"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
     }
 
     @Test fun chatDm() {
@@ -515,14 +519,14 @@ class AppTest {
 
     @Test fun adminBackup() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("النسخة الاحتياطية"); wait("تشمل النسخة"); shot("89c_admin_backup")
+        tab("الإدارة"); click("النسخة الاحتياطية"); wait("تشمل النسخة"); shot("89c_admin_backup")
         val n = puts.size; click("حفظ ومشاركة النسخة"); wait("تم تجهيز النسخة")
         assertEquals(n, puts.size)   // قراءة فقط
     }
 
     @Test fun adminChannels() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("قنوات المواد"); wait("قناة الرياضيات"); shot("89_admin_channels")
+        tab("الإدارة"); click("قنوات المواد"); wait("قناة الرياضيات"); shot("89_admin_channels")
         click("إيقاف مؤقت")
         rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/ps" && it.second == "\"1\"" } }
         wait("موقوفة"); click("توثيق ✔")
@@ -533,7 +537,7 @@ class AppTest {
     @Test fun adminGroupEditAndStage() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
         click("القسم الإعدادي"); wait("الرابع"); shot("87_admin_stage_prep"); assertEquals("prep", Store.session(ctx())?.o?.optString("stage"))
-        click("الإدارة")
+        tab("الإدارة")
         click("القسم المتوسط"); click("الكروبات"); wait("اختر الكروب"); click("كروب الثالث متوسط"); wait("أرقام التواصل"); shot("88_group_edit")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("رابط تلكرام: t.me/alfarabi ")
         click("حفظ التعديلات")
@@ -545,7 +549,7 @@ class AppTest {
 
     @Test fun adminScheduleAndStatus() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("الجدول الأسبوعي"); click("الثالث"); wait("حفظ جدول"); shot("35_admin_sched")
+        tab("الإدارة"); click("الجدول الأسبوعي"); click("الثالث"); wait("حفظ جدول"); shot("35_admin_sched")
         click("حفظ جدول الأحد"); rule.waitUntil(20000) { puts.any { it.first == "school/schedule/3/days/الأحد" } }
         assertTrue(puts.last { it.first == "school/schedule/3/days/الأحد" }.second.contains("رياضيات"))
         rule.runOnIdle { }
@@ -553,7 +557,7 @@ class AppTest {
 
     @Test fun adminSchoolPosts() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("منشورات المدرسة"); wait("المنشورات ("); shot("63_admin_posts")
+        tab("الإدارة"); click("منشورات المدرسة"); wait("المنشورات ("); shot("63_admin_posts")
         click("منشور جديد"); wait("المعرض"); shot("66_composer_pick")
         click("منشور نصي"); wait("A+")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("رحلة مدرسية يوم الخميس")
@@ -565,12 +569,12 @@ class AppTest {
 
     @Test fun adminRecordsAndAnns() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("الإدارة"); click("درجات الامتحانات"); click("الثالث"); wait("92"); shot("36_admin_grades")
+        tab("الإدارة"); click("درجات الامتحانات"); click("الثالث"); wait("92"); shot("36_admin_grades")
     }
 
     @Test fun schoolPageFacebook() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        click("المدرسة"); wait("التفاصيل"); wait("اكتب شي للطلاب"); shot("60_school_admin")
+        tab("المدرسة"); wait("التفاصيل"); wait("اكتب شي للطلاب"); shot("60_school_admin")
         click("حول"); wait("نظرة عامة"); shot("61_school_about")
         click("الصور"); shot("62_school_photos")
     }
@@ -582,13 +586,13 @@ class AppTest {
 
     @Test fun studentVotesInPoll() {
         Store.refreshSchool(ctx()); host(student)
-        click("المحادثات"); click("كروب الثالث متوسط"); wait("متى تفضّلون"); shot("38_poll")
+        tab("المحادثات"); click("كروب الثالث متوسط"); wait("متى تفضّلون"); shot("38_poll")
         click("الثلاثاء"); rule.waitUntil(20000) { puts.any { it.first.startsWith("votes/g3/m4/u111") } }
         assertEquals("1", puts.last { it.first.startsWith("votes/g3/m4/u111") }.second)
     }
 
     @Test fun studentDirectMessages() {
         Store.refreshSchool(ctx()); host(student)
-        click("المحادثات"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
+        tab("المحادثات"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
     }
 }

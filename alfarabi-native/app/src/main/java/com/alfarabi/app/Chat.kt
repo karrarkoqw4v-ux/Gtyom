@@ -322,11 +322,11 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 }
             }
             if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
+            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = p.acc, modifier = Modifier.size(22.dp)) }
             if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
-          if (isELearn(room)) Box(Modifier.align(Alignment.TopCenter).zIndex(2f)) { ELearnWelcome() }
           CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {

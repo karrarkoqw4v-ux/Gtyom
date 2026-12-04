@@ -76,6 +76,7 @@ object Sync {
     private fun mine(g: String, u: U): Boolean = when {
         g.startsWith("dsup_") -> g == "dsup_" + u.uid || u.role == "admin"
         g.startsWith("d") -> g.substring(1).split("~").contains(u.uid)
+        isELearn(g) -> when (u.role) { "student" -> eGrade(g) == u.grade; "teacher" -> eGrade(g) in u.stage || eGrade(g) == u.grade; else -> false }
         u.role == "admin" -> false
         u.role == "parent" -> g == "p"
         u.role == "teacher" -> g in u.stage || g == u.grade
@@ -157,6 +158,17 @@ object Sync {
             val ts = m.optLong("ts"); if (ts > mx) mx = ts
             val cv = m.optString("c", "")
             val cid = m.opt("cid")?.toString() ?: ""
+            if (cv == "gce") { Notifier.cancel(c, "call"); android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.ended(cid.toLongOrNull() ?: 0L) }; continue }
+            if (cv == "gcr") {
+                val age0 = System.currentTimeMillis() - ts
+                if (age0 <= 90_000 && m.opt("u")?.toString() != u.uid && calls["g$cid"] == null) {
+                    calls["g$cid"] = true
+                    val uid = m.opt("u")?.toString() ?: ""; val nm = m.optString("n", "المدرّس")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.incoming(g, nm, uid, cid.toLongOrNull() ?: 0L) }
+                    if (!AppState.fg) Notifier.groupCall(c, nm, photoOf(c, base, uid), cid, g)
+                }
+                continue
+            }
             if (cv == "ca" || cv == "cd" || cv == "ce") { if (calls.remove(cid) != null) Notifier.cancel(c, "call"); continue }
             if (ts <= last || m.opt("u")?.toString() == u.uid) continue
             val age = System.currentTimeMillis() - ts

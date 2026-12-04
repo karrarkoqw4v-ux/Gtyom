@@ -195,6 +195,24 @@ object Notifier {
         try { nm(c).notify(ID_CALL, n) } catch (_: Throwable) {}
     }
 
+    fun groupCall(c: Context, name: String, photo: String, cid: String, g: String) {
+        init(c)
+        if (!enabled(c)) return
+        val av = avatar(photo, name)
+        val open = openApp(c, "call", "call")
+        val b = builder(c, CH_CALL)
+            .setSmallIcon(R.drawable.ic_stat_school).setLargeIcon(av)
+            .setContentTitle("درس مباشر · " + name).setContentText("المدرّس بدأ اتصال جماعي — اضغط للانضمام")
+            .setSubText("ثانوية الفارابي").setColor(0xFF12A47B.toInt())
+            .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setAutoCancel(true)
+            .setContentIntent(open).setFullScreenIntent(open, true).setTimeoutAfter(90_000)
+            .addAction(0, "انضمام", open)
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX).setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
+        val n = try { b.build() } catch (_: Throwable) { return }
+        n.flags = n.flags or Notification.FLAG_INSISTENT
+        try { nm(c).notify(ID_CALL, n) } catch (_: Throwable) {}
+    }
+
     // ---------- الرسائل (تتجمع بكل محادثة مثل واتساب) ----------
     fun message(c: Context, tag: String, conv: String, isGroup: Boolean, sender: String, photo: String, text: String, ts: Long) {
         init(c)

@@ -29,30 +29,9 @@ fun ELearnPage(a: Account, nav: Nav, back: () -> Unit) {
     val grades = when (a.role) { "student" -> listOfNotNull(a.grade.takeIf { it.isNotEmpty() }); else -> a.stageGrades }
     Scroll {
         PageHead("الدراسة الإلكترونية", "حصص ومحادثات الدراسة عن بعد", back)
-        Glass(Modifier.fillMaxWidth(), pad = 16.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Badge(Ic.cap, Tints[2 % Tints.size].first, Tints[2 % Tints.size].second, 48.dp); Spacer(Modifier.width(12.dp))
-                Column { T("مرحباً بك في الدراسة الإلكترونية", 17.sp, FontWeight.ExtraBold); T("شارك الأسئلة والملفات وتابع شرح المدرّسين", 13.sp, FontWeight.SemiBold, p.tx2) }
-            }
-        }
         if (grades.isEmpty()) Empty("ما انحدد صفك بعد")
         ListCard(grades.mapIndexed { i, g -> val room = "e$g"
             Row3(ChatApi.roomName(room), Ic.cap, i + 2, if (a.role == "student") "كروب صفك" else "كروب " + gradeName(g), img = ChatApi.groupImg(room)) { nav.go(Route("room", room, ChatApi.roomName(room))) } })
-    }
-}
-
-/** رسالة الترحيب: تطلع أول ما يدخل الكروب وبعد ثواني تروح */
-@Composable
-fun ELearnWelcome() {
-    var show by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(3500); show = false }
-    if (show) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
-        Glass(Modifier.fillMaxWidth(), pad = 14.dp, onClick = { show = false }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Badge(Ic.cap, Tints[2 % Tints.size].first, Tints[2 % Tints.size].second, 40.dp); Spacer(Modifier.width(10.dp))
-                T("مرحباً بك في الدراسة الإلكترونية", 16.sp, FontWeight.ExtraBold)
-            }
-        }
     }
 }
 

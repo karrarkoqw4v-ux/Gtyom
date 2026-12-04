@@ -93,11 +93,11 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
                 else PageScreen(r, a, nav, dark, onDark, onLogout)
             }
         }
-        if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
     ViewerOverlay()
     ComposerOverlay(a)
         CallOverlay(a)
+        GroupCallOverlay(a)
         WhatsNew()
     }
 }
@@ -130,6 +130,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "chan" -> ChannelPage(a, r.arg, r.title, back)
         "ministry" -> MinistryPage(a, nav, back)
         "min" -> MinistryView(r.arg, r.title, back)
+        "more" -> MorePage(a, nav, back)
         "elearn" -> ELearnPage(a, nav, back)
         "gmem" -> MembersPage(r.arg, r.title, back)
         "ctl" -> if (Ctl.SOON) { val c = androidx.compose.ui.platform.LocalContext.current; LaunchedEffect(Unit) { Notifier.soon(c); back() } } else StudyControlPage(a, back)
@@ -179,7 +180,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
 /** حاوية صفحة قابلة للتمرير مع مساحة للشريط السفلي */
 @Composable
 fun Scroll(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 120.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).navigationBarsPadding().padding(top = 10.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
 }
 
@@ -254,9 +255,9 @@ fun Home(a: Account, nav: Nav) {
         TodayCard(grade, nav)
         val tiles = when (a.role) {
             "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
-                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
-            else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList())
+                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"), Triple("المزيد", Ic.grid, "more"))
+            else -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList()) + listOf(Triple("المزيد", Ic.grid, "more"))
         }
         tiles.filter { it.third !in Remote.hide }.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -300,9 +301,9 @@ fun TodayCard(grade: String, nav: Nav) {
 }
 
 @Composable
-fun MorePage(a: Account, nav: Nav) {
+fun MorePage(a: Account, nav: Nav, back: (() -> Unit)? = null) {
     Scroll {
-        PageHead("المزيد", "", null)
+        PageHead("المزيد", "", back)
         Glass(Modifier.fillMaxWidth(), pad = 14.dp, onClick = { nav.go(Route("account")) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 UserAvatar(a.uid, a.name, 54.dp, admin = a.role == "admin")

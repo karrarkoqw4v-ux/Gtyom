@@ -240,6 +240,16 @@ fun AdminHome(a: Account, nav: Nav) {
                 }
             }
         }
+        listOf(Triple("الإدارة", Ic.shield, "manage"), Triple("المحادثات", Ic.chat, "chats"), Triple("المدرسة", Ic.school, "school"), Triple("المزيد", Ic.grid, "more")).chunked(2).forEachIndexed { ri, row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { ci, t ->
+                    val ti = Tints[(ri * 2 + ci + 3) % Tints.size]
+                    Glass(Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
+                        Badge(t.second, ti.first, ti.second, 42.dp); Spacer(Modifier.height(10.dp)); T(t.first, 15.sp, FontWeight.ExtraBold)
+                    }
+                }
+            }
+        }
     }
 }
 
