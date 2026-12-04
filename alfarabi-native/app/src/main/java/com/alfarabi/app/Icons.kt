@@ -39,6 +39,8 @@ object Ic {
     val info = v("info", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 11v5", "M12 8h.01")
     val refresh = v("refresh", "M21 12a9 9 0 1 1-3-6.7", "M21 4v5h-5")
     val id = v("id", "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M6 16a3 3 0 0 1 6 0", "M14 9h4", "M14 13h3")
+    val video = v("video", "M3 7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z", "M15 10l6-3v10l-6-3")
+    val cap = v("cap", "M2 9l10-5 10 5-10 5z", "M6 11.5V16c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5v-4.5", "M22 9v6")
     val lock = v("lock", "M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4")
     val teacher = v("teacher", "M3 4h18v12H3z", "M8 20h8", "M12 16v4", "M7 8h6", "M7 11h4")
     val shield = v("shield", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z")

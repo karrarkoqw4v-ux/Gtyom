@@ -113,7 +113,7 @@ object GroupMeta {
     fun desc(g: String) = of(g).optString("desc")
     fun phones(g: String): List<Pair<String, String>> = Net.list(of(g).opt("phones")).mapNotNull { (it as? JSONObject)?.let { x -> x.optString("t") to x.optString("v") }?.takeIf { p -> p.second.isNotBlank() } }
     fun links(g: String): List<Pair<String, String>> = Net.list(of(g).opt("links")).mapNotNull { (it as? JSONObject)?.let { x -> x.optString("t") to x.optString("u") }?.takeIf { p -> p.second.isNotBlank() } }
-    fun members(g: String): Int = (Store.school?.students?.count { Match.gradeEq(it.grade, g) } ?: 0) + (Store.school?.teachers?.count { t -> t.grade.contains(g) } ?: 0)
+    fun members(g0: String): Int { val g = if (isELearn(g0)) eGrade(g0) else g0; return (Store.school?.students?.count { Match.gradeEq(it.grade, g) } ?: 0) + (Store.school?.teachers?.count { t -> t.grade.contains(g) } ?: 0) }
 }
 
 @Composable
@@ -133,7 +133,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
     val posts = all.filter { !it.deleted && (it.role == "teacher" || it.role == "admin") && (it.text.length > 1 || it.poll || it.img.isNotEmpty()) }.reversed()
     var tab by remember { mutableStateOf("m") }
     Scroll {
-        Row { BackCircle(back); Spacer(Modifier.weight(1f)); if (a.role == "admin") Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).clickable { nav.go(Route("gedit", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("تعديل", 14.sp, FontWeight.ExtraBold, p.acc) } }
+        Row { BackCircle(back); Spacer(Modifier.weight(1f)); if (a.role == "admin") { Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).clickable { nav.go(Route("gmem", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("إدارة الأعضاء", 14.sp, FontWeight.ExtraBold, p.acc) }; Spacer(Modifier.width(8.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).clickable { nav.go(Route("gedit", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("تعديل", 14.sp, FontWeight.ExtraBold, p.acc) } } }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(118.dp).shadow(14.dp, CircleShape).clip(CircleShape).clickable(enabled = img.isNotEmpty()) { Viewer.img = img }) { Avatar(img, name, 118.dp) }
             Spacer(Modifier.height(12.dp))
@@ -262,7 +262,7 @@ fun GroupEditPage(g: String, back: () -> Unit) {
                 val ph = JSONArray(phones.filter { it.second.isNotBlank() }.map { JSONObject().put("t", it.first.trim()).put("v", it.second.trim()) })
                 val lk = JSONArray(links.filter { it.second.isNotBlank() }.map { JSONObject().put("t", it.first.trim()).put("u", it.second.trim()) })
                 val ok = withContext(Dispatchers.IO) {
-                    val base = "school/groups/" + Net.okKey(g)
+                    val base = (if (isELearn(g)) "school/elearn/" else "school/groups/") + Net.okKey(g)
                     Net.put(c, "$base/name", Net.str(name.trim())) && Net.put(c, "$base/desc", Net.str(desc.trim())) &&
                         Net.put(c, "$base/phones", ph.toString()) && Net.put(c, "$base/links", lk.toString()) &&
                         (newImg?.let { Net.put(c, "$base/img", Net.str(it)) } ?: true)

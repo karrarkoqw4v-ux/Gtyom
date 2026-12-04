@@ -120,14 +120,17 @@ object Store {
             Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("v") else it.toString() },
             Net.list(info.opt("phones")).map { if (it is JSONObject) it.optString("t") else "" },
             o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { i.toString() to it } }.toMap()
-                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("name")?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(); else -> emptyMap() } },
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("name")?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap(); else -> emptyMap() } } +
+                (o.optJSONObject("elearn")?.let { el -> el.keys().asSequence().mapNotNull { k -> el.optJSONObject(k)?.optString("name")?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap() } ?: emptyMap()),
             info.optJSONObject("schoolDays")?.let { d -> d.keys().asSequence().associateWith { k -> (d.optJSONObject(k)?.optString("status") ?: "") to (d.optJSONObject(k)?.optString("note") ?: "") } } ?: emptyMap(),
             info.optString("bio"), Net.objs(info.opt("links")).map { it.optString("t") to it.optString("u") },
             o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.optString("img")?.takeIf { it.length > 8 }?.let { i.toString() to it } }.toMap()
-                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("img")?.takeIf { it.length > 8 }?.let { k to it } }.toMap(); else -> emptyMap() } },
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.optString("img")?.takeIf { it.length > 8 }?.let { k to it } }.toMap(); else -> emptyMap() } } +
+                (o.optJSONObject("elearn")?.let { el -> el.keys().asSequence().mapNotNull { k -> el.optJSONObject(k)?.optString("img")?.takeIf { it.length > 8 }?.let { k to it } }.toMap() } ?: emptyMap()),
             info.optString("cover"), info.optJSONObject("loc")?.optString("t") ?: "",
             o.opt("groups").let { gr -> when (gr) { is org.json.JSONArray -> (0 until gr.length()).mapNotNull { i -> gr.optJSONObject(i)?.let { i.toString() to it } }.toMap()
-                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.let { k to it } }.toMap(); else -> emptyMap() } })
+                is JSONObject -> gr.keys().asSequence().mapNotNull { k -> gr.optJSONObject(k)?.let { k to it } }.toMap(); else -> emptyMap() } } +
+                (o.optJSONObject("elearn")?.let { el -> el.keys().asSequence().mapNotNull { k -> el.optJSONObject(k)?.let { k to it } }.toMap() } ?: emptyMap()))
     }
 }
 

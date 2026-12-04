@@ -1,5 +1,7 @@
 package com.alfarabi.app
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,7 +48,9 @@ data class Msg(val id: Long, val uid: String, val name: String, val role: String
                /** مشاركة حساب شخص: pf = {u, n, g, r} */
                val pfU: String = "", val pfN: String = "", val pfG: String = "",
                /** سجل مكالمة: ce انتهت / cd رفض (ad = المدة) */
-               val call: String = "")
+               val call: String = "",
+               /** وسائط (فيديو/ملف) مرفوعة بأجزاء: md = {id,k,n,t,s,c,th} */
+               val md: String = "")
 
 object ChatApi {
     fun parse(it: JSONObject): Msg? {
@@ -56,7 +60,8 @@ object ChatApi {
             it.optString("img", ""), it.has("aud"), it.optString("aud", ""), it.optInt("ad", 0), it.has("o"),
             it.optString("q", ""), Net.list(it.opt("o")).map { x -> if (x is JSONObject) x.optString("t") else x.toString() }, it.has("dl"), it.has("ed"),
             it.optJSONObject("rp")?.optLong("id") ?: 0L, it.optJSONObject("rp")?.optString("n") ?: "", it.optJSONObject("rp")?.optString("t") ?: "",
-            it.optJSONObject("pf")?.opt("u")?.toString() ?: "", it.optJSONObject("pf")?.optString("n") ?: "", it.optJSONObject("pf")?.optString("g") ?: "")
+            it.optJSONObject("pf")?.opt("u")?.toString() ?: "", it.optJSONObject("pf")?.optString("n") ?: "", it.optJSONObject("pf")?.optString("g") ?: "",
+            md = it.optJSONObject("md")?.toString() ?: "")
     }
     fun parseAll(o: JSONObject): List<Msg> = o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.mapNotNull { parse(it) }.distinctBy { it.id.toString() + "_" + it.ts }.sortedBy { it.ts }.toList()
     fun load(c: Context, room: String, limit: Int = 80): List<Msg>? = loadRaw(c, room, limit)?.let { parseAll(it) }
@@ -103,17 +108,18 @@ object ChatApi {
             .put("sn", m.name).put("su", m.uid).put("srole", m.role).put("rn", a.name).put("ru", a.uid).put("rr", a.role).put("why", why).put("nt", note.take(200)).put("st", "new"))
     }
     fun groupImg(g: String): String = Store.school?.groupImgs?.get(g) ?: ""
-    fun preview(m: Msg): String = when { m.deleted -> "رسالة محذوفة"; m.text.isNotEmpty() -> m.text.take(120); m.poll -> "📊 " + m.q; m.img.isNotEmpty() -> "📷 صورة"; m.hasAud -> "🎤 رسالة صوتية"; else -> "رسالة" }
-    fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList(), rp: Msg? = null, pf: JSONObject? = null): Msg? {
+    fun preview(m: Msg): String = when { m.deleted -> "رسالة محذوفة"; m.text.isNotEmpty() -> m.text.take(120); m.poll -> "📊 " + m.q; m.img.isNotEmpty() -> "📷 صورة"; m.md.isNotEmpty() -> (if (JSONObject(m.md).optString("k") == "vid") "فيديو" else "ملف"); m.hasAud -> "🎤 رسالة صوتية"; else -> "رسالة" }
+    fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList(), rp: Msg? = null, pf: JSONObject? = null, md: JSONObject? = null): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
         if (pf != null) j.put("pf", pf)
+        if (md != null) j.put("md", md)
         if (rp != null) j.put("rp", JSONObject().put("id", rp.id).put("n", rp.name).put("t", preview(rp)))
         if (img.isNotEmpty()) j.put("img", img)
         if (aud.isNotEmpty()) j.put("aud", aud).put("ad", ad)
         if (opts.isNotEmpty()) j.put("q", q).put("o", org.json.JSONArray(opts.map { JSONObject().put("t", it) }))
         return if (Net.put(c, "chat/g" + Net.okKey(room) + "/m$ts", j.toString(), 60000)) Msg(ts, a.uid, a.name, a.role, ts, text, img, aud.isNotEmpty(), aud, ad, opts.isNotEmpty(), q, opts,
-            rpId = rp?.id ?: 0L, rpN = rp?.name ?: "", rpT = rp?.let { preview(it) } ?: "", pfU = pf?.opt("u")?.toString() ?: "", pfN = pf?.optString("n") ?: "", pfG = pf?.optString("g") ?: "") else null
+            rpId = rp?.id ?: 0L, rpN = rp?.name ?: "", rpT = rp?.let { preview(it) } ?: "", pfU = pf?.opt("u")?.toString() ?: "", pfN = pf?.optString("n") ?: "", pfG = pf?.optString("g") ?: "", md = md?.toString() ?: "") else null
     }
     /** الأصوات: votes/g<الغرفة>/m<id>/u<uid> = رقم الخيار (نفس الويب) */
     fun votes(c: Context, room: String): Map<Long, Map<String, Int>>? {
@@ -140,7 +146,7 @@ object ChatApi {
         "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
     } catch (_: Throwable) { null }
     /** اسم الكروب من بيانات المدرسة إن وجد */
-    fun roomName(g: String): String = Store.school?.groups?.get(g) ?: when (g) { "p" -> "كروب ولي الأمر"; "all" -> "كروب الطلاب العام"; else -> "كروب " + gradeName(g) }
+    fun roomName(g: String): String = Store.school?.groups?.get(g) ?: if (isELearn(g)) "الدراسة الإلكترونية · " + gradeName(eGrade(g)) else when (g) { "p" -> "كروب ولي الأمر"; "all" -> "كروب الطلاب العام"; else -> "كروب " + gradeName(g) }
 }
 
 class RoomItem(val key: String, val title: String, val sub: String, val tint: Int)
@@ -220,15 +226,33 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     var replyTo by remember { mutableStateOf<Msg?>(null) }
     var pollForm by remember { mutableStateOf(false) }
     var recOn by remember { mutableStateOf(false) }; var recSecs by remember { mutableIntStateOf(0) }
+    var rules by remember { mutableStateOf(Mod.NONE) }
+    var upPct by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(room) { while (a.role != "admin") { withContext(Dispatchers.IO) { Mod.mine(c, room, a) }.let { rules = it }; delay(8000) } }
     var capImg by remember { mutableStateOf("") }; var cap by remember { mutableStateOf("") }; var capErr by remember { mutableStateOf("") }
     fun added(m: Msg?) { if (m == null) err = "ما انرسلت، حاول مرة ثانية" else { err = ""; msgs = (msgs ?: emptyList()).filter { it.id != m.id } + m } }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         /* الصورة ما تنرسل إلا وياها وصف */
-        if (uri != null) scope.launch {
+        if (uri != null && rules.noImg) err = "ممنوع ترسل صور بهذا الكروب" else if (uri != null) scope.launch {
             val d = withContext(Dispatchers.IO) { ChatApi.imageData(c, uri) }
             if (d == null) err = "تعذّر فتح الصورة" else { capImg = d; cap = text.trim(); capErr = "" }
         }
     }
+    fun sendMedia(uri: android.net.Uri, kind: String) {
+        if (rules.noVid) { err = "ممنوع ترسل فيديو أو ملفات بهذا الكروب"; return }
+        val rp = replyTo; val t = text.trim()
+        scope.launch {
+            upPct = 0f; err = ""
+            val (md, e) = withContext(Dispatchers.IO) { ChatMedia.upload(c, uri, kind) { upPct = it; err = "جاري الرفع " + (it * 100).toInt() + "%" } }
+            upPct = null
+            if (md == null) { err = e; return@launch }
+            replyTo = null; text = ""
+            val sent = withContext(Dispatchers.IO) { ChatApi.send(c, room, a, t, md = md, rp = rp) }
+            if (sent == null) err = "ما انرسلت، حاول مرة ثانية" else added(sent)
+        }
+    }
+    val vidPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) sendMedia(uri, "vid") }
+    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) sendMedia(uri, "file") }
     val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } else err = "اسمح للتطبيق باستخدام المايكروفون حتى ترسل رسالة صوتية"
     }
@@ -302,6 +326,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
+          if (isELearn(room)) Box(Modifier.align(Alignment.TopCenter).zIndex(2f)) { ELearnWelcome() }
           CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -352,7 +377,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 Box(Modifier.size(34.dp).clip(CircleShape).clickable { replyTo = null }, contentAlignment = Alignment.Center) { Icon(Ic.x, "إلغاء الرد", tint = p.tx2, modifier = Modifier.size(18.dp)) }
             }
         }
-        if (recOn) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (rules.kicked) BanRow("تم إخراجك من هذا الكروب") else if (rules.muted) BanRow("أنت مكتوم " + Mod.until(rules)) else if (recOn) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x22C0392B)).padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
@@ -373,7 +398,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                         textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
                 }
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { attach = true }, contentAlignment = Alignment.Center) { Icon(Ic.clip2, "مرفقات", tint = p.tx2, modifier = Modifier.size(22.dp)) }
-                if (text.isEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
+                if (text.isEmpty() && !rules.noImg) Box(Modifier.size(44.dp).clip(CircleShape).clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
             }
             Spacer(Modifier.width(6.dp))
             Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).clickable {
@@ -407,13 +432,24 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     }
     if (attach) FormSheet("إرسال", { attach = false }) {
         ListCard(buildList {
-            add(Row3("صورة من المعرض", Ic.image, 1, "صورة تنرسل للمحادثة") { attach = false; picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+            if (!rules.noImg) add(Row3("صورة من المعرض", Ic.image, 1, "صورة تنرسل للمحادثة") { attach = false; picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+            if (!rules.noVid) add(Row3("فيديو", Ic.video, 4, "فيديو من المعرض (حتى 60 ميغا)") { attach = false; vidPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) })
+            if (!rules.noVid) add(Row3("ملف", Ic.file, 5, "PDF أو أي ملف (حتى 60 ميغا)") { attach = false; filePicker.launch(arrayOf("*/*")) })
             if (canVoice) add(Row3("رسالة صوتية", Ic.mic, 2, "سجّل وأرسل") { attach = false
                 if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } else micPerm.launch(android.Manifest.permission.RECORD_AUDIO) })
             if (canPoll) add(Row3("سؤال للطلبة", Ic.poll, 3, "استطلاع بخيارات والطلبة يصوّتون") { attach = false; pollForm = true })
         })
     }
+    if (rules.kicked) androidx.compose.ui.window.Dialog({ back() }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize().background(p.w1).padding(24.dp), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { T("تم إخراجك من هذا الكروب", 20.sp, FontWeight.ExtraBold, align = TextAlign.Center); Spacer(Modifier.height(16.dp)); PrimaryBtn("رجوع") { back() } } } }
     if (pollForm) PollForm({ pollForm = false }) { q, o -> pollForm = false; scope.launch { added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", q = q, opts = o) }) } }
+}
+
+@Composable
+private fun BanRow(msg: String) {
+    val p = P
+    Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x22C0392B)).padding(horizontal = 18.dp, vertical = 16.dp), contentAlignment = Alignment.Center) {
+        T(msg, 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B), align = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -493,6 +529,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             }
             if (m.deleted) T("🚫 تم حذف هذه الرسالة", 14.5.sp, FontWeight.SemiBold, sub)
             else if (m.img.isNotEmpty()) { Spacer(Modifier.height(2.dp)); NetImage(m.img, Modifier.widthIn(max = 268.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
+            if (!m.deleted && m.md.isNotEmpty()) { Spacer(Modifier.height(2.dp)); Box(Modifier.widthIn(max = 268.dp).clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", JSONObject(m.md))) }; Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.poll) {
                 val tot = votes.values.count { it in m.opts.indices }; val mine = votes["u" + Net.okKey(uid)]

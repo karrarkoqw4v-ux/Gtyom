@@ -32,6 +32,7 @@ class AppTest {
     private lateinit var srv: ServerSocket
     private val puts = Collections.synchronizedList(ArrayList<Pair<String, String>>())
     private val now = System.currentTimeMillis()
+    @Volatile private var modRes = "null"
 
     private val school = JSONObject("""{"name":"ثانوية الفارابي الأهلية للبنين","logo":"",
       "students":[{"name":"حيدر علي حسين","accountId":"S100","password":"P123","grade":"3"},{"name":"محمد كاظم جواد","accountId":"S101","password":"P456","grade":"3"}],
@@ -83,7 +84,7 @@ class AppTest {
                     val path = uri.path.removeSuffix(".json").trimStart('/')
                     val body = if (method == "PUT") { val b = String(raw, Charsets.UTF_8); puts.add(path to b); b } else when {
                         path == "school" -> school.toString(); path == "school/name" -> "\"x\""; path == "records" -> recs.toString()
-                        path == "chat/g3" -> chat.toString(); path == "votes/g3" -> votes.toString(); path == "handouts" -> handouts.toString(); path == "config/creds" -> creds.toString()
+                        path.startsWith("mod/g") -> modRes; path == "chat/g3" -> chat.toString(); path == "votes/g3" -> votes.toString(); path == "handouts" -> handouts.toString(); path == "config/creds" -> creds.toString()
                         path.startsWith("handouts/") -> handouts.optJSONObject(path.removePrefix("handouts/"))?.toString() ?: "null"
                         path.startsWith("school/") -> walk(path); path == "accounts" -> if ((uri.rawQuery ?: "").contains("email")) "{}" else accounts.toString()
                         else -> "null"
@@ -276,6 +277,32 @@ class AppTest {
         var st by mutableStateOf(1); var tt by mutableStateOf(.35f)
         rule.setContent { CompositionLocalProvider(LocalPal provides LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) { IntroFrame(st, tt) } }
         for (s2 in 1..3) for ((i, t2) in listOf(.35f, .85f).withIndex()) { st = s2; tt = t2; shot("intro${s2}_$i") }
+    }
+
+    @Test fun elearnStudentAndModeration() {
+        host(student); wait("الدراسة الإلكترونية"); click("الدراسة الإلكترونية"); wait("كروب صفك"); shot("95_elearn_page")
+        click("الدراسة الإلكترونية · الثالث متوسط"); wait("مرحباً بك في الدراسة الإلكترونية"); shot("96_elearn_room")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("سؤال بالدراسة الإلكترونية")
+        rule.onNodeWithContentDescription("إرسال").performClick()
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/ge3/m") } }
+    }
+
+    @Test fun moderationMembersAndMute() {
+        Anim.on = false
+        rule.setContent { CompositionLocalProvider(LocalPal provides LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) { MembersPage("3", "كروب الثالث متوسط", {}) } }
+        wait("حيدر علي حسين"); shot("97_members")
+        click("حيدر علي حسين"); wait("كتم الرسائل"); shot("98_member_sheet")
+        click("ساعة")
+        rule.waitUntil(20000) { puts.any { it.first == "mod/g3/" + Mod.key("حيدر علي حسين") && it.second.contains("\"m\"") } }
+        val r = Mod.parse(JSONObject(puts.first { it.first.startsWith("mod/g3/") }.second))
+        assertTrue(r.muted); assertTrue(!(r.kicked))
+        assertTrue(Mod.parse(JSONObject("""{"m":-1}""")).muted); assertTrue(Mod.parse(JSONObject("""{"k":1,"i":1}""")).kicked)
+        assertTrue(!(Mod.parse(JSONObject("""{"m":1}""")).muted))
+    }
+
+    @Test fun mutedStudentCannotSend() {
+        modRes = """{"m":-1,"n":"حيدر علي حسين"}"""
+        try { host(student); click("المحادثات"); click("كروب الثالث متوسط"); wait("أنت مكتوم"); shot("99_muted") } finally { modRes = "null" }
     }
 
     @Test fun privacyDevicesPermsTools() {

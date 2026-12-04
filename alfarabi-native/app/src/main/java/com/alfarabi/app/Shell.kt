@@ -130,6 +130,8 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "chan" -> ChannelPage(a, r.arg, r.title, back)
         "ministry" -> MinistryPage(a, nav, back)
         "min" -> MinistryView(r.arg, r.title, back)
+        "elearn" -> ELearnPage(a, nav, back)
+        "gmem" -> MembersPage(r.arg, r.title, back)
         "ctl" -> if (Ctl.SOON) { val c = androidx.compose.ui.platform.LocalContext.current; LaunchedEffect(Unit) { Notifier.soon(c); back() } } else StudyControlPage(a, back)
         "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
         "handouts" -> HandoutsPage(a, nav, back)
@@ -252,9 +254,9 @@ fun Home(a: Account, nav: Nav) {
         TodayCard(grade, nav)
         val tiles = when (a.role) {
             "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
-                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("صفحة المدرسة", Ic.school, "school"))
+                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
             else -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
+                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList())
         }
         tiles.filter { it.third !in Remote.hide }.chunked(2).forEachIndexed { ri, row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -309,9 +311,9 @@ fun MorePage(a: Account, nav: Nav) {
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
             }
         }
-        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
+        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
-            add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
+            if (a.role != "parent") add(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")); add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
             if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); if (a.role == "parent") add(Triple(if (Ctl.SOON) "تحكم الدراسي (قريباً)" else "تحكم الدراسي", Ic.lock, "ctl")); add(Triple("التحاضير", Ic.clip, "plans")) }
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
