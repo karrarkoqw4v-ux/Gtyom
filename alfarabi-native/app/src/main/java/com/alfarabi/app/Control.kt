@@ -67,10 +67,12 @@ object Ctl {
     // ---------- حالة الجهاز (الطالب) ----------
     fun cfg(c: Context): JSONObject = Net.obj(sp(c).getString("cfg", null)) ?: JSONObject()
     fun pin(c: Context): JSONObject? = Net.obj(sp(c).getString("pin", null))
-    fun safe(c: Context) = sp(c).getBoolean("safe", false)
+    /** التحكم موقوف عند الطلبة: ما يتفعّل ولا ينفّذ شي على أجهزتهم */
+    const val ON_STUDENT = false
+    fun safe(c: Context) = ON_STUDENT && sp(c).getBoolean("safe", false)
     fun setSafe(c: Context, on: Boolean) = sp(c).edit().putBoolean("safe", on).apply()
     fun savePin(c: Context, j: JSONObject?) = sp(c).edit().putString("pin", j?.toString()).apply()
-    fun active(c: Context) = cfg(c).optLong("until") > System.currentTimeMillis()
+    fun active(c: Context) = ON_STUDENT && cfg(c).optLong("until") > System.currentTimeMillis()
     fun pass(c: Context) = sp(c).getLong("pass", 0) > System.currentTimeMillis()
     fun grantPass(c: Context, ms: Long = 120_000) = sp(c).edit().putLong("pass", System.currentTimeMillis() + ms).apply()
     fun allowedUntil(c: Context, pkg: String) = sp(c).getLong("ok_$pkg", 0)
@@ -131,7 +133,11 @@ object Ctl {
             val key = a?.let { keyOf(it) }
             var fast = false
             if (a != null && key != null) try {
-                if (a.role == "student") {
+                if (a.role == "student" && !ON_STUDENT) {
+                    /* تنظيف أي إعداد قديم وإلغاء حماية الحذف */
+                    sp(c).edit().clear().apply()
+                    try { (c.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager).removeActiveAdmin(ComponentName(c, ParentAdmin::class.java)) } catch (_: Throwable) {}
+                } else if (a.role == "student") {
                     Net.obj(Net.get(c, "ctl/$key/cfg"))?.let { sp(c).edit().putString("cfg", it.toString()).apply() }
                     val pj = Net.obj(Net.get(c, "ctl/$key/pin")); if (pj != null) savePin(c, pj)
                     val sf = Net.get(c, "ctl/$key/safe"); if (sf != null) setSafe(c, sf.trim() == "1")
@@ -200,7 +206,7 @@ class ParentAdmin : DeviceAdminReceiver() {
 class GuardService : AccessibilityService() {
     private var last = ""; private var lastAt = 0L
 
-    override fun onServiceConnected() { super.onServiceConnected(); Ctl.start(this) }
+    override fun onServiceConnected() { super.onServiceConnected(); if (Ctl.ON_STUDENT) Ctl.start(this) else try { disableSelf() } catch (_: Throwable) {} }
     override fun onInterrupt() {}
 
     private val danger = listOf("uninstall", "إلغاء التثبيت", "الغاء التثبيت", "إزالة", "حذف", "force stop", "إيقاف إجباري", "ايقاف اجباري", "disable", "تعطيل", "deactivate", "إلغاء التنشيط", "device admin", "مشرف الجهاز", "تطبيقات مشرف", "use service", "استخدام الخدمة", "turn off", "إيقاف", "clear data", "مسح البيانات", "storage", "التخزين", "permissions", "الأذونات")
@@ -208,6 +214,7 @@ class GuardService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         e ?: return
+        if (!Ctl.ON_STUDENT) return
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
         val pkg = e.packageName?.toString() ?: return
         if (pkg == packageName) return

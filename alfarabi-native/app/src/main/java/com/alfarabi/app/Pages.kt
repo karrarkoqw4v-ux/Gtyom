@@ -446,7 +446,6 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
             if (a.role == "teacher") add(Row3("الصفوف الإضافية", Ic.school, 6, a.o.optString("xg").split(",").filter { it.isNotBlank() && it != a.grade }.joinToString(" + ") { gradeName(it) }) { nav.go(Route("xgr")) })
         })
         if (a.role != "admin") BioRow(a)
-        if (a.role == "student") SafeModeCard()
         UpdateCard()
         ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية " + appVersion(LocalContext.current), onClick = null)))
         ListCard(listOf(Row3("تسجيل الخروج", Ic.out, 6) { ask = true }))
