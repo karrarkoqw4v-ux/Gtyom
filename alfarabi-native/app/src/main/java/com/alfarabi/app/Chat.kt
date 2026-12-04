@@ -162,6 +162,20 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             else -> if (a.grade.isNotEmpty()) add(RoomItem(a.grade, ChatApi.roomName(a.grade), if (a.role == "teacher") "كروب طلابك" else "زملاؤك ومدرّسو الصف", 0))
         }
     }
+    Scroll {
+        PageHead("المحادثات", "", back)
+        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
+        val chs = channelsFor(a)
+        if (chs.isNotEmpty()) {
+            T("القنوات", 19.sp, FontWeight.ExtraBold)
+            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
+        }
+        ListCard(listOf(Row3("المحادثات الخاصة", Ic.chat, 5, if (a.role == "admin") "الأشخاص اللي راسلتهم" else if (a.role == "teacher") "المدرّسين والإدارة والدعم" else "مدرّسو صفك والإدارة والدعم") { nav.go(Route("dms")) }))
+    }
+}
+
+@Composable
+fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     val c = LocalContext.current
     var people by remember { mutableStateOf<List<JSONObject>?>(null) }
     var dms by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -178,15 +192,8 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
         }
     }
     Scroll {
-        PageHead("المحادثات", "", back)
-        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
-        val chs = channelsFor(a)
-        if (chs.isNotEmpty()) {
-            T("القنوات", 19.sp, FontWeight.ExtraBold)
-            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
-        }
+        PageHead("المحادثات الخاصة", "", back)
         if (a.role == "admin") {
-            T("المحادثات الخاصة", 19.sp, FontWeight.ExtraBold)
             val p = people
             if (p == null) Empty("جاري التحميل...")
             else if (dms.isEmpty()) Empty("لا توجد محادثات خاصة. تقدر تراسل أي شخص من «حسابات المستخدمين»")

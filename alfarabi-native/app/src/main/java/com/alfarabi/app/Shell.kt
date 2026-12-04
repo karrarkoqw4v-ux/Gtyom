@@ -93,6 +93,7 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
                 else PageScreen(r, a, nav, dark, onDark, onLogout)
             }
         }
+        if (top == null || (top.k != "room" && top.k != "chan" && top.k != "hd")) TabBar(tabs, if (top == null) nav.tab else -1) { nav.stack.clear(); nav.tab = it }
     }
     ViewerOverlay()
     ComposerOverlay(a)
@@ -126,6 +127,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "anns" -> AnnsPage(a, back)
         "school" -> SchoolPage(back, a.role == "admin")
         "chats" -> ChatsPage(a, nav, back)
+        "dms" -> PrivateChatsPage(a, nav, back)
         "room" -> ChatRoom(a, r.arg, r.title, back)
         "chan" -> ChannelPage(a, r.arg, r.title, back)
         "ministry" -> MinistryPage(a, nav, back)
@@ -180,16 +182,13 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
 /** حاوية صفحة قابلة للتمرير مع مساحة للشريط السفلي */
 @Composable
 fun Scroll(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).navigationBarsPadding().padding(top = 10.dp, bottom = 28.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).navigationBarsPadding().padding(top = 10.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
 }
 
 @Composable
 fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
     val p = P; val sh = RoundedCornerShape(30.dp)
-    // تلاشي ناعم تحت الشريط حتى ما تبين الكتابة من وراه
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().height(96.dp)
-        .background(Brush.verticalGradient(listOf(Color.Transparent, p.w1.copy(alpha = .92f), p.w1))))
     Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 68.dp)
         .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3)).border(1.dp, p.glb, sh)
         .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -312,19 +311,36 @@ fun MorePage(a: Account, nav: Nav, back: (() -> Unit)? = null) {
                 Icon(Ic.chev, null, tint = P.tx3, modifier = Modifier.size(20.dp))
             }
         }
-        val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
+        val items = if (a.role == "admin") listOf(Triple("المحادثات الخاصة", Ic.chat, "dms"), Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
-            if (a.role != "parent") add(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")); add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
+            add(Triple("المحادثات الخاصة", Ic.chat, "dms")); if (a.role != "parent") add(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")); add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
             if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); if (a.role == "parent") add(Triple(if (Ctl.SOON) "تحكم الدراسي (قريباً)" else "تحكم الدراسي", Ic.lock, "ctl")); add(Triple("التحاضير", Ic.clip, "plans")) }
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
-        ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
-        if (a.role != "admin") ListCard(listOf(Row3("أدوات مفيدة للطلبة", Ic.book, 4, "المترجم") { nav.go(Route("tools")) }))
-        ListCard(listOf(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }, Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }))
+        ButtonList(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
+        T("أخرى", 17.sp, FontWeight.ExtraBold, P.tx2)
+        ButtonList(buildList { if (a.role != "admin") add(Row3("أدوات مفيدة للطلبة", Ic.book, 4, "المترجم") { nav.go(Route("tools")) }); add(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }); add(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }) })
     }
 }
 
 class Row3(val title: String, val icon: ImageVector, val tint: Int, val sub: String = "", val trailing: (@Composable () -> Unit)? = null, val img: String? = null, val onClick: (() -> Unit)?)
+
+/** أزرار منفصلة بينها فراغ (كل زر بطاقة) */
+@Composable
+fun ButtonList(rows: List<Row3>) {
+    val p = P
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.forEach { r ->
+            Glass(Modifier.fillMaxWidth(), pad = 6.dp, onClick = r.onClick) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val t = Tints[r.tint % Tints.size]; if (r.img != null) Avatar(r.img, r.title, 46.dp) else Badge(r.icon, t.first, t.second, 44.dp); Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) { T(r.title, 16.5.sp, FontWeight.ExtraBold, lines = 2); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
+                    if (r.trailing != null) r.trailing.invoke() else if (r.onClick != null) Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun ListCard(rows: List<Row3>) {

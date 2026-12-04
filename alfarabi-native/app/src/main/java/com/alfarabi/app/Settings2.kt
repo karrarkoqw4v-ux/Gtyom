@@ -36,7 +36,7 @@ import java.net.URLEncoder
 
 /* ===================== إعدادات المحادثة (مثل cset بالنسخة القديمة) ===================== */
 
-data class ChatSt(val bub: Long = 0, val bg: Long = 0, val tx: Long = 0, val bold: Boolean = false, val fs: Int = 15, val wall: Int = -1)
+data class ChatSt(val bub: Long = 0, val bg: Long = 0, val tx: Long = 0, val bold: Boolean = false, val fs: Int = 16, val wall: Int = -1)
 
 val LocalChatSt = compositionLocalOf { ChatSt() }
 

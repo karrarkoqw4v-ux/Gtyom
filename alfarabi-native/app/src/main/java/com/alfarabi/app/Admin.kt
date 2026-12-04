@@ -259,7 +259,17 @@ fun AdminPanel(a: Account, nav: Nav, back: (() -> Unit)?) {
         Stage.v.let { }
         PageHead("لوحة الإدارة", if (a.o.optString("stage") == "prep") "القسم الإعدادي" else "القسم المتوسط", back)
         StageSwitch(a)
-        ListCard(adminItems(a).mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
+        val byKey = adminItems(a).associateBy { it.third }
+        val secs = listOf(
+            "الأشخاص والحسابات" to listOf("ad_st", "ad_te", "ad_acc", "ad_status", "ad_ver", "ad_level"),
+            "الدراسة والجداول" to listOf("ad_sched", "ad_days", "ad_rec:g", "ad_rec:a", "ad_rec:lp", "handouts", "ministry"),
+            "المحتوى والتواصل" to listOf("ad_ann", "ad_page", "ad_posts", "ad_groups", "ad_ch", "reports"),
+            "النظام" to listOf("ad_backup", "ad_pass"))
+        var n = 0
+        secs.forEach { (title, keys) ->
+            T(title, 17.sp, FontWeight.ExtraBold, P.tx2)
+            ButtonList(keys.mapNotNull { byKey[it] }.map { t -> Row3(t.first, t.second, n++) { nav.go(Route(t.third)) } })
+        }
     }
 }
 

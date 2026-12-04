@@ -120,14 +120,14 @@ fun Glass(modifier: Modifier = Modifier, radius: Dp = 26.dp, pad: Dp = 16.dp, on
 @Composable
 fun Badge(icon: ImageVector, c1: Color, c2: Color, size: Dp = 46.dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(Brush.linearGradient(listOf(c1, c2))), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .5f))
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .58f))
     }
 }
 
 val Tints = listOf(
-    Color(0xFFE07F58) to Color(0xFFC4573A), Color(0xFF5B8DEF) to Color(0xFF3F5FC4), Color(0xFF4FB286) to Color(0xFF2E8B63),
-    Color(0xFFB07CE8) to Color(0xFF7D4FC4), Color(0xFFF2B544) to Color(0xFFD9822B), Color(0xFF4CB8C4) to Color(0xFF2B8C9A),
-    Color(0xFFE86A8A) to Color(0xFFC4456A), Color(0xFF8A9BB0) to Color(0xFF5E6E82)
+    Color(0xFFF2672F) to Color(0xFFD4450F), Color(0xFF3B82F6) to Color(0xFF1D4ED8), Color(0xFF16B364) to Color(0xFF0B8A47),
+    Color(0xFF9B5CF6) to Color(0xFF6D28D9), Color(0xFFF5A300) to Color(0xFFD97706), Color(0xFF06B6D4) to Color(0xFF0E7490),
+    Color(0xFFEC4899) to Color(0xFFBE185D), Color(0xFF64748B) to Color(0xFF334155)
 )
 
 /** زر أساسي بلون التراكوتا */

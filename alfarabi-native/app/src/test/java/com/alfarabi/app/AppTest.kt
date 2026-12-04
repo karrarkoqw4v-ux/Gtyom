@@ -324,7 +324,7 @@ class AppTest {
     }
 
     @Test fun studentFriendsList() {
-        host(student); click("المحادثات"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
+        host(student); click("المحادثات"); click("المحادثات الخاصة"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
     }
 
     @Test fun schoolPostBar() {
@@ -490,7 +490,7 @@ class AppTest {
     }
 
     @Test fun voiceCallScreens() {
-        host(student); click("المحادثات"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("93_dm_header_call")
+        host(student); click("المحادثات"); click("المحادثات الخاصة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("93_dm_header_call")
         assertTrue(rule.onAllNodesWithContentDescription("تسجيل صوت").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("اتصال صوتي").performClick()
         wait("يرن"); shot("94_call_out")
@@ -509,7 +509,7 @@ class AppTest {
     }
 
     @Test fun chatDm() {
-        host(student); click("المحادثات"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("86_chat_dm_empty")
+        host(student); click("المحادثات"); click("المحادثات الخاصة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("86_chat_dm_empty")
     }
 
     @Test fun linksParse() {
@@ -593,6 +593,6 @@ class AppTest {
 
     @Test fun studentDirectMessages() {
         Store.refreshSchool(ctx()); host(student)
-        tab("المحادثات"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
+        tab("المحادثات"); click("المحادثات الخاصة"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
     }
 }
