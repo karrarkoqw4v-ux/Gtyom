@@ -103,6 +103,7 @@ class AppTest {
     private fun shot(n: String) { rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png") }
 
     private fun host(acc0: Account?, dark: Boolean = false) {
+        Anim.on = false
         rule.setContent {
             var acc by remember { mutableStateOf(acc0) }
             CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -268,6 +269,13 @@ class AppTest {
     @Test fun parentStudyControl() {
         host(parent); wait("قريباً"); shot("80_parent_home_ctl_soon")
         click("تحكم الدراسي"); wait("قريباً")
+    }
+
+    @Test fun introPreviews() {
+        Anim.on = false
+        var st by mutableStateOf(1); var tt by mutableStateOf(.35f)
+        rule.setContent { CompositionLocalProvider(LocalPal provides LightPal, LocalLayoutDirection provides LayoutDirection.Rtl) { IntroFrame(st, tt) } }
+        for (s2 in 1..3) for ((i, t2) in listOf(.35f, .85f).withIndex()) { st = s2; tt = t2; shot("intro${s2}_$i") }
     }
 
     @Test fun privacyDevicesPermsTools() {

@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,7 +41,9 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl,
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1.15f))) {
                 val a = acc
-                if (a == null) LoginFlow { acc = it; AppState.startService(this) }
+                var intro by rememberSaveable { mutableStateOf(true) }
+                if (intro) IntroSplash { intro = false }
+                else if (a == null) LoginFlow { acc = it; AppState.startService(this) }
                 else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { AppState.stopService(this); Store.logout(this); acc = null })
             }
         }

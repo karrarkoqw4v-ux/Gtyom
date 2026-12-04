@@ -15,6 +15,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -112,7 +114,7 @@ fun LoginFlow(onIn: (Account) -> Unit) {
     fun back() { step = when (step) { "roles", "myacc", "admin" -> "stage"; "stage" -> "stage"; else -> "roles" } }
     androidx.activity.compose.BackHandler(enabled = step != "stage") { back() }
     val grades = if (stage == "prep") PREP else MID
-    WarmBg {
+    AnimBg {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (step) {
@@ -130,6 +132,14 @@ fun LoginFlow(onIn: (Account) -> Unit) {
 
 @Composable
 private fun Logo(size: Int = 108) {
+    val ph = if (Anim.on) rememberInfiniteTransition(label = "lg").animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "p").value else .3f
+    Box(Modifier.size((size + 44).dp).drawBehind {
+        for (k in 0 until 2) { val r = ((ph + k * .5f) % 1f); drawCircle(Color(0xFFC9633F).copy(alpha = (1f - r) * .35f), radius = size.dp.toPx() / 2 + r * 22.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(3f)) }
+    }, contentAlignment = Alignment.Center) { LogoCore(size) }
+}
+
+@Composable
+private fun LogoCore(size: Int) {
     Box(Modifier.size(size.dp).shadow(18.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, Color.White, CircleShape)) {
         Image(painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(10.dp), contentScale = ContentScale.Fit)
     }
