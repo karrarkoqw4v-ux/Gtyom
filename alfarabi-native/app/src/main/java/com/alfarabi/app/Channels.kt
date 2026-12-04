@@ -92,7 +92,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                         Column(Modifier.offset(y = (-34).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 T(name, 22.sp, FontWeight.ExtraBold, lines = 2, modifier = Modifier.weight(1f, false))
-                                if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(6.dp)); Icon(Ic.check, "موثّقة", tint = Color(0xFF2F8FD8), modifier = Modifier.size(20.dp)) }
+                                if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(6.dp)); VBadge(20.dp) }
                             }
                             val meta = listOfNotNull(slug.takeIf { it.isNotEmpty() }?.let { "c.m/$it" }, ch?.s("gr")?.takeIf { it.isNotEmpty() }?.let { gradeName(it) }, ch?.s("on")?.takeIf { it.isNotEmpty() })
                             if (meta.isNotEmpty()) T(meta.joinToString(" · "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 2)

@@ -119,7 +119,7 @@ fun AdminChannels(a: Account, nav: Nav, back: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(ch.s("img"), ch.s("cn"), 50.dp); Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        T(ch.s("cn") + (if (ch.s("vf") == "1" || isSys(ch)) " ✔" else ""), 16.sp, FontWeight.ExtraBold, lines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) { T(ch.s("cn"), 16.sp, FontWeight.ExtraBold, lines = 1, modifier = Modifier.weight(1f, false)); if (ch.s("vf") == "1" || isSys(ch)) { Spacer(Modifier.width(5.dp)); VBadge(16.dp) } }
                         T(listOfNotNull(ch.s("on").ifEmpty { null }, ch.s("gr").ifEmpty { null }?.let { gradeName(it) }, cnt(ch.o.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين")).joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                     }
                     if (ch.s("ps") == "1") T("موقوفة", 12.5.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color(0xFFD03A2E),

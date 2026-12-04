@@ -465,6 +465,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 4.dp)) {
             if (!me && group && first) Row(Modifier.clickable { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
                 T(m.name, 13.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
+                if (m.role == "admin" || (m.role == "teacher" && isVer(m.name))) { Spacer(Modifier.width(4.dp)); VBadge(14.dp) }
                 if (m.role == "teacher" || m.role == "admin") { Spacer(Modifier.width(6.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(nameColor(m.uid).copy(alpha = .14f)).padding(horizontal = 7.dp)) { T(if (m.role == "admin") "الإدارة" else "مدرّس", 10.5.sp, FontWeight.ExtraBold, nameColor(m.uid)) } }
             }
             if (m.rpId != 0L && !m.deleted) {

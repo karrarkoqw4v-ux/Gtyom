@@ -313,7 +313,10 @@ fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.shadow(14.dp, CircleShape).clip(CircleShape)) { UserAvatar(uid, name, 112.dp, admin = role == "admin") }
             Spacer(Modifier.height(12.dp))
-            T(name, 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(name, 24.sp, FontWeight.ExtraBold, align = TextAlign.Center, modifier = Modifier.weight(1f, false))
+                if (role == "admin" || (role == "teacher" && isVer(name))) { Spacer(Modifier.width(8.dp)); VBadge(22.dp) }
+            }
             T(listOf(when (role) { "student" -> "طالب"; "teacher" -> "مدرّس" + (o?.optString("subject")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""); "parent" -> "ولي أمر"; "admin" -> "إدارة المدرسة"; else -> if (o == null) "جاري التحميل..." else "" }, gradeName(grade)).filter { it.isNotEmpty() }.joinToString(" · "), 14.5.sp, FontWeight.SemiBold, p.tx2, align = TextAlign.Center)
         }
         if (role == "student" || (role.isEmpty() && grade.isNotEmpty())) Glass(Modifier.fillMaxWidth(), pad = 18.dp) {
@@ -361,9 +364,19 @@ fun WhatsNew() {
     if (!show) return
     fun close() { Store.prefs(c).edit().putString("seen_ver", ver).apply(); show = false }
     FormSheet("تم التحديث ✓ نسخة " + ver.removeSuffix("-native"), { close() }) {
-        listOf("🗓️ التاريخ بالأشهر العراقية (كانون الأول) والأرقام والوقت موحّدة", "✍️ تصحيح كتابة الأعداد: 3 أعضاء، 5 مشتركين، 4 تعليقات", "📅 «حصص اليوم» يكتب عطلة بدل حرف x بأيام العطلة", "🛡️ الإدارة: صفحة «قنوات المواد» للتوثيق والإيقاف المؤقت والحذف", "📢 تصميم جديد للقنوات: غلاف، تبويبات (المنشورات، الوسائط، الروابط)، وزر الإشعارات", "⚙️ المدرس يعدّل قناته: الصورة والاسم والوصف وتشغيل التعليقات والتفاعلات أو إطفاؤها", "📞 مكالمة صوتية بالمحادثات الخاصة", "👤 اضغط على اسم الطالب بالكروب حتى تشوف ملفه ومستواه", "↩️ الرد على أي رسالة (اسحبها أو اضغط عليها مطوّلاً)",
+        listOf("☑️ شارة التوثيق الزرقاء جنب أسماء المدرسين الموثّقين والإدارة", "🗓️ التاريخ بالأشهر العراقية (كانون الأول) والأرقام والوقت موحّدة", "✍️ تصحيح كتابة الأعداد: 3 أعضاء، 5 مشتركين، 4 تعليقات", "📅 «حصص اليوم» يكتب عطلة بدل حرف x بأيام العطلة", "🛡️ الإدارة: صفحة «قنوات المواد» للتوثيق والإيقاف المؤقت والحذف", "📢 تصميم جديد للقنوات: غلاف، تبويبات (المنشورات، الوسائط، الروابط)، وزر الإشعارات", "⚙️ المدرس يعدّل قناته: الصورة والاسم والوصف وتشغيل التعليقات والتفاعلات أو إطفاؤها", "📞 مكالمة صوتية بالمحادثات الخاصة", "👤 اضغط على اسم الطالب بالكروب حتى تشوف ملفه ومستواه", "↩️ الرد على أي رسالة (اسحبها أو اضغط عليها مطوّلاً)",
             "🔗 الروابط تنفتح بالضغط عليها", "ℹ️ اضغط على اسم الكروب فوق حتى تشوف معلومات الكروب", "🎤 البصمة بالكروبات صارت للإدارة والمدرسين فقط",
             "🛠️ تصليح الطلوع من التطبيق عند إرسال رسالة").forEach { T(it, 15.sp, FontWeight.SemiBold) }
         PrimaryBtn("تمام") { close() }
+    }
+}
+
+/* ===================== شارة التوثيق الزرقاء (مثل P.vbadge بالنسخة القديمة) ===================== */
+fun isVer(name: String) = name.isNotBlank() && Store.school?.teachers?.any { it.ver && Match.same(it.name, name) } == true
+
+@Composable
+fun VBadge(size: androidx.compose.ui.unit.Dp = 16.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF1D9BF0)), contentAlignment = Alignment.Center) {
+        Icon(Ic.check, "حساب موثّق", tint = Color.White, modifier = Modifier.size(size * 0.72f))
     }
 }
