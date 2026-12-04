@@ -179,7 +179,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(50)
     Box(Modifier.clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).clickable { onClick() }
         .padding(horizontal = 16.dp, vertical = 8.dp)) {
-        T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx)
+        T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx, lines = 1)
     }
 }
 

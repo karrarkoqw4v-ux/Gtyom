@@ -69,6 +69,8 @@ object Ctl {
     fun pin(c: Context): JSONObject? = Net.obj(sp(c).getString("pin", null))
     /** التحكم موقوف عند الطلبة: ما يتفعّل ولا ينفّذ شي على أجهزتهم */
     const val ON_STUDENT = false
+    /** الميزة مقفولة مؤقتاً: تظهر «قريباً» وإشعار من الجهاز عند الضغط */
+    const val SOON = true
     fun safe(c: Context) = ON_STUDENT && sp(c).getBoolean("safe", false)
     fun setSafe(c: Context, on: Boolean) = sp(c).edit().putBoolean("safe", on).apply()
     fun savePin(c: Context, j: JSONObject?) = sp(c).edit().putString("pin", j?.toString()).apply()

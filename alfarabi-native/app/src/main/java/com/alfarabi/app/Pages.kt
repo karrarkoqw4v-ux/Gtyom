@@ -114,9 +114,9 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     Scroll {
         PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
         if (a.role == "teacher") AddBtn("نشر درجة") { form = true }
-        if (subjects.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (subjects.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", sub == "") { sub = "" }
-            subjects.take(3).forEach { s -> Chip(s, sub == s) { sub = s } }
+            subjects.forEach { s -> Chip(s, sub == s) { sub = s } }
         }
         val shown = list.filter { sub.isEmpty() || it.s("s") == sub }
         if (shown.isEmpty()) Empty("لا توجد درجات منشورة بعد")

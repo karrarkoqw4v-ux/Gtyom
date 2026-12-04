@@ -1,5 +1,6 @@
 package com.alfarabi.app
 
+import androidx.compose.ui.draw.alpha
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -123,7 +124,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "chan" -> ChannelPage(a, r.arg, r.title, back)
         "ministry" -> MinistryPage(a, nav, back)
         "min" -> MinistryView(r.arg, r.title, back)
-        "ctl" -> StudyControlPage(a, back)
+        "ctl" -> if (Ctl.SOON) { val c = androidx.compose.ui.platform.LocalContext.current; LaunchedEffect(Unit) { Notifier.soon(c); back() } } else StudyControlPage(a, back)
         "settings" -> SettingsPage(a, dark, onDark, onLogout, back, nav)
         "handouts" -> HandoutsPage(a, nav, back)
         "hd" -> HandoutView(a, r.arg, r.title, back)
@@ -225,11 +226,14 @@ fun Home(a: Account, nav: Nav) {
             if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
         }
         UpdateCard(auto = true)
-        if (a.role == "parent") Glass(Modifier.fillMaxWidth(), onClick = { nav.go(Route("ctl")) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Badge(Ic.shield, Tints[1].first, Tints[1].second, 44.dp); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { T("تحكم الدراسي", 18.sp, FontWeight.ExtraBold); T("الوضع الآمن، وقت الدراسة، وقفل تطبيقات جهاز ابنك", 13.sp, FontWeight.SemiBold, p.tx2) }
-                Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
+        if (a.role == "parent") { val cx = androidx.compose.ui.platform.LocalContext.current
+            Glass(Modifier.fillMaxWidth().alpha(if (Ctl.SOON) .55f else 1f), onClick = { if (Ctl.SOON) Notifier.soon(cx) else nav.go(Route("ctl")) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Badge(Ic.lock, Tints[1].first, Tints[1].second, 44.dp); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) { T("تحكم الدراسي", 18.sp, FontWeight.ExtraBold); T(if (Ctl.SOON) "قريباً" else "الوضع الآمن، وقت الدراسة، وقفل تطبيقات جهاز ابنك", 13.sp, FontWeight.SemiBold, p.tx2) }
+                    if (Ctl.SOON) Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(p.gl2).padding(horizontal = 12.dp, vertical = 5.dp)) { T("قريباً", 13.sp, FontWeight.ExtraBold, p.acc) }
+                    else Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
+                }
             }
         }
         TodayCard(grade, nav)
@@ -295,7 +299,7 @@ fun MorePage(a: Account, nav: Nav) {
         val items = if (a.role == "admin") listOf(Triple("لوحة الإدارة", Ic.shield, "manage"), Triple("الإعلانات", Ic.mega, "anns"), Triple("الملازم", Ic.file, "handouts"), Triple("الأسئلة الوزارية", Ic.book, "ministry"), Triple("بلاغات الطلبة", Ic.shield, "reports"))
         else buildList {
             add(Triple("الجدول الأسبوعي", Ic.cal, "sched")); add(Triple("الغيابات", Ic.absent, "absence"))
-            if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); if (a.role == "parent") add(Triple("تحكم الدراسي", Ic.shield, "ctl")); add(Triple("التحاضير", Ic.clip, "plans")) }
+            if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); if (a.role == "parent") add(Triple(if (Ctl.SOON) "تحكم الدراسي (قريباً)" else "تحكم الدراسي", Ic.lock, "ctl")); add(Triple("التحاضير", Ic.clip, "plans")) }
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
         ListCard(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })

@@ -266,13 +266,8 @@ class AppTest {
     }
 
     @Test fun parentStudyControl() {
-        host(parent); wait("تحكم الدراسي"); shot("80_parent_home_ctl")
-        click("تحكم الدراسي"); wait("الوضع الآمن أولاً"); shot("81_ctl_safe")
-        val f = rule.onAllNodes(hasSetTextAction())
-        f[0].performTextInput("123456"); f[1].performTextInput("123456")
-        click("تفعيل الوضع الآمن"); wait("ابدأ الدراسة"); shot("82_ctl_timer")
-        click("ساعتين"); click("ابدأ الدراسة"); rule.waitUntil(20000) { puts.any { it.first.contains("/cfg") } }; wait("وقت الدراسة شغّال"); shot("83_ctl_running")
-        assertTrue(Ctl.pinOk("123456", JSONObject(puts.first { it.first.endsWith("/pin") }.second)))
+        host(parent); wait("قريباً"); shot("80_parent_home_ctl_soon")
+        click("تحكم الدراسي"); wait("قريباً")
     }
 
     @Test fun privacyDevicesPermsTools() {

@@ -265,6 +265,18 @@ object Notifier {
     }
 
     // ---------- تنبيهات المدرسة: إعلان، تحضير، درجة، غياب ----------
+    /** «تحكم الدراسي» قريباً: إشعار من الجهاز مرة وحدة عند كل ضغطة */
+    fun soon(c: Context) {
+        init(c)
+        if (!enabled(c)) return
+        try {
+            nm(c).notify(7001, builder(c, CH_MSG).setSmallIcon(R.drawable.ic_stat_school).setLargeIcon(logoBitmap(c))
+                .setContentTitle("تحكم الدراسي").setContentText("انتظر قريباً نزولها . . .")
+                .setStyle(Notification.BigTextStyle().bigText("انتظر قريباً نزولها . . ."))
+                .setColor(0xFF0AA6F5.toInt()).setAutoCancel(true).setOnlyAlertOnce(false).build())
+        } catch (_: Throwable) {}
+    }
+
     fun school(c: Context, title: String, body: String, sub: String, tag: String, photo: String) {
         init(c)
         if (!enabled(c)) return
