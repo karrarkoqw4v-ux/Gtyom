@@ -110,11 +110,11 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 #top .t{flex:1;min-width:0}
 #top b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top small{color:#9fb1bd;font-size:12px}
-.chip{display:flex;align-items:center;gap:6px;border:0;color:#fff;background:rgba(120,120,128,.36);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:7px 12px;border-radius:20px;font-size:13px;font-weight:800;font-family:inherit}
+.chip{display:flex;align-items:center;gap:6px;border:0;color:#fff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:7px 12px;border-radius:20px;font-size:13px;font-weight:800;font-family:inherit}
 .chip svg{width:17px;height:17px}
 #grid.g2{grid-template-columns:1fr 1fr}#grid.g2 .tile{aspect-ratio:3/4}
 .tile.tch{border-color:#E5B25D}
-.live{background:#FF3B30;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:5px}
+.live{background:#F0505A;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:5px}
 .live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:bl 1.2s infinite}
 @keyframes bl{50%{opacity:.25}}
 #stage{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 10px;display:flex;flex-direction:column;gap:10px}
@@ -134,18 +134,19 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 #main .nm b{font-size:14px}
 .nm{position:absolute;bottom:8px;right:8px;left:8px;display:flex;align-items:center;gap:6px}
 .nm b{font-size:12px;font-weight:800;background:rgba(0,0,0,.5);padding:3px 10px;border-radius:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm .tag{background:#1F8F74;font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700}
+.nm .tag{background:#1F8FFF;font-size:10.5px;padding:2px 8px;border-radius:10px;font-weight:800}
 .ic{position:absolute;top:8px;left:8px;display:flex;gap:6px}
 .ic div{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
 .ic svg{width:16px;height:16px}
 .hand{background:#F5B301!important}
-#bar{display:flex;justify-content:space-around;align-items:center;gap:6px;padding:12px 10px calc(14px + env(safe-area-inset-bottom));background:rgba(44,44,50,.55);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.1);margin:0 12px 14px;border-radius:40px}
-.b{width:56px;height:56px;border-radius:50%;border:0;background:rgba(120,120,128,.36);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;transition:transform .12s}
+#bar{display:flex;justify-content:space-around;align-items:center;gap:6px;padding:12px 10px calc(14px + env(safe-area-inset-bottom));background:rgba(255,255,255,.09);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);margin:0 12px 14px;border-radius:40px}
+.b{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.13);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;transition:transform .12s}
 .b:active{transform:scale(.9)}
 .b svg{width:25px;height:25px}
 .b.off{background:#fff;color:#0E1B26}
 .b.on{background:#F5B301;color:#1a1200}
-.b.end{background:#FF3B30;width:62px;height:62px}
+.b.end{background:#F0505A;width:62px;height:62px}
+#bh{background:linear-gradient(135deg,#F5C75D,#E5A12D);color:#2a1a00}#bh.on{background:#fff}
 .b .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#22C55E;display:none}
 #chat{position:fixed;left:0;right:0;bottom:0;height:62%;background:#FFF6EC;color:#2B1B12;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:5;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 #chat.open{transform:none}
@@ -163,27 +164,28 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 #fl div{background:rgba(0,0,0,.62);border-radius:18px;padding:8px 14px;font-size:15px;font-weight:700;animation:fo 7s forwards}
 #fl b{color:#F5B301;margin-left:6px}
 @keyframes fo{0%,85%{opacity:1}100%{opacity:0}}
-#pl{position:fixed;left:0;right:0;bottom:0;height:72%;background:#1C1C1E;border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:6;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+#pl{position:fixed;left:0;right:0;bottom:0;height:72%;background:#0F1320;border-radius:30px 30px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:6;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
 #pl.open{transform:none}
 #pl h4{margin:0;padding:16px 18px 10px;font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
 #plist{flex:1;overflow-y:auto;padding:0 14px}
 .pr{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
 .pr .a{width:44px;height:44px;border-radius:50%;background:#1F8F74;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none}
 .pr .n{flex:1;min-width:0}.pr .n b{display:block;font-size:15.5px}.pr .n small{color:#8e8e93;font-size:12px;font-weight:600}
-.pr button{border:0;border-radius:14px;padding:7px 13px;background:rgba(120,120,128,.36);color:#fff;font-weight:800;font-size:13px;font-family:inherit}
+.pr button{border:0;border-radius:14px;padding:7px 13px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:13px;font-family:inherit}
 #pact{padding:10px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px}
-#pact button{flex:1;border:0;border-radius:16px;padding:14px;font-size:15px;font-weight:800;color:#fff;background:rgba(120,120,128,.36);font-family:inherit}
-#pact .r{background:#FF3B30}
-#rx{display:flex;justify-content:space-between;padding:6px 14px 2px;font-size:26px}
+#pact button{flex:1;border:0;border-radius:18px;padding:14px;font-size:15px;font-weight:800;color:#fff;background:rgba(255,255,255,.12);font-family:inherit}
+#pact .r{background:#F0505A}
+.hb{margin:0 0 10px;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-weight:800;font-size:14.5px}.hb small{display:block;color:#9AA3B8;font-weight:600;font-size:12px;margin-top:2px}
+#rx{display:flex;justify-content:space-between;margin:4px 14px 6px;padding:8px 14px;border-radius:26px;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);font-size:26px}
 #rx span{padding:4px 6px}
 #menu{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
 #menu.open{display:flex}
 #menu div{width:100%;background:#17232e;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-#menu button{border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:800;color:#fff;background:rgba(120,120,128,.36);font-family:inherit}
-#menu .r{background:#FF3B30}
+#menu button{border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:800;color:#fff;background:rgba(255,255,255,.12);font-family:inherit}
+#menu .r{background:#F0505A}
 #wait{text-align:center;color:#9fb1bd;padding:40px 10px;font-size:14px}
 </style></head><body><div id="app">
-<div id="top"><div class="live"><i></i>مباشر</div><div class="t"><b id="ttl">الدرس المباشر</b><small id="sub">جاري الاتصال…</small></div><button class="chip" onclick="vw()"><svg id="iv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><button class="chip" onclick="pp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-4.5-6.5"/></svg><span id="cn">1</span></button></div>
+<div id="top"><div class="live"><i></i>مباشر</div><div class="t"><b id="ttl">الدرس المباشر</b><small id="sub">جاري الاتصال…</small></div><span class="chip" id="wf" style="color:#2DD4A0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/></svg></span><button class="chip" onclick="vw()"><svg id="iv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><button class="chip" onclick="pp()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-4.5-6.5"/></svg><span id="cn">1</span></button></div>
 <div id="fl"></div>
 <div id="stage"><div id="main"></div><div id="grid"></div><div id="wait"></div></div>
 <div id="bar">
@@ -221,7 +223,8 @@ function muAll(){for(var u in P)if(P[u].r!=='t')sig(u,'m',{})}
 function plist(){if(!ME||!document.getElementById('pl').classList.contains('open'))return;var all={};for(var u in P)all[u]=P[u];all[ME.uid]=me();
 var ids=Object.keys(all).sort(function(a,b){return (all[b].r==='t')-(all[a].r==='t')||(all[b].h||0)-(all[a].h||0)});
 document.getElementById('pc').textContent='('+ids.length+')';
-document.getElementById('plist').innerHTML=ids.map(function(u){var p=all[u],you=u===ME.uid,m=you?st.m:p.m,h=you?st.h:p.h;
+var hc=ids.filter(function(u){return u===ME.uid?st.h:all[u].h}).length;
+document.getElementById('plist').innerHTML=(hc?'<div class="hb"><span style="font-size:22px">✋</span><div style="flex:1">'+hc+(hc>2?' طلاب رفعوا أيديهم':' رفع يده')+'<small>الأيدي المرفوعة تظهر أولاً</small></div></div>':'')+ids.map(function(u){var p=all[u],you=u===ME.uid,m=you?st.m:p.m,h=you?st.h:p.h;
 return '<div class="pr"><div class="a">'+esc((p.n||'؟').trim().charAt(0))+'</div><div class="n"><b>'+esc((p.n||'')+(you?' (أنت)':''))+'</b><small>'+(p.r==='t'?'المدرّس · مضيف الحصة':h?'رفع يده ✋':m?'مكتوم':'متصل')+'</small></div>'+(ME.host&&!you&&p.r!=='t'&&!m?'<button onclick="mu(\''+u+'\')">كتم</button>':'')+(m?'<span style="color:#FF3B30">🔇</span>':'')+'</div>'}).join('');
 document.getElementById('pact').innerHTML=ME.host?'<button onclick="muAll()">كتم الجميع</button><button class="r" onclick="pp();lv()">إنهاء</button>':'<button class="r" onclick="pp();lv()">مغادرة الدرس</button>'}
 function tm(){st.m=!st.m;if(LS)LS.getAudioTracks().forEach(function(t){t.enabled=!st.m});btn();pub();render()}
@@ -250,7 +253,7 @@ function sync(box,list){var have={};Array.prototype.forEach.call(box.children,fu
 list.forEach(function(u){var e=have[u];if(!e){e=mk(u,all[u],u===ME.uid);box.appendChild(e)}else delete have[u];
 var vv=e.querySelector('video');var s=u===ME.uid?LS:(peers[u]&&peers[u].stream);if(s&&vv.srcObject!==s)vv.srcObject=s;fill(e,all[u],u===ME.uid,u)});
 for(var k in have)box.removeChild(have[k])}
-var g2=VIEW==='g';grid.className=g2?'g2':'';sync(main,(!g2&&host)?[host]:[]);sync(grid,g2?ids:ids.filter(function(u){return u!==host}));plist();document.getElementById('cn').textContent=ids.length;
+var g2=VIEW==='g';grid.className=g2?'g2':'';sync(main,(!g2&&host)?[host]:[]);sync(grid,g2?ids:ids.filter(function(u){return u!==host}));plist();document.getElementById('cn').textContent=ids.length;var q='#2DD4A0';for(var u in peers){var cs=peers[u].pc.connectionState;if(cs==='failed'){q='#F0505A';break}if(cs==='connecting'||cs==='new'||cs==='disconnected')q='#E5B25D'}document.getElementById('wf').style.color=q;
 var n=ids.length;document.getElementById('sub').textContent=n+(n>10||n<3&&n!==2?' مشارك':n===2?' مشاركان':' مشاركين');
 document.getElementById('wait').textContent=host?'':'بانتظار انضمام المدرّس…'}
 function peer(u){if(peers[u])return peers[u];var pc=new RTCPeerConnection(CFG),o={pc:pc,stream:null,q:[],rd:false};peers[u]=o;
@@ -373,9 +376,9 @@ fun GroupCallOverlay(a: Account) {
                 T("اختر طريقة الانضمام", 14.sp, FontWeight.Bold, Color(0x99FFFFFF))
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GBtn(Ic.phone, "رفض", Color(0xFFFF3B30), 135f) { GCall.decline(c) }
-                    GBtn(Ic.phone, "بالصوت", Color(0xFF30B455), 0f) { pendingMode = "a"; if (has(android.Manifest.permission.RECORD_AUDIO)) GCall.join(c, "a") else perm.launch(permsA) }
-                    GBtn(Ic.video, "بالكاميرا", Color(0xFF34C759), 0f) { pendingMode = "v"; if (perms.all { has(it) }) GCall.join(c, "v") else perm.launch(perms) }
+                    GBtn(Ic.phone, "رفض", Color(0xFFF0505A), 135f) { GCall.decline(c) }
+                    GBtn(Ic.phone, "بالصوت", Color(0xFF1FA878), 0f) { pendingMode = "a"; if (has(android.Manifest.permission.RECORD_AUDIO)) GCall.join(c, "a") else perm.launch(permsA) }
+                    GBtn(Ic.video, "بالكاميرا", Color(0xFF2DD4A0), 0f) { pendingMode = "v"; if (perms.all { has(it) }) GCall.join(c, "v") else perm.launch(perms) }
                 }
                 Spacer(Modifier.height(24.dp))
             }
