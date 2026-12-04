@@ -139,3 +139,44 @@ fun AdminChannels(a: Account, nav: Nav, back: () -> Unit) {
         }
     }
 }
+
+/** نسخة احتياطية لبيانات المدرسة (backup بالنسخة القديمة): يحفظ ملف JSON ويشاركه — قراءة فقط، ما يغيّر القاعدة */
+@Composable
+fun AdminBackup(a: Account, back: () -> Unit) {
+    val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
+    var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    val s = Store.school
+    Scroll {
+        PageHead("النسخة الاحتياطية", "احفظ نسخة من بيانات المدرسة بملف", back)
+        Glass(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                T("تشمل النسخة", 15.sp, FontWeight.ExtraBold)
+                listOf("👨‍🎓 " + cnt(s?.students?.size ?: 0, "طالب", "طلاب"), "👨‍🏫 " + cnt(s?.teachers?.size ?: 0, "مدرّس", "مدرّسين"),
+                    "📅 الجدول الأسبوعي (" + cnt(s?.schedule?.size ?: 0, "صف", "صفوف") + ")", "📢 الإعلانات والعطل والكروبات").forEach { T(it, 14.5.sp, FontWeight.SemiBold, p.tx2) }
+                T("الملف بيه كلمات سر الطلاب، فاحفظه بمكان أمين ولا تنشره.", 13.sp, FontWeight.Bold, androidx.compose.ui.graphics.Color(0xFFD03A2E))
+            }
+        }
+        Msg(msg, ok = msg.contains("✓"))
+        PrimaryBtn("حفظ ومشاركة النسخة", busy = busy) {
+            busy = true; msg = ""
+            scope.launch {
+                val f = withContext(Dispatchers.IO) {
+                    try {
+                        val t = Net.get(c, "school") ?: return@withContext null
+                        val cal = java.util.Calendar.getInstance()
+                        val name = "alfarabi-backup-%d-%02d-%02d.json".format(java.util.Locale.US, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH))
+                        java.io.File(java.io.File(c.cacheDir, "share").apply { mkdirs() }, name).apply { writeText(t) }
+                    } catch (_: Throwable) { null }
+                }
+                busy = false
+                if (f == null) { msg = "ما گدرنا نجيب البيانات، تأكد من الإنترنت"; return@launch }
+                msg = "تم تجهيز النسخة ✓ (" + (f.length() / 1024) + " ك.ب)"
+                try {
+                    val u = androidx.core.content.FileProvider.getUriForFile(c, c.packageName + ".fp", f)
+                    c.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/json")
+                        .putExtra(android.content.Intent.EXTRA_STREAM, u).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "حفظ النسخة").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Throwable) {}
+            }
+        }
+    }
+}

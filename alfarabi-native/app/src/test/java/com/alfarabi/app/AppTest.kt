@@ -458,6 +458,13 @@ class AppTest {
         assertEquals(listOf("www.google.com", "https://x.iq/a?b=1", "n.m/math3"), l.map { it.second })
     }
 
+    @Test fun adminBackup() {
+        Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
+        click("الإدارة"); click("النسخة الاحتياطية"); wait("تشمل النسخة"); shot("89c_admin_backup")
+        val n = puts.size; click("حفظ ومشاركة النسخة"); wait("تم تجهيز النسخة")
+        assertEquals(n, puts.size)   // قراءة فقط
+    }
+
     @Test fun adminChannels() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
         click("الإدارة"); click("قنوات المواد"); wait("قناة الرياضيات"); shot("89_admin_channels")
