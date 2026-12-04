@@ -1,0 +1,34 @@
+name: Taleem Alfarabi iPhone Site
+# ينشر موقع «تعليم الفارابي» (نسخة الآيفون) على GitHub Pages عند كل تحديث لمجلد alfarabi-native/web
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/hala-yweuvu]
+    paths: ["alfarabi-native/web/**", ".github/workflows/taleem-site.yml"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version
+        run: |
+          cd alfarabi-native/web
+          V="${{ github.run_number }}"
+          printf '{"v":%s,"sha":"%s","ts":%s000}\n' "$V" "${GITHUB_SHA::7}" "$(date +%s)" > version.json
+          sed -i -E "s/\?v=[0-9a-z]+/?v=$V/g" index.html sw.js
+          sed -i "s/__WEBV__/$V/g" index.html app.js
+          sed -i -E "s/var C = 'afw-v[0-9a-z]+'/var C = 'afw-v$V'/" sw.js
+          touch .nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: alfarabi-native/web }
+      - id: d
+        uses: actions/deploy-pages@v4

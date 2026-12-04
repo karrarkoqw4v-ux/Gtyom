@@ -642,7 +642,23 @@
 
   /* ===================== التشغيل ===================== */
   if (ls('afw_dark') === '1') D.documentElement.classList.add('dk'); setMeta();
+  /* ===================== نظام التحديثات: الموقع يفحص version.json ويعرض «تحديث جديد» ===================== */
+  var WEBV = '__WEBV__';
+  function checkUpd() {
+    if (!/^\d+$/.test(WEBV)) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !(+j.v > +WEBV) || D.getElementById('updb')) return;
+      var b = D.createElement('div'); b.id = 'updb'; b.className = 'gl tap';
+      b.innerHTML = '<div class="row">' + bd('upd', 1, 40) + '<div class="f1"><div class="t15 b8">تحديث جديد للموقع ✨</div><div class="t13 c2">اضغط حتى تحدّث للنسخة الأخيرة</div></div></div>';
+      b.onclick = function () { b.innerHTML = '<div class="t15 b8 ctr">جاري التحديث...</div>'; var done = function () { location.reload(); };
+        Promise.resolve(W.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }) : 0)
+          .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(function (g) { return g && g.update(); }) : 0; }).then(done, done); };
+      D.body.appendChild(b);
+    }).catch(function () { });
+  }
+  setInterval(checkUpd, 300000); D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') checkUpd(); });
   function boot() {
+  setTimeout(checkUpd, 4000);
   loadCached(); render(true); history.pushState(0, '');
   if (Store.acc && Store.acc.role === 'admin') AdminAuth.stillValid(Store.acc).then(function (ok) { if (!ok) { Store.acc = null; ls('afw_acc', null); Login.step = 'stage'; render(true); toast('تغيّرت بيانات دخول الإدارة، سجّل دخول من جديد'); } });
   refreshSchool().then(function (ok) { if (ok) render(); });
