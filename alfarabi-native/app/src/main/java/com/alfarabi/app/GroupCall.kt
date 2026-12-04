@@ -46,6 +46,8 @@ object GCall {
     var room by mutableStateOf(""); var cid by mutableLongStateOf(0L)
     var by by mutableStateOf(""); var byUid by mutableStateOf("")
     var host by mutableStateOf(false)
+    var mode by mutableStateOf("v")       // v = بالكاميرا، a = بالصوت فقط
+    var camAsk by mutableIntStateOf(0)
     var endText by mutableStateOf("")
     internal var web: WebView? = null
     internal val seenC = HashSet<Long>()
@@ -62,7 +64,7 @@ object GCall {
     fun start(c: Context, a: Account, room: String) {
         if (active) return
         val id = System.currentTimeMillis()
-        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; endText = ""; st = "live"
+        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; mode = "v"; endText = ""; st = "live"
         seenC.add(id)
         Thread {
             Net.put(c, base(room) + "/cur", JSONObject().put("cid", id).put("uid", a.uid).put("n", a.name).put("at", id).put("end", 0).toString())
@@ -75,7 +77,7 @@ object GCall {
         this.room = room; this.cid = cid; by = name; byUid = uid; host = false; endText = ""; st = "ring"
     }
 
-    fun join(c: Context) { if (st == "ring") { Notifier.cancel(c, "call"); st = "live" } }
+    fun join(c: Context, m: String = "v") { if (st == "ring") { Notifier.cancel(c, "call"); mode = m; st = "live" } }
     fun decline(c: Context) { Notifier.cancel(c, "call"); clear() }
 
     fun leave(c: Context, a: Account) {
@@ -102,7 +104,7 @@ object GCall {
     const val HTML = """<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif;overflow:hidden}
 #app{display:flex;flex-direction:column;height:100%}
 #top{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
 #top .t{flex:1;min-width:0}
@@ -113,19 +115,21 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 @keyframes bl{50%{opacity:.25}}
 #stage{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 10px;display:flex;flex-direction:column;gap:10px}
 #main{display:flex}
-#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{position:relative;background:linear-gradient(160deg,#17303A,#101B25);border-radius:20px;overflow:hidden;aspect-ratio:3/4;border:3px solid transparent;transition:border-color .15s,box-shadow .15s}
-#main .tile{width:100%;aspect-ratio:16/11}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{position:relative;background:linear-gradient(160deg,#17303A,#101B25);border-radius:16px;overflow:hidden;aspect-ratio:1/1;border:3px solid transparent;transition:border-color .15s,box-shadow .15s}
+#main .tile{width:100%;aspect-ratio:16/11;border-radius:22px;border-color:#D9A441;box-shadow:0 0 0 4px rgba(217,164,65,.2)}
+#grid .tag{display:none}
 .tile.sp{border-color:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b141c}
 .tile.me video{transform:scaleX(-1)}
 .tile.nov video{visibility:hidden}
 .av{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
 .tile.nov .av{display:flex}
-.av span{width:72px;height:72px;border-radius:50%;background:#1F8F74;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.av span{width:52px;height:52px;border-radius:50%;background:#1F8F74;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
 #main .av span{width:92px;height:92px;font-size:38px}
+#main .nm b{font-size:14px}
 .nm{position:absolute;bottom:8px;right:8px;left:8px;display:flex;align-items:center;gap:6px}
-.nm b{font-size:13px;background:rgba(0,0,0,.5);padding:3px 10px;border-radius:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm b{font-size:12px;font-weight:800;background:rgba(0,0,0,.5);padding:3px 10px;border-radius:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm .tag{background:#1F8F74;font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700}
 .ic{position:absolute;top:8px;left:8px;display:flex;gap:6px}
 .ic div{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
@@ -138,16 +142,22 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 .b.on{background:#F5B301;color:#1a1200}
 .b.end{background:#E5484D}
 .b .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#22C55E;display:none}
-#chat{position:fixed;left:0;right:0;bottom:0;height:62%;background:#101B25;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:5;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#chat{position:fixed;left:0;right:0;bottom:0;height:62%;background:#FFF6EC;color:#2B1B12;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:5;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 #chat.open{transform:none}
-#chat h4{margin:0;padding:14px 16px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+#chat h4{margin:0;padding:16px 18px 10px;font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
 #msgs{flex:1;overflow-y:auto;padding:0 14px;display:flex;flex-direction:column;gap:8px}
-.m{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;max-width:85%;font-size:14px;line-height:1.5}
-.m small{display:block;color:#7ee0bc;font-size:11.5px;font-weight:700}
-.m.me{align-self:flex-start;background:#1F8F74}.m.me small{color:#d6fff0}
+.m{background:#fff;border-radius:16px;padding:8px 13px;max-width:85%;font-size:15px;font-weight:700;line-height:1.55;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.m.em{font-size:34px;line-height:1.3;background:transparent;box-shadow:none;padding:2px 6px}
+.m.t{border:2px solid #1DA1F2}
+.m small{display:block;color:#C4573A;font-size:12.5px;font-weight:800}
+.m.me{align-self:flex-start;background:linear-gradient(135deg,#E8825C,#C4573A);color:#fff}.m.me small{color:#ffe9dd}
 #inp{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-#inp input{flex:1;border:0;border-radius:22px;background:rgba(255,255,255,.1);color:#fff;padding:12px 16px;font-size:15px;outline:0;font-family:inherit}
-#inp button{width:46px;height:46px;border-radius:50%;border:0;background:#1F8F74;color:#fff}
+#inp input{flex:1;border:0;border-radius:24px;background:#fff;color:#2B1B12;padding:13px 18px;font-size:16px;outline:0;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+#inp button{width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,#E8825C,#C4573A);color:#fff;font-size:18px}
+#fl{position:fixed;right:12px;left:12px;bottom:96px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:4}
+#fl div{background:rgba(0,0,0,.62);border-radius:18px;padding:8px 14px;font-size:15px;font-weight:700;animation:fo 7s forwards}
+#fl b{color:#F5B301;margin-left:6px}
+@keyframes fo{0%,85%{opacity:1}100%{opacity:0}}
 #menu{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:9}
 #menu.open{display:flex}
 #menu div{width:100%;background:#17232e;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
@@ -156,6 +166,7 @@ html,body{margin:0;height:100%;background:#0A0F16;color:#fff;font-family:system-
 #wait{text-align:center;color:#9fb1bd;padding:40px 10px;font-size:14px}
 </style></head><body><div id="app">
 <div id="top"><div class="live"><i></i>مباشر</div><div class="t"><b id="ttl">الدرس المباشر</b><small id="sub">جاري الاتصال…</small></div></div>
+<div id="fl"></div>
 <div id="stage"><div id="main"></div><div id="grid"></div><div id="wait"></div></div>
 <div id="bar">
 <button class="b" id="bm" onclick="tm()"><svg id="im" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -171,16 +182,20 @@ var ME=null,LS=null,P={},peers={},seen={},ice={},last={},ana={},st={m:false,v:fa
 function put(p,o){AF.put(p,o===null?'null':JSON.stringify(o))}
 function me(){return {n:ME.name,r:ME.host?'t':'s',m:st.m?1:0,v:st.v?1:0,h:st.h?1:0,t:{'.sv':'timestamp'}}}
 function pub(){put('p/'+ME.uid,me())}
-async function go(j){ME=JSON.parse(j);st.m=!ME.host;st.v=ME.host;
-try{LS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15},facingMode:'user'}})}
-catch(e){try{LS=await navigator.mediaDevices.getUserMedia({audio:true});st.v=false}catch(e2){LS=null;st.m=true;st.v=false}}
+var T0=Date.now(),TT='';
+setInterval(function(){var t=Math.floor((Date.now()-T0)/1000),e=document.getElementById('ttl');if(e&&TT)e.textContent=TT+' · '+('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2)},1000);
+var VID={width:{ideal:480},height:{ideal:360},frameRate:{ideal:15},facingMode:'user'},AUD={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+async function go(j){ME=JSON.parse(j);var wv=ME.mode==='v';st.m=!ME.host;st.v=wv;
+try{LS=await navigator.mediaDevices.getUserMedia({audio:AUD,video:wv?VID:false});if(wv&&!LS.getVideoTracks().length)st.v=false}
+catch(e){try{LS=await navigator.mediaDevices.getUserMedia({audio:AUD});st.v=false}catch(e2){LS=null;st.m=true;st.v=false}}
 if(LS){LS.getAudioTracks().forEach(function(t){t.enabled=!st.m});LS.getVideoTracks().forEach(function(t){t.enabled=st.v});watch('me',LS)}
-document.getElementById('ttl').textContent=ME.title||'الدرس المباشر';pub();hb=setInterval(pub,4000);btn();render()}
+TT=ME.title||'الدرس المباشر';document.getElementById('ttl').textContent=TT;pub();hb=setInterval(pub,4000);btn();render()}
 function btn(){var m=document.getElementById('bm'),c=document.getElementById('bc'),h=document.getElementById('bh');
 m.className='b'+(st.m?' off':'');c.className='b'+(st.v?'':' off');h.className='b'+(st.h?' on':'');
 document.getElementById('im').innerHTML=st.m?'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'}
 function tm(){st.m=!st.m;if(LS)LS.getAudioTracks().forEach(function(t){t.enabled=!st.m});btn();pub();render()}
-function tc(){if(!LS||!LS.getVideoTracks().length){return}st.v=!st.v;LS.getVideoTracks().forEach(function(t){t.enabled=st.v});btn();pub();render()}
+function tc(){if(LS&&LS.getVideoTracks().length){st.v=!st.v;LS.getVideoTracks().forEach(function(t){t.enabled=st.v});btn();pub();render()}else{AF.cam()}}
+async function addVideo(){try{var s=await navigator.mediaDevices.getUserMedia({video:VID});var t=s.getVideoTracks()[0];if(!LS)LS=new MediaStream();LS.addTrack(t);st.v=true;for(var u in peers){try{peers[u].pc.addTrack(t,LS);offer(u)}catch(e){}}btn();pub();render()}catch(e){}}
 function th(){st.h=!st.h;btn();pub();render()}
 function tx(){var c=document.getElementById('chat');c.classList.toggle('open');if(c.classList.contains('open')){unread=0;document.getElementById('dt').style.display='none';setTimeout(function(){var m=document.getElementById('msgs');m.scrollTop=m.scrollHeight},50)}}
 function sm(){var i=document.getElementById('mi'),v=i.value.trim();if(v){var id=Date.now()+'_'+Math.floor(Math.random()*999);put('x/'+id,{u:ME.uid,n:ME.name,m:v,ts:Date.now()});i.value=''}return false}
@@ -205,7 +220,7 @@ list.forEach(function(u){var e=have[u];if(!e){e=mk(u,all[u],u===ME.uid);box.appe
 var vv=e.querySelector('video');var s=u===ME.uid?LS:(peers[u]&&peers[u].stream);if(s&&vv.srcObject!==s)vv.srcObject=s;fill(e,all[u],u===ME.uid,u)});
 for(var k in have)box.removeChild(have[k])}
 sync(main,host?[host]:[]);sync(grid,ids.filter(function(u){return u!==host}));
-var n=ids.length;document.getElementById('sub').textContent=n+(n>2?' مشاركين':n===2?' مشاركان':' مشارك');
+var n=ids.length;document.getElementById('sub').textContent=n+(n>10||n<3&&n!==2?' مشارك':n===2?' مشاركان':' مشاركين');
 document.getElementById('wait').textContent=host?'':'بانتظار انضمام المدرّس…'}
 function peer(u){if(peers[u])return peers[u];var pc=new RTCPeerConnection(CFG),o={pc:pc,stream:null,q:[],rd:false};peers[u]=o;
 if(LS)LS.getTracks().forEach(function(t){pc.addTrack(t,LS)});
@@ -226,8 +241,8 @@ for(var u in peers)if(!np[u]){try{peers[u].pc.close()}catch(e){}delete peers[u];
 P=np;for(var u in np)peer(u);
 var s=n.s||{};for(var id in s)if(s[id]&&s[id].to===ME.uid)onSig(id,s[id]);
 var x=n.x||{},ks=Object.keys(x).sort(),box=document.getElementById('msgs'),add=false;
-ks.forEach(function(k){if(chatSeen[k])return;chatSeen[k]=1;var m=x[k],me=m.u===ME.uid,d=document.createElement('div');d.className='m'+(me?' me':'');d.innerHTML='<small>'+esc(m.n||'')+'</small>'+esc(m.m||'');box.appendChild(d);add=true;
-if(!me&&!document.getElementById('chat').classList.contains('open')){unread++;document.getElementById('dt').style.display='block'}});
+ks.forEach(function(k){if(chatSeen[k])return;chatSeen[k]=1;var m=x[k],me=m.u===ME.uid,em=/^[\s\p{Extended_Pictographic}\u200d\ufe0f\u20e3]+$/u.test(m.m||'')&&(m.m||'').length<=14,d=document.createElement('div');d.className='m'+(me?' me':'')+(em?' em':'');d.innerHTML=(em&&me?'':'<small>'+esc(m.n||'')+'</small>')+esc(m.m||'');box.appendChild(d);add=true;
+if(!me&&!document.getElementById('chat').classList.contains('open')){unread++;document.getElementById('dt').style.display='block';var f=document.getElementById('fl'),g=document.createElement('div');g.innerHTML='<b>'+esc(m.n||'')+':</b>'+esc(m.m||'');f.appendChild(g);while(f.children.length>2)f.removeChild(f.firstChild);setTimeout(function(){if(g.parentNode)g.parentNode.removeChild(g)},7000)}});
 if(add)box.scrollTop=box.scrollHeight;render()}
 function stopAll(){try{clearInterval(hb)}catch(e){}for(var u in peers){try{peers[u].pc.close()}catch(e){}}try{LS&&LS.getTracks().forEach(function(t){t.stop()})}catch(e){}}
 </script></body></html>"""
@@ -235,6 +250,7 @@ function stopAll(){try{clearInterval(hb)}catch(e){}for(var u in peers){try{peers
 
 private class GBridge(val c: Context, val path: () -> String) {
     @JavascriptInterface fun put(p: String, j: String) { val base = path(); Thread { Net.put(c, "$base/$p", j) }.start() }
+    @JavascriptInterface fun cam() { android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.camAsk++ } }
     @JavascriptInterface fun leave() { android.os.Handler(android.os.Looper.getMainLooper()).post { Store.session(c)?.let { GCall.leave(c, it) } } }
     @JavascriptInterface fun endAll() { android.os.Handler(android.os.Looper.getMainLooper()).post { Store.session(c)?.let { GCall.endAll(c, it) } } }
 }
@@ -245,13 +261,28 @@ fun GroupCallOverlay(a: Account) {
     if (!GCall.active) return
     val c = LocalContext.current
     androidx.activity.compose.BackHandler { }
+    var pendingMode by remember { mutableStateOf("v") }
+    var ready by remember(GCall.cid) { mutableStateOf(false) }
     val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { _ ->
-        if (GCall.st == "ring") GCall.join(c)
+        if (GCall.st == "ring") GCall.join(c, pendingMode) else ready = true
+    }
+    val camPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { g ->
+        if (g) GCall.web?.post { GCall.web?.evaluateJavascript("addVideo()", null) }
     }
     fun has(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(c, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
     fun ok() = has(android.Manifest.permission.RECORD_AUDIO)
     val perms = arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA)
-    LaunchedEffect(GCall.cid) { if (GCall.st == "live" && !ok()) perm.launch(perms) }
+    val permsA = arrayOf(android.Manifest.permission.RECORD_AUDIO)
+    fun need() = if (GCall.mode == "a") permsA else perms
+    /* ما نفتح الصفحة إلا بعد ما تنحسم الصلاحيات حتى ما يفشل الميكروفون/الكاميرا بأول لحظة */
+    LaunchedEffect(GCall.cid, GCall.st) {
+        if (GCall.st != "live") return@LaunchedEffect
+        if (need().all { has(it) }) ready = true else { pendingMode = GCall.mode; perm.launch(need()) }
+    }
+    LaunchedEffect(GCall.camAsk) {
+        if (GCall.camAsk == 0 || GCall.st != "live") return@LaunchedEffect
+        if (has(android.Manifest.permission.CAMERA)) GCall.web?.post { GCall.web?.evaluateJavascript("addVideo()", null) } else camPerm.launch(android.Manifest.permission.CAMERA)
+    }
     /* رنين الوارد + إلغاء إذا انتهى قبل ما يرد */
     LaunchedEffect(GCall.st, GCall.cid) {
         if (GCall.st != "ring") return@LaunchedEffect
@@ -288,30 +319,37 @@ fun GroupCallOverlay(a: Account) {
     }
     if (GCall.st == "ring") {
         val inf = rememberInfiniteTransition(label = "gp")
-        val pulse by inf.animateFloat(1f, 1.35f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "s")
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16302B), Color(0xFF0E1B26), Color(0xFF0A0F16)))).pointerInput(Unit) { detectTapGestures { } }) {
+        val pulse by inf.animateFloat(1f, 1.3f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "s")
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A2A5C), Color(0xFF1B1630), Color(0xFF0E0C1A)))).pointerInput(Unit) { detectTapGestures { } }) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Icon(Ic.video, null, tint = Color(0x99FFFFFF), modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); T("درس مباشر · الدراسة الإلكترونية", 13.sp, FontWeight.SemiBold, Color(0x99FFFFFF)) }
-                Spacer(Modifier.weight(.6f))
+                Spacer(Modifier.height(36.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) { Icon(Ic.lock, null, tint = Color(0xB3FFFFFF), modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); T("اتصال إلكتروني مشفّر", 14.sp, FontWeight.Bold, Color(0xB3FFFFFF)) }
+                Spacer(Modifier.weight(.5f))
                 Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(150.dp).scale(pulse).clip(CircleShape).background(Color(0xFF25D59A).copy(alpha = (1.35f - pulse) * .5f)))
-                    Box(Modifier.size(132.dp).clip(CircleShape).border(3.dp, Color(0x33FFFFFF), CircleShape)) { UserAvatar(GCall.byUid, GCall.by, 132.dp) }
+                    Box(Modifier.size(190.dp).scale(pulse).clip(CircleShape).background(Color(0xFFB59CFF).copy(alpha = (1.3f - pulse) * .45f)))
+                    Box(Modifier.size(176.dp).clip(CircleShape).background(Color(0x22FFFFFF)))
+                    Box(Modifier.size(150.dp).clip(CircleShape).border(3.dp, Color(0x33FFFFFF), CircleShape)) { Avatar("", "", 150.dp) }
                 }
-                Spacer(Modifier.height(22.dp))
-                T(GCall.by, 28.sp, FontWeight.ExtraBold, Color.White, lines = 1)
-                Spacer(Modifier.height(6.dp))
-                T("بدأ درساً مباشراً بالفيديو…", 17.sp, FontWeight.SemiBold, Color(0xCCFFFFFF))
-                T(ChatApi.roomName(GCall.room), 14.sp, FontWeight.SemiBold, Color(0x99FFFFFF))
+                Spacer(Modifier.height(26.dp))
+                T(GCall.by, 30.sp, FontWeight.ExtraBold, Color.White, lines = 1)
+                Spacer(Modifier.height(8.dp))
+                T("حصة مباشرة · " + ChatApi.roomName(GCall.room), 16.sp, FontWeight.SemiBold, Color(0xCCFFFFFF), align = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                T("يتصل بك…", 16.sp, FontWeight.SemiBold, Color(0x99FFFFFF))
                 Spacer(Modifier.weight(1f))
+                T("اختر طريقة الانضمام", 14.sp, FontWeight.Bold, Color(0x99FFFFFF))
+                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     GBtn(Ic.phone, "رفض", Color(0xFFE5484D), 135f) { GCall.decline(c) }
-                    GBtn(Ic.video, "انضمام", Color(0xFF22C55E), 0f) { if (ok()) GCall.join(c) else perm.launch(perms) }
+                    GBtn(Ic.phone, "بالصوت", Color(0xFF22A06B), 0f) { pendingMode = "a"; if (has(android.Manifest.permission.RECORD_AUDIO)) GCall.join(c, "a") else perm.launch(permsA) }
+                    GBtn(Ic.video, "بالكاميرا", Color(0xFF22C55E), 0f) { pendingMode = "v"; if (perms.all { has(it) }) GCall.join(c, "v") else perm.launch(perms) }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
         return
     }
+    if (!ready) { Box(Modifier.fillMaxSize().background(Color(0xFF0A0F16)).pointerInput(Unit) { detectTapGestures { } }); return }
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0F16)).pointerInput(Unit) { detectTapGestures { } }) {
         AndroidView({ ctx ->
             WebView(ctx).apply {
@@ -320,7 +358,7 @@ fun GroupCallOverlay(a: Account) {
                 webChromeClient = object : WebChromeClient() { override fun onPermissionRequest(r: PermissionRequest) { r.grant(r.resources) } }
                 val my = GCall.cid; val room = GCall.room
                 addJavascriptInterface(GBridge(ctx.applicationContext) { "gcall/" + Net.okKey(room) + "/c$my" }, "AF")
-                val init = JSONObject().put("uid", a.uid).put("name", a.name).put("host", GCall.host).put("title", ChatApi.roomName(room)).toString()
+                val init = JSONObject().put("uid", a.uid).put("name", a.name).put("host", GCall.host).put("mode", GCall.mode).put("title", ChatApi.roomName(room)).toString()
                 webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView, url: String?) { v.evaluateJavascript("go(" + JSONObject.quote(init) + ")", null) } }
                 loadDataWithBaseURL("https://call.alfarabi.app/", GCall.HTML, "text/html", "utf-8", null)
                 GCall.web = this
