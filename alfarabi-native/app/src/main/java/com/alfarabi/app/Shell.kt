@@ -174,7 +174,7 @@ fun PageScreen(r: Route, a: Account, nav: Nav, dark: Boolean, onDark: (Boolean) 
         "devices" -> DevicesPage(a, back)
         "appperm" -> AppPermPage(back)
         "xgr" -> ExtraGradesPage(a, back)
-        "tools" -> ToolsPage(back)
+        "tools" -> ToolsPage(a, back)
         "friends" -> FriendsPage(a, nav, back)
         else -> Scroll { PageHead(r.title, "", back) }
     }

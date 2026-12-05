@@ -13,6 +13,7 @@ object Remote {
     @Volatile var maint: String = ""
     @Volatile var hide: Set<String> = emptySet()
     @Volatile var rev = 0
+    @Volatile var ai: String = ""
 
     private fun sp(c: Context) = c.getSharedPreferences("remote", Context.MODE_PRIVATE)
 
@@ -32,6 +33,7 @@ object Remote {
         val m = o?.optString("maint") ?: ""
         val soon = !(o?.optBoolean("ctl", false) ?: false)
         val ch = b != banner || h != hide || m != maint || soon != Ctl.SOON
+        ai = o?.optString("ai") ?: ""
         banner = b; hide = h; maint = m; Ctl.SOON = soon
         if (ch && bump) rev++
         return ch
