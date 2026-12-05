@@ -409,7 +409,7 @@ class AppTest {
         rule.waitUntil(15000) { rule.onAllNodesWithContentDescription("إغلاق").fetchSemanticsNodes().isNotEmpty() }
         shot("50_viewer")
         rule.onAllNodesWithContentDescription("إغلاق")[0].performClick()
-        click("＋ تفاعل"); click("🔥")
+        rule.onAllNodesWithContentDescription("تفاعل")[0].performClick(); rule.waitForIdle(); rule.onAllNodesWithContentDescription("تفاعل 2")[0].performClick()
         rule.waitUntil(15000) { puts.any { it.first.contains("/rx/u") && it.second == "2" } }
         shot("51_reacted")
     }

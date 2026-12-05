@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -109,9 +111,9 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
         }
     }
     @Composable fun IcoC(i: androidx.compose.ui.graphics.vector.ImageVector, s: Int = 22, col: Color = cTx, m: Modifier = Modifier) { Icon(i, null, tint = col, modifier = m.size(s.dp)) }
-    @Composable fun Pill(m: Modifier = Modifier, on: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    @Composable fun Pill(m: Modifier = Modifier, on: (() -> Unit)? = null, desc: String = "", content: @Composable RowScope.() -> Unit) {
         val sh = RoundedCornerShape(50)
-        Row(m.clip(sh).background(if (d) Color(0xFF161C20) else Color(0xFFF4F6F7)).border(1.dp, cLine, sh).then(if (on != null) Modifier.clickable { on() } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Row(m.then(if (desc.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { contentDescription = desc } else Modifier).clip(sh).background(if (d) Color(0xFF161C20) else Color(0xFFF4F6F7)).border(1.dp, cLine, sh).then(if (on != null) Modifier.clickable { on() } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
     val RXI = listOf(Ic.like to Color(0xFF4DA3FF), Ic.star to Color(0xFFFF5A6E), Ic.smile to Color(0xFFFFC857), Ic.hand to Color(0xFFFFC857))
 
@@ -161,7 +163,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!noRx) Pill(on = { if (member && ch != null) pickRx = !pickRx }) {
+                        if (!noRx) Pill(on = { if (member && ch != null) pickRx = !pickRx }, desc = "تفاعل") {
                             val shown = (0 until 4).filter { i -> rx?.keys()?.asSequence()?.any { k -> rx!!.optInt(k) == i } == true }.ifEmpty { listOf(0, 1) }
                             shown.take(3).forEach { i -> IcoC(RXI[i].first, 18, RXI[i].second) }
                             if (tot > 0) T(tot.toString(), 13.sp, FontWeight.Bold, cMut)
@@ -175,7 +177,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                                 val v = if (mine == i) null else i
                                 val nx = JSONObject((rx ?: JSONObject()).toString()); if (v == null) nx.remove(key) else nx.put(key, v); rx = nx; r.o.put("rx", nx); pickRx = false
                                 scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, r.id, "rx/$key", v?.toString() ?: "null") }) err = "ما انحفظ التفاعل" }
-                            }, contentAlignment = Alignment.Center) { IcoC(ic, 22, col) }
+                            }.semantics { contentDescription = "تفاعل $i" }, contentAlignment = Alignment.Center) { IcoC(ic, 22, col) }
                         }
                     }
                 }
