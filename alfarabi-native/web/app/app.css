@@ -72,13 +72,3 @@ input:focus,select:focus{border-color:var(--acc)}
 .cb span.rd{background:#E5484D}.cb span.rd svg{transform:rotate(135deg)}.cb span.gn{background:#22C55E}.cb span.wh{background:#fff;color:#0E1B26}
 
 .msg.me{background:var(--mebub,linear-gradient(135deg,var(--a1),var(--a2)))}.msgs{background:var(--chatwall,transparent)}.msg{font-size:var(--chatfs,inherit)}
-/* تصميم المحادثة (ألوان واتساب) */
-.chathd{background:#008069;color:#fff;backdrop-filter:none;border-bottom:0}.chathd .m3{color:#ffffffc7}.chathd svg{color:#fff}
-.msgs{background:var(--chatwall,#EFE7DE)}
-.msg{background:#fff;color:#111B21;border-radius:14px;box-shadow:none}.msg.me{background:var(--mebub,#D9FDD3);color:#111B21;border-bottom-left-radius:4px}.msg:not(.me){border-bottom-right-radius:4px}
-.msg .n{font-size:12.5px}.msg .tm{opacity:.6}
-.comp{background:#EFE7DE;gap:6px}.comp input{background:#fff;color:#111B21}.comp .send{background:transparent!important;color:#00A884!important;width:42px;height:42px}
-.comp .send:last-child{background:#00A884!important;color:#fff!important;width:46px;height:46px}
-body.dark .chathd{background:#202C33;color:#E9EDEF}body.dark .chathd svg{color:#E9EDEF}body.dark .chathd .m3{color:#E9EDEFb8}
-body.dark .msgs{background:var(--chatwall,#0B141A)}body.dark .msg{background:#202C33;color:#E9EDEF}body.dark .msg.me{background:var(--mebub,#005C4B);color:#E9EDEF}
-body.dark .comp{background:#0B141A}body.dark .comp input{background:#202C33;color:#E9EDEF}
