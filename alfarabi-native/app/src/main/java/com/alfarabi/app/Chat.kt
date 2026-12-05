@@ -491,7 +491,7 @@ private fun BanRow(msg: String) {
 }
 
 @Composable
-private fun PollForm(dismiss: () -> Unit, send: (String, List<String>) -> Unit) {
+fun PollForm(dismiss: () -> Unit, send: (String, List<String>) -> Unit) {
     var q by remember { mutableStateOf("") }; val o = remember { mutableStateListOf("", "") }; var msg by remember { mutableStateOf("") }
     FormSheet("سؤال للطلبة", dismiss) {
         Field(q, { q = it }, "اكتب السؤال", Ic.poll)

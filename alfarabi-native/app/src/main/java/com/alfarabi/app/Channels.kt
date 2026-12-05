@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -82,193 +85,220 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     }
     val media = posts.filter { it.s("img").let { s -> s.startsWith("data:image") || s.startsWith("http") } }
     val links = posts.flatMap { r -> Links.find(r.s("t")).map { it.second to r } }.distinctBy { it.first }
-    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(bottom = 16.dp)) {
-            item("head") {
-                Column {
-                    /* الغلاف */
-                    Box(Modifier.fillMaxWidth().height(170.dp)) {
-                        Box(Modifier.fillMaxSize().background(p.accB))
-                        if (!ch?.s("bg").isNullOrEmpty()) NetImage(ch!!.s("bg"), Modifier.fillMaxSize(), desc = "خلفية القناة")
-                        Box(Modifier.size(150.dp).offset((-40).dp, 40.dp).clip(CircleShape).background(Color.White.copy(alpha = .14f)).align(Alignment.BottomStart))
-                        Box(Modifier.size(80.dp).offset(30.dp, 10.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).align(Alignment.TopEnd))
-                        Box(Modifier.statusBarsPadding().padding(12.dp).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .22f)).clickable { back() }, contentAlignment = Alignment.Center) {
-                            Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(22.dp))
-                        }
-                    }
-                    Column(Modifier.padding(horizontal = 18.dp)) {
-                        Box(Modifier.offset(y = (-44).dp).size(92.dp).clip(CircleShape).background(p.w1).padding(4.dp)) { Avatar(ch?.s("img") ?: "", name, 84.dp) }
-                        Column(Modifier.offset(y = (-34).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                T(name, 22.sp, FontWeight.ExtraBold, lines = 2, modifier = Modifier.weight(1f, false))
-                                if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(6.dp)); VBadge(20.dp) }
-                            }
-                            val meta = listOfNotNull(slug.takeIf { it.isNotEmpty() }?.let { "c.m/$it" }, ch?.s("gr")?.takeIf { it.isNotEmpty() }?.let { gradeName(it) }, ch?.s("on")?.takeIf { it.isNotEmpty() })
-                            if (meta.isNotEmpty()) T(meta.joinToString(" · "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 2)
-                            ch?.s("cd")?.takeIf { it.isNotEmpty() }?.let { LinkText(it, 15.sp) }
-                            ch?.s("pn")?.takeIf { it.isNotEmpty() }?.let { n -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.mega, null, tint = p.acc, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); T(n, 14.5.sp, FontWeight.SemiBold, lines = 6) } }
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                if (ch?.s("hc") != "1" || owner) T(cnt(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), 13.5.sp, FontWeight.Bold, p.tx2)
-                                T(cnt(posts.size, "منشور", "منشورات"), 13.5.sp, FontWeight.Bold, p.tx2)
-                                T(cnt(media.size, "صورة", "صور"), 13.5.sp, FontWeight.Bold, p.tx2)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                @Composable fun Btn(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector?, main: Boolean, m: Modifier, on: () -> Unit) {
-                                    val sh = RoundedCornerShape(18.dp)
-                                    Row(m.fillMaxHeight().heightIn(min = 50.dp).clip(sh).then(if (main) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).clickable { on() }.padding(horizontal = 10.dp),
-                                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                        if (ic != null) { Icon(ic, null, tint = if (main) Color.White else p.tx, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(6.dp)) }
-                                        T(t, 15.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
-                                    }
-                                }
-                                if (owner) {
-                                    Btn(if (composing) "إخفاء الكتابة" else "منشور جديد", if (composing) null else Ic.plus, true, Modifier.weight(1f)) { composing = !composing }
-                                    Btn("تعديل القناة", Ic.gear, false, Modifier.weight(1f)) { editing = true }
-                                } else if (!member) {
-                                    Btn("انضمام للقناة", Ic.plus, true, Modifier.weight(1f)) { join() }
-                                } else {
-                                    Btn("مشترك", Ic.check, true, Modifier.weight(1f)) {}
-                                    Btn(if (muted) "الإشعارات مطفّاة" else "الإشعارات", Ic.bell, false, Modifier.weight(1f)) {
-                                        val nv = !muted; muted = nv
-                                        scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, id, "mu/$key", if (nv) "1" else "null") }) { muted = !nv; err = "ما انحفظ، تأكد من الإنترنت" } }
-                                    }
-                                }
-                                Box(Modifier.size(50.dp).clip(RoundedCornerShape(18.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(18.dp)).clickable {
-                                    MediaDl.share(c, (name + (if (slug.isNotEmpty()) "\nc.m/$slug" else "")).trim())
-                                }, contentAlignment = Alignment.Center) { Icon(Ic.share, "مشاركة القناة", tint = p.tx, modifier = Modifier.size(20.dp)) }
-                            }
-                        }
-                    }
-                    /* التبويبات */
-                    Box(Modifier.fillMaxWidth().offset(y = (-22).dp).padding(horizontal = 14.dp)) {
-                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(p.sep))
-                        Row(Modifier.fillMaxWidth()) {
-                            listOf("المنشورات", "الوسائط", "الروابط").forEachIndexed { i, t ->
-                                Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).clickable { tab = i }.padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    T(t, 15.5.sp, FontWeight.ExtraBold, if (tab == i) p.acc else p.tx2, lines = 1)
-                                    Spacer(Modifier.height(8.dp))
-                                    Box(Modifier.fillMaxWidth(.7f).height(3.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) p.acc else Color.Transparent))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            fun empty(t: String) = item("empty$tab") {
-                Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).padding(horizontal = 16.dp, vertical = 8.dp)) { T(t, 14.sp, FontWeight.SemiBold, p.tx2) }
-                }
-            }
-            when (tab) {
-                0 -> if (posts.isEmpty()) empty(if (owner) "ما نشرت بعد، اضغط «منشور جديد»" else "لا توجد منشورات بعد") else items(posts, key = { it.id }) { r ->
-                    var rx by remember(r.id, tick) { mutableStateOf(r.o.optJSONObject("rx")) }
-                    Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), pad = 0.dp) {
-                        Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(ch?.s("img") ?: "", name, 40.dp); Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                T(ch?.s("on")?.ifEmpty { null } ?: name, 15.sp, FontWeight.ExtraBold, lines = 1)
-                                T(ago(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
-                            }
-                            if (owner) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
-                        }
-                        val t = r.s("t")
-                        if (t.isNotEmpty()) Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) { MoreText(t) }
-                        Spacer(Modifier.height(6.dp))
-                        PostMedia(r.o)
-                        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                            if (r.s("q").isNotEmpty()) ChannelPoll(a, r, member)
-                            if (!noRx) Reactions(RX, rx, a.uid, member && ch != null) { v ->
-                                val nx = JSONObject((rx ?: JSONObject()).toString()); if (v == null) nx.remove(key) else nx.put(key, v); rx = nx; r.o.put("rx", nx)
-                                scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, r.id, "rx/$key", v?.toString() ?: "null") }) err = "ما انحفظ التفاعل" }
-                            }
-                            val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
-                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (ch?.s("hv") != "1" || owner) { Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                                T(cnt(r.o.optJSONObject("vw")?.length() ?: 0, "مشاهدة", "مشاهدات") + (if (nc > 0) " · " + cnt(nc, "تعليق", "تعليقات") else ""), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1) }
-                            }
-                            Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(p.sep))
-                            Row(Modifier.fillMaxWidth()) {
-                                if (!noCm || owner) Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).clickable { comments = r }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(21.dp)); Spacer(Modifier.width(6.dp)); T("تعليق", 14.5.sp, FontWeight.ExtraBold, p.tx2, lines = 1, lh = 18.sp)
-                                }
-                                Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).clickable { MediaDl.share(c, (name + "\n\n" + t).trim()) }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(21.dp)); Spacer(Modifier.width(6.dp)); T("مشاركة", 14.5.sp, FontWeight.ExtraBold, p.tx2, lines = 1, lh = 18.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-                1 -> if (media.isEmpty()) empty("ماكو صور بالقناة بعد") else items(media.chunked(3), key = { "m" + it.first().id }) { row ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { r -> val im = r.s("img"); NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = im }, desc = "صورة") }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-                else -> if (links.isEmpty()) empty("ماكو روابط بالقناة بعد") else items(links, key = { "l" + it.first }) { (u, r) ->
-                    Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), pad = 14.dp, onClick = { Links.open(c, u) }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(p.acc.copy(alpha = .14f)), contentAlignment = Alignment.Center) { Icon(Ic.link, null, tint = p.acc, modifier = Modifier.size(21.dp)) }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) { T(u, 14.5.sp, FontWeight.Bold, p.acc, lines = 1); T(ago(r.ts), 12.sp, FontWeight.SemiBold, p.tx3, lines = 1) }
-                        }
-                    }
-                }
-            }
-        }
-        if (err.isNotEmpty()) T(err, 13.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 18.dp))
-        if (paused) Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x22D03A2E)).padding(12.dp), contentAlignment = Alignment.Center) {
-            T("القناة موقوفة مؤقتاً من الإدارة", 14.sp, FontWeight.ExtraBold, Color(0xFFD03A2E))
-        }
-        if (owner && composing && (!paused || a.role == "admin")) {
-            Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), pad = 14.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        T("منشور جديد", 17.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(p.gl2).clickable { composing = false }, contentAlignment = Alignment.Center) { Icon(Ic.x, "إغلاق", tint = p.tx2, modifier = Modifier.size(18.dp)) }
-                    }
-                    val sh = RoundedCornerShape(18.dp)
-                    Box(Modifier.fillMaxWidth().heightIn(min = 104.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(14.dp)) {
-                        if (text.isEmpty()) T(if (md != null) "اكتب وصف الفيديو أو الملف..." else "اكتب منشورك هنا...", 15.5.sp, FontWeight.SemiBold, p.tx3)
-                        BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 8, cursorBrush = SolidColor(p.acc),
-                            textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
-                    }
-                    if (img.isNotEmpty()) Box(Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(14.dp))) {
-                        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 180.dp), crop = false, fill = true, desc = "صورة")
-                        Box(Modifier.padding(8.dp).size(32.dp).clip(CircleShape).background(Color(0x99000000)).clickable { img = "" }.align(Alignment.TopStart), contentAlignment = Alignment.Center) { Icon(Ic.x, "إزالة", tint = Color.White, modifier = Modifier.size(16.dp)) }
-                    }
-                    md?.let { m -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp))
-                        T(m.optString("n"), 14.sp, FontWeight.Bold, p.tx, Modifier.weight(1f), lines = 1)
-                        T("إزالة", 14.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { md = null }.padding(6.dp))
-                    } }
-                    @Composable fun Att(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
-                        val s2 = RoundedCornerShape(16.dp)
-                        Row(m.height(48.dp).clip(s2).background(p.gl2).border(1.dp, p.glb, s2).clickable { on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                            Icon(ic, null, tint = p.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); T(t, 14.5.sp, FontWeight.ExtraBold, p.tx, lines = 1)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Att("صورة", Ic.image, Modifier.weight(1f)) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                        Att("فيديو", Ic.video, Modifier.weight(1f)) { vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-                        Att("ملف", Ic.file, Modifier.weight(1f)) { filePick.launch(arrayOf("*/*")) }
-                    }
-                    PrimaryBtn("نشر", busy = upBusy) {
-                        val t = text.trim(); val im = img; val mm = md; if (upBusy || (t.isEmpty() && im.isEmpty() && mm == null)) return@PrimaryBtn
-                        text = ""; img = ""; md = null; val pid = System.currentTimeMillis()
-                        scope.launch {
-                            err = "جاري النشر..."
-                            val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t); if (im.isNotEmpty()) j.put("img", im); if (mm != null) j.put("md", mm)
-                            val ok = withContext(Dispatchers.IO) { Store.addRec(c, j) }
-                            if (!ok) { text = t; img = im; md = mm; err = "ما انتشر المنشور، حاول مرة ثانية" } else {
-                                err = ""; tick++; tab = 0; composing = false; list.scrollToItem(0)
-                            }
-                        }
-                    }
-                }
-            }
+    var info by remember { mutableStateOf(false) }; var attach by remember { mutableStateOf(false) }; var pollForm by remember { mutableStateOf(false) }
+    var recOn by remember { mutableStateOf(false) }; var recSecs by remember { mutableIntStateOf(0) }
+    LaunchedEffect(recOn) { recSecs = 0; while (recOn) { delay(400); recSecs = Recorder.elapsed() } }
+    val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } }
+    androidx.activity.compose.BackHandler(info) { info = false }
+    val d = p.dark
+    val cBg = if (d) Color(0xFF0B0F12) else Color(0xFFF1F4F5); val cBar = if (d) Color(0xFF0F1418) else Color.White
+    val cCard = if (d) Color(0xFF1B2125) else Color.White; val cLine = if (d) Color(0xFF263036) else Color(0xFFDDE3E6)
+    val cMut = if (d) Color(0xFF8A969E) else Color(0xFF667781); val cTx = if (d) Color(0xFFE9EDEF) else Color(0xFF111B21); val cAcc = Color(0xFF00A884)
+    val subs = ch?.o?.optJSONObject("m")?.length() ?: 0
+    val subTxt = if (ch?.s("hc") != "1" || owner) cnt(subs, "مشترك", "مشتركين") else "قناة"
+    fun toggleMute() { val nv = !muted; muted = nv; scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, id, "mu/$key", if (nv) "1" else "null") }) { muted = !nv; err = "ما انحفظ، تأكد من الإنترنت" } } }
+    fun publish(t: String, im: String = "", mm: JSONObject? = null, aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList()) {
+        val pid = System.currentTimeMillis()
+        scope.launch {
+            err = "جاري النشر..."
+            val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t)
+            if (im.isNotEmpty()) j.put("img", im); if (mm != null) j.put("md", mm); if (aud.isNotEmpty()) j.put("aud", aud).put("ad", ad)
+            if (q.isNotEmpty()) { j.put("q", q); j.put("o", org.json.JSONArray(opts)) }
+            val ok = withContext(Dispatchers.IO) { Store.addRec(c, j) }
+            if (!ok) { err = "ما انتشر المنشور، حاول مرة ثانية" } else { err = ""; tick++; text = ""; img = ""; md = null; if (posts.isNotEmpty()) list.scrollToItem(0) }
         }
     }
+    @Composable fun IcoC(i: androidx.compose.ui.graphics.vector.ImageVector, s: Int = 22, col: Color = cTx, m: Modifier = Modifier) { Icon(i, null, tint = col, modifier = m.size(s.dp)) }
+    @Composable fun Pill(m: Modifier = Modifier, on: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+        val sh = RoundedCornerShape(50)
+        Row(m.clip(sh).background(if (d) Color(0xFF161C20) else Color(0xFFF4F6F7)).border(1.dp, cLine, sh).then(if (on != null) Modifier.clickable { on() } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+    val RXI = listOf(Ic.like to Color(0xFF4DA3FF), Ic.star to Color(0xFFFF5A6E), Ic.smile to Color(0xFFFFC857), Ic.hand to Color(0xFFFFC857))
+
+    Box(Modifier.fillMaxSize().background(cBg)) {
+    if (!info) Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+        /* ---- الشريط العلوي ---- */
+        Row(Modifier.fillMaxWidth().background(cBar).statusBarsPadding().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable { back() }, contentAlignment = Alignment.Center) { IcoC(Ic.back, 24) }
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { info = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(ch?.s("img") ?: "", name, 40.dp); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { T(name, 17.sp, FontWeight.ExtraBold, cTx, lines = 1, modifier = Modifier.weight(1f, false)); if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(5.dp)); VBadge(16.dp) } }
+                    T(subTxt, 12.5.sp, FontWeight.SemiBold, cMut, lines = 1)
+                }
+            }
+            if (member && !owner) Box(Modifier.size(44.dp).clip(CircleShape).clickable { toggleMute() }, contentAlignment = Alignment.Center) { IcoC(Ic.bell, 22, if (muted) cMut else cTx) }
+            if (owner) Box(Modifier.size(44.dp).clip(CircleShape).clickable { editing = true }, contentAlignment = Alignment.Center) { IcoC(Ic.gear, 22) }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(vertical = 8.dp)) {
+            if (posts.isEmpty()) item("empty") {
+                if (owner) Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cCard).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.clickable { editing = true }) { Avatar(ch?.s("img") ?: "", name, 76.dp); Box(Modifier.align(Alignment.BottomStart).size(28.dp).clip(CircleShape).background(cAcc), contentAlignment = Alignment.Center) { IcoC(Ic.image, 15, Color.White) } }
+                    T("ابدأ بتكبير " + name, 18.sp, FontWeight.ExtraBold, cTx, align = androidx.compose.ui.text.style.TextAlign.Center)
+                    Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable { editing = true }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) { IcoC(Ic.edit, 18, cAcc); Spacer(Modifier.width(6.dp)); T(if (ch?.s("cd").isNullOrEmpty()) "إضافة وصف" else "تعديل الوصف", 15.sp, FontWeight.ExtraBold, cAcc) }
+                    Row(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).border(1.dp, cLine, RoundedCornerShape(23.dp)).clickable { MediaDl.share(c, (name + (if (slug.isNotEmpty()) "\nc.m/$slug" else "")).trim()) }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { IcoC(Ic.share, 20, cAcc); Spacer(Modifier.width(8.dp)); T("مشاركة رابط القناة", 15.sp, FontWeight.ExtraBold, cAcc) }
+                } else Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) { T("لا توجد منشورات بعد", 14.sp, FontWeight.SemiBold, cMut) }
+            }
+            items(posts, key = { it.id }) { r ->
+                var rx by remember(r.id, tick) { mutableStateOf(r.o.optJSONObject("rx")) }; var pickRx by remember(r.id) { mutableStateOf(false) }
+                val t = r.s("t"); val im = r.s("img"); val hasImg = im.startsWith("data:image") || im.startsWith("http")
+                val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
+                val tot = rx?.length() ?: 0; val mine = rx?.let { if (it.has(key)) it.optInt(key) else -1 } ?: -1
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cCard)) {
+                        if (hasImg) NetImage(im, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { Viewer.img = im }, crop = false, fill = true, desc = "صورة")
+                        if (t.isNotEmpty()) Box(Modifier.padding(14.dp)) { MoreText(t, 16.sp) }
+                        if (r.o.optJSONObject("md") != null) Box(Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp))) { PostMedia(JSONObject().put("md", r.o.optJSONObject("md"))) }
+                        if (r.s("aud").isNotEmpty()) Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) { VoiceChip(r.id.toString(), r.s("aud"), false, r.o.optInt("ad")) }
+                        if (r.s("q").isNotEmpty()) Column(Modifier.padding(14.dp)) { ChannelPoll(a, r, member) }
+                        val lk = Links.find(t).firstOrNull()?.second
+                        if (lk != null) { Box(Modifier.fillMaxWidth().height(1.dp).background(cLine)); Row(Modifier.fillMaxWidth().clickable { Links.open(c, lk) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { T(lk.removePrefix("https://").removePrefix("http://"), 14.sp, FontWeight.Bold, cTx, Modifier.weight(1f), lines = 1); IcoC(Ic.link, 18, cMut) } }
+                        Row(Modifier.fillMaxWidth().background(if (d) Color(0xFF151A1E) else Color(0xFFF4F6F7)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(ago(r.ts), 12.sp, FontWeight.SemiBold, cMut, Modifier.weight(1f))
+                            if (ch?.s("hv") != "1" || owner) { IcoC(Ic.eye, 14, cMut); Spacer(Modifier.width(4.dp)); T((r.o.optJSONObject("vw")?.length() ?: 0).toString(), 12.sp, FontWeight.SemiBold, cMut) }
+                            if (owner) Box(Modifier.padding(start = 6.dp).size(28.dp).clip(CircleShape).clickable { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }, contentAlignment = Alignment.Center) { IcoC(Ic.trash, 16, cMut) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!noRx) Pill(on = { if (member && ch != null) pickRx = !pickRx }) {
+                            val shown = (0 until 4).filter { i -> rx?.keys()?.asSequence()?.any { k -> rx!!.optInt(k) == i } == true }.ifEmpty { listOf(0, 1) }
+                            shown.take(3).forEach { i -> IcoC(RXI[i].first, 18, RXI[i].second) }
+                            if (tot > 0) T(tot.toString(), 13.sp, FontWeight.Bold, cMut)
+                        }
+                        if (!noCm || owner) Pill(on = { comments = r }) { IcoC(Ic.chat, 18, cMut); if (nc > 0) T(nc.toString(), 13.sp, FontWeight.Bold, cMut) }
+                        Pill(on = { MediaDl.share(c, (name + "\n\n" + t).trim()) }) { IcoC(Ic.share, 18, cMut) }
+                    }
+                    if (pickRx) Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(cCard).border(1.dp, cLine, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        RXI.forEachIndexed { i, (ic, col) ->
+                            Box(Modifier.size(42.dp).clip(CircleShape).background(if (mine == i) col.copy(alpha = .2f) else Color.Transparent).clickable {
+                                val v = if (mine == i) null else i
+                                val nx = JSONObject((rx ?: JSONObject()).toString()); if (v == null) nx.remove(key) else nx.put(key, v); rx = nx; r.o.put("rx", nx); pickRx = false
+                                scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, r.id, "rx/$key", v?.toString() ?: "null") }) err = "ما انحفظ التفاعل" }
+                            }, contentAlignment = Alignment.Center) { IcoC(ic, 22, col) }
+                        }
+                    }
+                }
+            }
+        }
+        if (err.isNotEmpty()) T(err, 13.sp, FontWeight.Bold, cAcc, Modifier.padding(horizontal = 18.dp))
+        if (paused) Box(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x22D03A2E)).padding(12.dp), contentAlignment = Alignment.Center) { T("القناة موقوفة مؤقتاً من الإدارة", 14.sp, FontWeight.ExtraBold, Color(0xFFD03A2E)) }
+        if (owner && (!paused || a.role == "admin")) {
+            if (recOn) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(cBar).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T("${recSecs / 60}:${"%02d".format(java.util.Locale.US, recSecs % 60)}", 17.sp, FontWeight.ExtraBold, cTx); Spacer(Modifier.width(12.dp))
+                    Row(Modifier.weight(1f).height(36.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        repeat(26) { i -> Box(Modifier.width(3.dp).height((8 + 24 * kotlin.math.abs(kotlin.math.sin((i + recSecs * 2) * 0.7))).dp).clip(RoundedCornerShape(2.dp)).background(cMut)) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x33D03A2E)).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { IcoC(Ic.trash, 22, Color(0xFFFF6B7A)) }
+                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp)).background(if (d) Color(0xFF1F272C) else Color(0xFFF1F4F5)), contentAlignment = Alignment.Center) { T("جاري التسجيل...", 16.sp, FontWeight.ExtraBold, cTx) }
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(cAcc).clickable {
+                        val r = Recorder.stop(true); recOn = false
+                        if (r == null) err = "التسجيل قصير جداً" else publish("", aud = r.first, ad = r.second)
+                    }, contentAlignment = Alignment.Center) { IcoC(Ic.send, 24, Color.White) }
+                }
+            } else Column(Modifier.fillMaxWidth().background(cBg)) {
+                if (img.isNotEmpty() || md != null) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (img.isNotEmpty()) NetImage(img, Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)), crop = true, desc = "صورة")
+                    md?.let { m -> IcoC(if (m.optString("k") == "vid") Ic.video else Ic.file, 26, cAcc); Spacer(Modifier.width(8.dp)); T(m.optString("n"), 14.sp, FontWeight.Bold, cTx, Modifier.weight(1f), lines = 1) }
+                    if (md == null) Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(34.dp).clip(CircleShape).clickable { img = ""; md = null }, contentAlignment = Alignment.Center) { IcoC(Ic.x, 18, cMut) }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val empty = text.isBlank() && img.isEmpty() && md == null
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(cAcc).clickable {
+                        if (upBusy) return@clickable
+                        if (empty) {
+                            if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
+                            else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
+                        } else publish(text.trim(), img, md)
+                    }, contentAlignment = Alignment.Center) { IcoC(if (empty) Ic.mic else Ic.send, 24, Color.White) }
+                    val sh = RoundedCornerShape(26.dp)
+                    Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(cCard).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                            if (text.isEmpty()) T("اكتب تحديثاً", 15.sp, FontWeight.SemiBold, cMut)
+                            BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(cAcc), textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = cTx))
+                        }
+                        Box(Modifier.size(32.dp).clip(CircleShape).clickable { attach = true }, contentAlignment = Alignment.Center) { IcoC(Ic.clip2, 22, cMut) }
+                        Box(Modifier.size(32.dp).clip(CircleShape).clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { IcoC(Ic.image, 22, cMut) }
+                    }
+                }
+            }
+        } else if (!owner) Row(Modifier.fillMaxWidth().background(cBar).padding(14.dp), horizontalArrangement = Arrangement.Center) {
+            if (!member) Pill(on = { join() }) { IcoC(Ic.plus, 18, cAcc); T("انضمام للقناة", 14.sp, FontWeight.Bold, cTx) }
+            else Pill(on = { toggleMute() }) { IcoC(Ic.bell, 18, cAcc); T(if (muted) "إلغاء كتم الإشعارات" else "كتم الإشعارات", 14.sp, FontWeight.Bold, cTx) }
+        }
+    } else Column(Modifier.fillMaxSize().navigationBarsPadding().verticalScroll(rememberScrollState())) {
+        /* ---- صفحة معلومات القناة ---- */
+        Column(Modifier.fillMaxWidth().background(cBar).statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.fillMaxWidth().height(40.dp)) { Box(Modifier.size(40.dp).clip(CircleShape).clickable { info = false }, contentAlignment = Alignment.Center) { IcoC(Ic.back, 24) } }
+            Avatar(ch?.s("img") ?: "", name, 120.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) { T(name, 22.sp, FontWeight.ExtraBold, cTx, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f, false)); if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(6.dp)); VBadge(20.dp) } }
+            val meta = listOfNotNull("قناة", slug.takeIf { it.isNotEmpty() }?.let { "c.m/$it" }, subTxt.takeIf { it != "قناة" }, ch?.s("gr")?.takeIf { it.isNotEmpty() }?.let { gradeName(it) })
+            T(meta.joinToString(" · "), 14.sp, FontWeight.SemiBold, cMut, align = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            @Composable fun Act(t: String, i: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean = false, click: () -> Unit) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(92.dp)) {
+                    Box(Modifier.size(width = 82.dp, height = 52.dp).clip(RoundedCornerShape(26.dp)).background(if (on) cAcc.copy(alpha = .22f) else if (d) Color(0xFF1F272C) else Color(0xFFEEF1F2)).clickable { click() }, contentAlignment = Alignment.Center) { IcoC(i, 24, if (on) cAcc else cTx) }
+                    Spacer(Modifier.height(6.dp)); T(t, 13.sp, FontWeight.Bold, cTx, lines = 1)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.Center) {
+                if (owner) { Act("منشور", Ic.plus) { info = false }; Act("إعدادات", Ic.gear) { editing = true } }
+                else if (!member) Act("متابعتها", Ic.plus) { join() } else Act("مشترك", Ic.check, true) {}
+                Act("مشاركة", Ic.share) { MediaDl.share(c, (name + (if (slug.isNotEmpty()) "\nc.m/$slug" else "")).trim()) }
+            }
+        }
+        val desc = ch?.s("cd") ?: ""; val pin = ch?.s("pn") ?: ""
+        if (desc.isNotEmpty() || pin.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(cBar).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (desc.isNotEmpty()) LinkText(desc, 15.sp)
+            if (pin.isNotEmpty()) Row(verticalAlignment = Alignment.Top) { IcoC(Ic.mega, 18, cAcc); Spacer(Modifier.width(8.dp)); T(pin, 14.5.sp, FontWeight.SemiBold, cTx, lines = 6) }
+        }
+        if (media.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(cBar).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row { T("الوسائط والروابط", 15.sp, FontWeight.ExtraBold, cMut, Modifier.weight(1f)); T((media.size + links.size).toString(), 14.sp, FontWeight.Bold, cMut) }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                media.take(12).forEach { r -> val im = r.s("img"); NetImage(im, Modifier.size(width = 108.dp, height = 120.dp).clip(RoundedCornerShape(12.dp)).clickable { Viewer.img = im }, desc = "صورة") }
+            }
+        }
+        if (owner) Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(cBar).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            T("إحصاءات القناة", 15.sp, FontWeight.ExtraBold, cMut)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(subs.toString() to "المشتركون", posts.size.toString() to "المنشورات", posts.sumOf { it.o.optJSONObject("vw")?.length() ?: 0 }.toString() to "المشاهدات").forEach { (n, l) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).border(1.dp, cLine, RoundedCornerShape(14.dp)).padding(14.dp)) { T(n, 20.sp, FontWeight.ExtraBold, cTx); T(l, 13.sp, FontWeight.SemiBold, cMut) }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(cBar).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            @Composable fun R2(t: String, i: androidx.compose.ui.graphics.vector.ImageVector, sub: String = "", click: () -> Unit) {
+                Row(Modifier.fillMaxWidth().clickable { click() }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { IcoC(i, 22, cMut); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { T(t, 16.sp, FontWeight.Bold, cTx); if (sub.isNotEmpty()) T(sub, 12.5.sp, FontWeight.SemiBold, cMut) } }
+            }
+            if (member && !owner) R2("الإشعارات", Ic.bell, if (muted) "مكتومة" else "مفعّلة") { toggleMute() }
+            if (owner) R2("إعدادات القناة", Ic.gear, "الاسم، الصورة، التفاعلات، التعليقات") { editing = true }
+            if (slug.isNotEmpty()) R2("رابط القناة", Ic.link, "c.m/$slug") { MediaDl.share(c, "c.m/$slug") }
+        }
+        if (owner) Row(Modifier.fillMaxWidth().padding(top = 10.dp).background(cBar).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            UserAvatar(a.uid, a.name, 44.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T("أنت", 16.sp, FontWeight.ExtraBold, cTx); T("مالك القناة", 12.5.sp, FontWeight.SemiBold, cMut) }
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(cAcc.copy(alpha = .18f)).padding(horizontal = 10.dp, vertical = 4.dp)) { T("المالك", 12.sp, FontWeight.ExtraBold, cAcc) }
+        }
+    }
+    }
+    if (attach) FormSheet("إرسال", { attach = false }) {
+        @Composable fun Tile(m: Modifier, t: String, i: androidx.compose.ui.graphics.vector.ImageVector, col: Color, go: () -> Unit) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = m.clickable { attach = false; go() }) {
+                Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Icon(i, null, tint = col, modifier = Modifier.size(28.dp)) }
+                Spacer(Modifier.height(6.dp)); T(t, 13.sp, FontWeight.Bold)
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Tile(Modifier.weight(1f), "المعرض", Ic.image, Color(0xFF4DA3FF)) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            Tile(Modifier.weight(1f), "فيديو", Ic.video, Color(0xFFFFC857)) { vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+            Tile(Modifier.weight(1f), "ملف", Ic.file, Color(0xFF7C6BFF)) { filePick.launch(arrayOf("*/*")) }
+            Tile(Modifier.weight(1f), "استطلاع", Ic.poll, Color(0xFFFFC857)) { pollForm = true }
+        }
+    }
+    if (pollForm) PollForm({ pollForm = false }) { q, o -> pollForm = false; publish("", q = q, opts = o) }
     comments?.let { r -> if (ch != null) ChannelComments(a, ch, r) { comments = null; tick++ } }
     if (editing && ch != null) ChannelEdit(ch, a, { editing = false; tick++ }) { editing = false; back() }
 }
