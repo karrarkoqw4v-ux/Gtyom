@@ -30,7 +30,7 @@ import org.json.JSONObject
 
 /** القنوات (سجلات k='ch')، ومنشوراتها سجلات k='cp' مرتبطة بها عبر ch */
 fun isMember(ch: Rec, a: Account) = ch.o.optJSONObject("m")?.has("u" + Net.okKey(a.uid)) == true
-fun isOwner(ch: Rec, a: Account) = ch.s("o") == a.uid
+fun isOwner(ch: Rec, a: Account) = ch.s("o") == a.uid || (a.role == "teacher" && ch.s("on").isNotBlank() && ch.s("o") != "admin" && Match.sameStudentName(ch.s("on"), a.name))
 
 fun channelsFor(a: Account): List<Rec> = Store.recs.filter { it.k == "ch" }.filter { ch ->
     val g = ch.s("gr")
@@ -59,6 +59,14 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
         withContext(Dispatchers.IO) { posts.filter { it.o.optJSONObject("vw")?.has(key) != true }.take(15).forEach { r -> if (Store.setRec(c, r.id, "vw/$key", "1")) (r.o.optJSONObject("vw") ?: JSONObject().also { r.o.put("vw", it) }).put(key, 1) } }
     }
     var text by remember { mutableStateOf("") }; var err by remember { mutableStateOf("") }; var img by remember { mutableStateOf("") }
+    var md by remember { mutableStateOf<JSONObject?>(null) }; var upBusy by remember { mutableStateOf(false) }
+    fun upload(uri: android.net.Uri, kind: String) { scope.launch {
+        upBusy = true; err = "جاري الرفع..."
+        val (m, e) = withContext(Dispatchers.IO) { ChatMedia.upload(c, uri, kind) { err = "جاري الرفع " + (it * 100).toInt() + "%" } }
+        upBusy = false; if (m == null) err = e else { md = m; err = "" }
+    } }
+    val vidPick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) upload(u, "vid") }
+    val filePick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u -> if (u != null) upload(u, "file") }
     var comments by remember { mutableStateOf<Rec?>(null) }
     var tab by remember { mutableIntStateOf(0) }; var composing by remember { mutableStateOf(false) }; var editing by remember { mutableStateOf(false) }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -98,8 +106,9 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             val meta = listOfNotNull(slug.takeIf { it.isNotEmpty() }?.let { "c.m/$it" }, ch?.s("gr")?.takeIf { it.isNotEmpty() }?.let { gradeName(it) }, ch?.s("on")?.takeIf { it.isNotEmpty() })
                             if (meta.isNotEmpty()) T(meta.joinToString(" · "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                             ch?.s("cd")?.takeIf { it.isNotEmpty() }?.let { LinkText(it, 15.sp) }
+                            ch?.s("pn")?.takeIf { it.isNotEmpty() }?.let { n -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(14.dp)).padding(12.dp)) { T("📌 " + n, 14.5.sp, FontWeight.SemiBold, lines = 6) } }
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                T(cnt(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), 13.5.sp, FontWeight.Bold, p.tx2)
+                                if (ch?.s("hc") != "1" || owner) T(cnt(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), 13.5.sp, FontWeight.Bold, p.tx2)
                                 T(cnt(posts.size, "منشور", "منشورات"), 13.5.sp, FontWeight.Bold, p.tx2)
                                 T(cnt(media.size, "صورة", "صور"), 13.5.sp, FontWeight.Bold, p.tx2)
                             }
@@ -175,8 +184,8 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             }
                             val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
                             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-                                T(cnt(r.o.optJSONObject("vw")?.length() ?: 0, "مشاهدة", "مشاهدات") + (if (nc > 0) " · " + cnt(nc, "تعليق", "تعليقات") else ""), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
+                                if (ch?.s("hv") != "1" || owner) { Icon(Ic.eye, null, tint = p.tx3, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
+                                T(cnt(r.o.optJSONObject("vw")?.length() ?: 0, "مشاهدة", "مشاهدات") + (if (nc > 0) " · " + cnt(nc, "تعليق", "تعليقات") else ""), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1) }
                             }
                             Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(1.dp).background(p.sep))
                             Row(Modifier.fillMaxWidth()) {
@@ -216,26 +225,36 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                 NetImage(img, Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))); Spacer(Modifier.width(8.dp))
                 T("إزالة الصورة", 14.sp, FontWeight.Bold, p.acc, Modifier.clickable { img = "" }.padding(6.dp))
             }
+            md?.let { m -> Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                T((if (m.optString("k") == "vid") "فيديو: " else "ملف: ") + m.optString("n"), 14.sp, FontWeight.Bold, p.tx, Modifier.weight(1f), lines = 1)
+                T("إزالة", 14.sp, FontWeight.Bold, p.acc, Modifier.clickable { md = null }.padding(6.dp))
+            } }
             Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
                     picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx, modifier = Modifier.size(21.dp)) }
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
+                    vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
+                }, contentAlignment = Alignment.Center) { Icon(Ic.video, "فيديو", tint = p.tx, modifier = Modifier.size(21.dp)) }
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { filePick.launch(arrayOf("*/*")) }, contentAlignment = Alignment.Center) { Icon(Ic.file, "ملف", tint = p.tx, modifier = Modifier.size(21.dp)) }
                 Spacer(Modifier.width(8.dp))
                 val sh = RoundedCornerShape(26.dp)
                 Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) T("اكتب منشوراً للقناة...", 15.sp, FontWeight.SemiBold, p.tx3)
+                    if (text.isEmpty()) T(if (md != null) "اكتب وصف الفيديو أو الملف..." else "اكتب منشوراً للقناة...", 15.sp, FontWeight.SemiBold, p.tx3)
                     BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(p.acc),
                         textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
-                    val t = text.trim(); val im = img; if (t.isEmpty() && im.isEmpty()) return@clickable
-                    text = ""; img = ""; val pid = System.currentTimeMillis()
+                    val t = text.trim(); val im = img; val mm = md; if (upBusy || (t.isEmpty() && im.isEmpty() && mm == null)) return@clickable
+                    text = ""; img = ""; md = null; val pid = System.currentTimeMillis()
                     scope.launch {
                         err = "جاري النشر..."
-                        val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t); if (im.isNotEmpty()) j.put("img", im)
+                        val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t); if (im.isNotEmpty()) j.put("img", im); if (mm != null) j.put("md", mm)
                         val ok = withContext(Dispatchers.IO) { Store.addRec(c, j) }
-                        if (!ok) { text = t; img = im; err = "ما انتشر المنشور، حاول مرة ثانية" } else {
+                        if (!ok) { text = t; img = im; md = mm; err = "ما انتشر المنشور، حاول مرة ثانية" } else {
                             err = ""; tick++; tab = 0; composing = false; list.scrollToItem(0)
                         }
                     }
@@ -255,6 +274,8 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
     var nc by remember { mutableStateOf(ch.s("nc") == "1") }; var nr by remember { mutableStateOf(ch.s("nr") == "1") }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var sure by remember { mutableStateOf(false) }
     var bg by remember { mutableStateOf(ch.s("bg")) }
+    var gr by remember { mutableStateOf(ch.s("gr")) }; var slug by remember { mutableStateOf(ch.s("s")) }; var pn by remember { mutableStateOf(ch.s("pn")) }
+    var hc by remember { mutableStateOf(ch.s("hc") == "1") }; var hv by remember { mutableStateOf(ch.s("hv") == "1") }
     val pick = rememberCropPicker(RATIO_SQUARE, 360) { img = it }
     val pickBg = rememberCropPicker(RATIO_COVER, 1280) { bg = it }
     FormSheet("تعديل القناة", done) {
@@ -268,6 +289,16 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
         }
         Field(cn, { cn = it.take(40) }, "اسم القناة", Ic.channel)
         Field(cd, { cd = it.take(160) }, "وصف القناة", Ic.info)
+        Field(pn, { pn = it.take(200) }, "رسالة مثبّتة بأعلى القناة (اختياري)", Ic.mega)
+        if (!isSys(ch)) Field(slug, { slug = it.lowercase().filter { x -> x.isLetterOrDigit() && x.code < 128 || x == '_' }.take(30) }, "رابط القناة (حروف إنكليزية) c.m/", Ic.id)
+        T("الصف اللي تظهر له القناة", 14.5.sp, FontWeight.ExtraBold, p.tx2)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("" to "الكل", "1" to "١", "2" to "٢", "3" to "٣", "4" to "٤", "5" to "٥").forEach { (k, l) -> Box(Modifier.weight(1f)) { ChipFill(l, gr == k) { gr = k } } }
+        }
+        ListCard(listOf(
+            Row3("عدد المشتركين", Ic.users, 2, if (hc) "مخفي عن الطلاب" else "ظاهر", trailing = { Toggle(!hc) { hc = !it } }) { hc = !hc },
+            Row3("عدد المشاهدات", Ic.eye, 3, if (hv) "مخفي عن الطلاب" else "ظاهر", trailing = { Toggle(!hv) { hv = !it } }) { hv = !hv }
+        ))
         ListCard(listOf(
             Row3("تعليقات الطلاب", Ic.chat, 0, if (nc) "مسدودة، بس انت تعلّق" else "يقدر الطالب يعلّق ويسأل", trailing = { Toggle(!nc) { nc = !it } }) { nc = !nc },
             Row3("التفاعلات", Ic.star, 1, if (nr) "مخفية" else "👍 ❤️ 🔥 😮", trailing = { Toggle(!nr) { nr = !it } }) { nr = !nr }
@@ -275,17 +306,22 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
         Msg(msg)
         PrimaryBtn("حفظ", busy = busy) {
             if (cn.isBlank()) { msg = "اكتب اسم القناة"; return@PrimaryBtn }
+            if (!isSys(ch) && slug != ch.s("s") && (slug.length < 3 || Store.recs.any { it.k == "ch" && it.id != ch.id && it.s("s") == slug })) { msg = "رابط القناة لازم 3 حروف إنكليزية وما يكون مستخدم"; return@PrimaryBtn }
             busy = true
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     Store.setRec(c, ch.id, "cn", JSONObject.quote(cn.trim())) && Store.setRec(c, ch.id, "cd", JSONObject.quote(cd.trim())) &&
                         (img == ch.s("img") || Store.setRec(c, ch.id, "img", JSONObject.quote(img))) &&
                         (bg == ch.s("bg") || Store.setRec(c, ch.id, "bg", if (bg.isEmpty()) "null" else JSONObject.quote(bg))) &&
+                        (gr == ch.s("gr") || Store.setRec(c, ch.id, "gr", if (gr.isEmpty()) "null" else JSONObject.quote(gr))) &&
+                        (slug == ch.s("s") || Store.setRec(c, ch.id, "s", JSONObject.quote(slug))) &&
+                        (pn == ch.s("pn") || Store.setRec(c, ch.id, "pn", if (pn.isBlank()) "null" else JSONObject.quote(pn.trim()))) &&
+                        Store.setRec(c, ch.id, "hc", if (hc) "\"1\"" else "null") && Store.setRec(c, ch.id, "hv", if (hv) "\"1\"" else "null") &&
                         Store.setRec(c, ch.id, "nc", if (nc) "\"1\"" else "null") && Store.setRec(c, ch.id, "nr", if (nr) "\"1\"" else "null")
                 }
                 busy = false
                 if (ok) {
-                    ch.o.put("cn", cn.trim()).put("cd", cd.trim()).put("img", img); if (bg.isEmpty()) ch.o.remove("bg") else ch.o.put("bg", bg)
+                    ch.o.put("cn", cn.trim()).put("cd", cd.trim()).put("img", img); if (bg.isEmpty()) ch.o.remove("bg") else ch.o.put("bg", bg); if (gr.isEmpty()) ch.o.remove("gr") else ch.o.put("gr", gr); if (!isSys(ch)) ch.o.put("s", slug); if (pn.isBlank()) ch.o.remove("pn") else ch.o.put("pn", pn.trim()); if (hc) ch.o.put("hc", "1") else ch.o.remove("hc"); if (hv) ch.o.put("hv", "1") else ch.o.remove("hv")
                     if (nc) ch.o.put("nc", "1") else ch.o.remove("nc"); if (nr) ch.o.put("nr", "1") else ch.o.remove("nr")
                     done()
                 } else msg = "ما انحفظ، تأكد من الإنترنت"

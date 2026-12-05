@@ -139,7 +139,7 @@ fun MakeChannelPage(a: Account, nav: Nav, back: () -> Unit) {
     var cd by remember { mutableStateOf("") }; var slug by remember { mutableStateOf("") }; var img by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val pick = rememberCropPicker(RATIO_SQUARE, 360) { img = it }
-    val own = Store.recs.filter { it.k == "ch" && it.s("o") == a.uid }
+    val own = Store.recs.filter { it.k == "ch" && isOwner(it, a) }
     Scroll {
         PageHead("إنشاء قناة مادة", "قناة لطلابك تنشر بيها الواجبات والصور", back)
         Glass(Modifier.fillMaxWidth()) {
