@@ -347,23 +347,24 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     fun openInfo() { if (!dm) AppState.open = "nav" to "ginfo:$room" else if (other.isNotEmpty() && other != "admin") AppState.open = "nav" to "user:$other\u0001$title" }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         /* ---- الرأس: صورة + اسم + عدد الأعضاء، والضغط يفتح معلومات الكروب ---- */
-        Row(Modifier.fillMaxWidth().background(WA.head(p.dark)).padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).clickable { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = WA.headTx(p.dark), modifier = Modifier.size(24.dp)) }
+        Row(Modifier.fillMaxWidth().background(if (p.dark) Color(0xF2201B18) else Color(0xF7FFFCF7)).padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(24.dp)) }
             Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 42.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 42.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم" || other == "admin")
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    T(title, 16.5.sp, FontWeight.ExtraBold, WA.headTx(p.dark), lines = 1)
+                    T(title, 16.5.sp, FontWeight.ExtraBold, lines = 1)
                     T(if (dm) (if (room.startsWith("dsup_")) "فريق الدعم · يرد بأقرب وقت" else "محادثة خاصة") else if (msgs == null) "جاري التحميل..." else "${GroupMeta.members(room).takeIf { it > 0 }?.let { cnt(it, "عضو", "أعضاء") } ?: cnt(msgs?.map { it.uid }?.distinct()?.size ?: 0, "مشارك", "مشاركين")} · اضغط لمعلومات الكروب",
-                        12.5.sp, FontWeight.SemiBold, WA.headTx(p.dark).copy(alpha = .78f), lines = 1)
+                        12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                 }
             }
-            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(Color.Transparent).clickable { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = WA.headTx(p.dark), modifier = Modifier.size(22.dp)) }
-            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(Color.Transparent).clickable { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = WA.headTx(p.dark), modifier = Modifier.size(22.dp)) }
-            if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = WA.headTx(p.dark), modifier = Modifier.size(22.dp)) }
+            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
+            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = p.acc, modifier = Modifier.size(22.dp)) }
+            if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         LiveBanner(a, room)
-        Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier.background(WA.bg(p.dark)))) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
           CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -425,20 +426,20 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 val r = Recorder.stop(true); recOn = false; val rp = replyTo
                 if (r == null) err = "التسجيل قصير جداً" else scope.launch { err = "جاري إرسال الرسالة الصوتية..."; replyTo = null; added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", aud = r.first, ad = r.second, rp = rp) }) }
             }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
-        } else Row(Modifier.fillMaxWidth().background(WA.bg(p.dark)).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.size(46.dp).clip(CircleShape).clickable { attach = true }, contentAlignment = Alignment.Center) { Icon(Ic.plus, "مرفقات", tint = WA.acc, modifier = Modifier.size(26.dp)) }
+        } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
             /* ---- شريط الكتابة: حقل دائري فيه زر المرفقات، وزر إرسال/مايك ---- */
             val sh = RoundedCornerShape(26.dp)
-            Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(sh).background(WA.inBub(p.dark)).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).heightIn(min = 52.dp).shadow(3.dp, sh).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color.White).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) T("اكتب رسالة...", 15.sp, FontWeight.SemiBold, p.tx3)
                     BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(p.acc),
                         textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
                 }
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable { attach = true }, contentAlignment = Alignment.Center) { Icon(Ic.clip2, "مرفقات", tint = p.tx2, modifier = Modifier.size(22.dp)) }
                 if (text.isEmpty() && !rules.noImg) Box(Modifier.size(44.dp).clip(CircleShape).clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
             }
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(48.dp).clip(CircleShape).background(WA.acc).clickable {
+            Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).clickable {
                 val t = text.trim()
                 if (t.isEmpty()) {
                     if (!canVoice) return@clickable
@@ -516,7 +517,7 @@ fun DateChip(ts: Long) {
     val p = P; val now = System.currentTimeMillis()
     val l = when (dayKey(ts)) { dayKey(now) -> "اليوم"; dayKey(now - 86_400_000L) -> "أمس"; else -> fmtDayMonth(ts) }
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xFF182229) else Color(0xE6FFFFFF)).padding(horizontal = 14.dp, vertical = 4.dp)) { T(l, 12.5.sp, FontWeight.ExtraBold, p.tx2) }
+        Box(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xCC2A2420) else Color(0xE6FFFFFF)).padding(horizontal = 14.dp, vertical = 4.dp)) { T(l, 12.5.sp, FontWeight.ExtraBold, p.tx2) }
     }
 }
 
@@ -527,16 +528,16 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
            onReply: (() -> Unit)? = null, onJump: (Long) -> Unit = {}, onUser: (String, String) -> Unit = { _, _ -> }, onLong: () -> Unit = {}) {
     val p = P; val st = LocalChatSt.current
     if (m.call.isNotEmpty()) { CallLog(m, me); return }
-    val big = 14.dp; val small = 6.dp; val tail = 3.dp
+    val big = 20.dp; val small = 6.dp; val tail = 3.dp
     /* RTL: start = يمين. رسائلي على اليمين وذيلها تحت يمين */
     val sh = if (me) RoundedCornerShape(topStart = if (first) big else small, topEnd = big, bottomEnd = big, bottomStart = if (last) tail else small)
              else RoundedCornerShape(topStart = big, topEnd = if (first) big else small, bottomEnd = if (last) tail else small, bottomStart = big)
-    val bubC = if (me && st.bub != 0L) Color(st.bub) else if (me) WA.outBub(p.dark) else null
+    val bubC = if (me && st.bub != 0L) Color(st.bub) else null
     val lightBub = bubC != null && (bubC.red * .3f + bubC.green * .59f + bubC.blue * .11f) > .6f
     val onMe = me && !lightBub
     val fg = if (st.tx != 0L) Color(st.tx) else if (me) (if (lightBub) Color(0xFF16213A) else Color.White) else p.tx
     val sub = if (onMe) Color(0xD9FFFFFF) else p.tx3
-    val otherBg = WA.inBub(p.dark)
+    val otherBg = if (p.dark) Color(0xFF2A2420) else Color.White
     var dx by remember(m.id) { mutableFloatStateOf(0f) }
     val dens = androidx.compose.ui.platform.LocalDensity.current
     val lim = with(dens) { 72.dp.toPx() }
@@ -712,14 +713,4 @@ fun ReportsPage(a: Account, back: () -> Unit) {
             }
         }
     }
-}
-
-/** ألوان المحادثة (تصميم واتساب): داكن وفاتح */
-object WA {
-    val acc = Color(0xFF00A884)
-    fun bg(d: Boolean) = if (d) Color(0xFF0B141A) else Color(0xFFEFE7DE)
-    fun head(d: Boolean) = if (d) Color(0xFF202C33) else Color(0xFF008069)
-    fun headTx(d: Boolean) = if (d) Color(0xFFE9EDEF) else Color.White
-    fun inBub(d: Boolean) = if (d) Color(0xFF202C33) else Color.White
-    fun outBub(d: Boolean) = if (d) Color(0xFF005C4B) else Color(0xFFD9FDD3)
 }
