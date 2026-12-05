@@ -163,7 +163,7 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
         Field(t, { t = it }, "عنوان الموضوع", Ic.clip)
         Area(d, { d = it }, "اكتب الموضوع كاملاً: ما سيقرؤه الطلاب والتفاصيل...")
         T("الصف", 15.sp, FontWeight.ExtraBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> Chip(gradeName(x), g == x) { g = x } } }
+        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> Chip(gradeName(x), g == x) { g = x } } }
         T("المرفقات", 15.sp, FontWeight.ExtraBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable fun Att(l: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
@@ -183,7 +183,7 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
             Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = P.acc, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(10.dp))
             T(m.optString("n"), 14.sp, FontWeight.Bold, lines = 1, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { mds.removeAt(k) }.padding(8.dp)) } }
         T("مدة النشر", 15.sp, FontWeight.ExtraBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
+        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
         Msg(msg)
         PrimaryBtn(if (old != null) "حفظ التعديل" else "نشر التحضير", busy = busy) {
             if (upBusy) { msg = "انتظر لحد ما يخلص رفع المرفق"; return@PrimaryBtn }

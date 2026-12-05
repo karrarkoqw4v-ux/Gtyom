@@ -95,9 +95,6 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                         Box(Modifier.statusBarsPadding().padding(12.dp).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .22f)).clickable { back() }, contentAlignment = Alignment.Center) {
                             Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(22.dp))
                         }
-                        if (owner) Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .22f)).clickable { editing = true }, contentAlignment = Alignment.Center) {
-                            Icon(Ic.gear, "إعدادات القناة", tint = Color.White, modifier = Modifier.size(22.dp))
-                        }
                     }
                     Column(Modifier.padding(horizontal = 18.dp)) {
                         Box(Modifier.offset(y = (-44).dp).size(92.dp).clip(CircleShape).background(p.w1).padding(4.dp)) { Avatar(ch?.s("img") ?: "", name, 84.dp) }
