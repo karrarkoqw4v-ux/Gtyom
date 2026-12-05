@@ -109,7 +109,7 @@ object ChatApi {
             .put("sn", m.name).put("su", m.uid).put("srole", m.role).put("rn", a.name).put("ru", a.uid).put("rr", a.role).put("why", why).put("nt", note.take(200)).put("st", "new"))
     }
     fun groupImg(g: String): String = Store.school?.groupImgs?.get(g) ?: ""
-    fun preview(m: Msg): String = when { m.deleted -> "رسالة محذوفة"; m.text.isNotEmpty() -> m.text.take(120); m.poll -> "📊 " + m.q; m.img.isNotEmpty() -> "📷 صورة"; m.md.isNotEmpty() -> (if (JSONObject(m.md).optString("k") == "vid") "فيديو" else "ملف"); m.hasAud -> "🎤 رسالة صوتية"; else -> "رسالة" }
+    fun preview(m: Msg): String = when { m.deleted -> "رسالة محذوفة"; m.text.isNotEmpty() -> m.text.take(120); m.poll -> "استفتاء: " + m.q; m.img.isNotEmpty() -> "صورة"; m.md.isNotEmpty() -> (if (JSONObject(m.md).optString("k") == "vid") "فيديو" else "ملف"); m.hasAud -> "رسالة صوتية"; else -> "رسالة" }
     fun send(c: Context, room: String, a: Account, text: String, img: String = "", aud: String = "", ad: Int = 0, q: String = "", opts: List<String> = emptyList(), rp: Msg? = null, pf: JSONObject? = null, md: JSONObject? = null): Msg? {
         val ts = System.currentTimeMillis()
         val j = JSONObject().put("id", ts).put("u", a.uid).put("n", a.name).put("r", a.role).put("ts", ts).put("t", text)
@@ -371,7 +371,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 Column(Modifier.clip(RoundedCornerShape(24.dp)).background(p.gl2).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (m != null && err.isEmpty()) { if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 64.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 64.dp, logo = true); Spacer(Modifier.height(10.dp)) }
                     T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد" }, 15.sp, FontWeight.ExtraBold, align = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (m != null && err.isEmpty()) T("أرسل أول رسالة وابدأ المحادثة 👋", 13.5.sp, FontWeight.SemiBold, p.tx2)
+                    if (m != null && err.isEmpty()) T("أرسل أول رسالة وابدأ المحادثة", 13.5.sp, FontWeight.SemiBold, p.tx2)
                 }
             } else LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 12.dp)) {
                 itemsIndexed(m, key = { _, x -> x.id.toString() + x.ts }) { i, msg ->
@@ -565,13 +565,13 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                     }
                 }
             }
-            if (m.deleted) T("🚫 تم حذف هذه الرسالة", 15.5.sp, FontWeight.SemiBold, sub)
+            if (m.deleted) T("تم حذف هذه الرسالة", 15.5.sp, FontWeight.SemiBold, sub)
             else if (m.img.isNotEmpty()) { Spacer(Modifier.height(2.dp)); NetImage(m.img, Modifier.widthIn(max = 268.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.md.isNotEmpty()) { Spacer(Modifier.height(2.dp)); Box(Modifier.widthIn(max = 268.dp).clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", JSONObject(m.md))) }; Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.poll) {
                 val tot = votes.values.count { it in m.opts.indices }; val mine = votes["u" + Net.okKey(uid)]
-                T("📊 " + m.q.ifEmpty { "سؤال" }, 15.5.sp, FontWeight.ExtraBold, fg)
+                T(m.q.ifEmpty { "سؤال" }, 15.5.sp, FontWeight.ExtraBold, fg)
                 T("سؤال · " + cnt(tot, "صوت", "أصوات") + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, sub)
                 m.opts.forEachIndexed { i, t ->
                     val n = votes.values.count { it == i }; val pc = if (tot > 0) n * 100 / tot else 0
@@ -590,7 +590,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                     UserAvatar(m.pfU, m.pfN, 44.dp); Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f, fill = false)) {
                         T(m.pfN, 15.sp, FontWeight.ExtraBold, fg, lines = 1)
-                        T("👤 حساب" + (if (m.pfG.isNotEmpty()) " · " + gradeName(m.pfG) else "") + " · عرض الملف", 12.sp, FontWeight.SemiBold, sub, lines = 1)
+                        T("حساب" + (if (m.pfG.isNotEmpty()) " · " + gradeName(m.pfG) else "") + " · عرض الملف", 12.sp, FontWeight.SemiBold, sub, lines = 1)
                     }
                 }
             }
