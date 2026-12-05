@@ -106,7 +106,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             val meta = listOfNotNull(slug.takeIf { it.isNotEmpty() }?.let { "c.m/$it" }, ch?.s("gr")?.takeIf { it.isNotEmpty() }?.let { gradeName(it) }, ch?.s("on")?.takeIf { it.isNotEmpty() })
                             if (meta.isNotEmpty()) T(meta.joinToString(" · "), 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 2)
                             ch?.s("cd")?.takeIf { it.isNotEmpty() }?.let { LinkText(it, 15.sp) }
-                            ch?.s("pn")?.takeIf { it.isNotEmpty() }?.let { n -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(14.dp)).padding(12.dp)) { T("📌 " + n, 14.5.sp, FontWeight.SemiBold, lines = 6) } }
+                            ch?.s("pn")?.takeIf { it.isNotEmpty() }?.let { n -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.mega, null, tint = p.acc, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); T(n, 14.5.sp, FontWeight.SemiBold, lines = 6) } }
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 if (ch?.s("hc") != "1" || owner) T(cnt(ch?.o?.optJSONObject("m")?.length() ?: 0, "مشترك", "مشتركين"), 13.5.sp, FontWeight.Bold, p.tx2)
                                 T(cnt(posts.size, "منشور", "منشورات"), 13.5.sp, FontWeight.Bold, p.tx2)
@@ -350,7 +350,7 @@ fun ChannelPoll(a: Account, r: Rec, canVote: Boolean) {
     val opts = Net.list(r.o.opt("o")).map { if (it is JSONObject) it.optString("t") else it.toString() }
     val key = "u" + Net.okKey(a.uid); val mine = if (vt.has(key)) vt.optInt(key) else -1
     val tot = vt.length()
-    T("📊 " + r.s("q"), 16.sp, FontWeight.ExtraBold)
+    T("" + r.s("q"), 16.sp, FontWeight.ExtraBold)
     T(cnt(tot, "صوت", "أصوات"), 12.sp, FontWeight.SemiBold, p.tx2)
     opts.forEachIndexed { i, t ->
         val n = vt.keys().asSequence().count { vt.optInt(it) == i }; val pc = if (tot > 0) n * 100 / tot else 0
