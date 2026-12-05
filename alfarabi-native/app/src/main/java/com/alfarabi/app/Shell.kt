@@ -100,7 +100,6 @@ fun AppShell(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout: () 
         CallOverlay(a)
         GroupCallOverlay(a)
         MinPill()
-        WhatsNew()
     }
 }
 

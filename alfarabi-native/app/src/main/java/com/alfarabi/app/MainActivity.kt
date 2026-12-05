@@ -41,7 +41,7 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl,
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1f) * 0.85f)) {
                 val a = acc
-                var intro by rememberSaveable { mutableStateOf(true) }
+                var intro by rememberSaveable { mutableStateOf(false) }
                 if (intro) IntroSplash { intro = false }
                 else if (a == null) LoginFlow { acc = it; AppState.startService(this) }
                 else AppShell(a, dark, onDark = { dark = it; Store.setDark(this, it); applyBars() }, onLogout = { AppState.stopService(this); Store.logout(this); acc = null })
