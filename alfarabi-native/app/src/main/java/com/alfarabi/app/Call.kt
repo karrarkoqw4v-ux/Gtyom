@@ -1,14 +1,9 @@
 package com.alfarabi.app
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.media.ToneGenerator
-import android.webkit.JavascriptInterface
-import android.webkit.PermissionRequest
-import android.webkit.WebChromeClient
-import android.webkit.WebView
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,13 +20,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -52,7 +45,7 @@ object Call {
     var muted by mutableStateOf(false); var spk by mutableStateOf(false)
     var endText by mutableStateOf("")
     var cam by mutableStateOf(false); var remoteVid by mutableStateOf(false)
-    internal var web: WebView? = null
+    var min by mutableStateOf(false)
     var me: Account? = null
     internal val pending = ArrayList<Pair<String, String>>()
     internal val done = HashSet<String>()
@@ -72,7 +65,7 @@ object Call {
 
     fun start(c: Context, room: String, name: String, uid: String) {
         if (active) return
-        this.room = room; peer = name; peerUid = uid; cid = System.currentTimeMillis(); role = "out"; st = "ring"; t0 = 0; muted = false; spk = false; endText = ""; cam = false; remoteVid = false
+        this.room = room; peer = name; peerUid = uid; cid = System.currentTimeMillis(); role = "out"; st = "ring"; t0 = 0; muted = false; spk = false; endText = ""; cam = false; remoteVid = false; min = false
         pending.clear(); done.clear()
         Thread { ev(c, "cr") }.start()
     }
@@ -80,7 +73,7 @@ object Call {
     fun incoming(room: String, name: String, uid: String, cid: Long) {
         if (active || done.contains("cr$cid")) return
         done.add("cr$cid")
-        this.room = room; peer = name; peerUid = uid; this.cid = cid; role = "in"; st = "ring"; t0 = 0; muted = false; spk = false; endText = ""; cam = false; remoteVid = false
+        this.room = room; peer = name; peerUid = uid; this.cid = cid; role = "in"; st = "ring"; t0 = 0; muted = false; spk = false; endText = ""; cam = false; remoteVid = false; min = false
         pending.clear()
     }
 
@@ -89,7 +82,7 @@ object Call {
         st = "conn"; t0 = System.currentTimeMillis()
         Notifier.cancel(c, "call")
         Thread { ev(c, "ca") }.start()
-        js("go('in')")
+        CallRtc.start(c, "in"); CallService.start(c)
     }
 
     fun decline(c: Context) { if (!active) return; val r = room; Thread { ev(c, "cd") }.start(); finish(c, "رفضت المكالمة"); room = r }
@@ -102,15 +95,15 @@ object Call {
     }
 
     fun finish(c: Context, why: String) {
-        js("end()")
+        CallRtc.end()
         Notifier.cancel(c, "call")
         endText = why; st = "end"
         audio(c, false)
     }
 
-    fun clear() { st = ""; room = ""; cid = 0; web = null }
+    fun clear() { st = ""; room = ""; cid = 0; min = false; CallRtc.end(); CallService.stop(app0) }
 
-    fun js(s: String) { web?.post { try { web?.evaluateJavascript(s, null) } catch (_: Throwable) {} } }
+    var app0: Context? = null
 
     fun audio(c: Context, on: Boolean) {
         try {
@@ -124,58 +117,29 @@ object Call {
     fun onEvent(c: Context, o: JSONObject) {
         val t = o.optString("c"); val d = o.optString("d")
         when (t) {
-            "ca" -> if (role == "out" && st == "ring") { st = "conn"; t0 = System.currentTimeMillis(); js("go('out')") }
+            "ca" -> if (role == "out" && st == "ring") { st = "conn"; t0 = System.currentTimeMillis(); CallRtc.start(c, "out"); CallService.start(c) }
             "cd" -> if (active && st != "end") finish(c, "رفض المكالمة")
             "ce" -> if (active && st != "end") finish(c, "انتهت المكالمة")
-            "co", "cn", "ci" -> js("inp('$t'," + JSONObject.quote(d) + ")")
+            "co", "cn", "ci" -> CallRtc.input(t, d)
+            "cv" -> remoteVid = d == "1"
         }
     }
 
-    const val HTML = """<!doctype html><html><body style="margin:0;background:#000"><audio id="a" autoplay playsinline></audio><video id="rv" autoplay playsinline style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000"></video><video id="lv" autoplay playsinline muted style="position:fixed;top:70px;left:12px;width:96px;height:130px;object-fit:cover;border-radius:14px;display:none;transform:scaleX(-1);z-index:2;border:2px solid rgba(255,255,255,.4)"></video><script>
-var pc=null,ms=null,q=[],ready=false,vt=null,CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],iceCandidatePoolSize:4,bundlePolicy:'max-bundle'};
-function S(t,d){AF.sig(t,d?JSON.stringify(d):'')}
-async function go(r){try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){AF.state('mic');return}
-pc=new RTCPeerConnection(CFG);ms.getTracks().forEach(function(t){pc.addTrack(t,ms)});
-pc.ontrack=function(e){var a=document.getElementById('a');a.srcObject=e.streams[0];a.play().catch(function(){});if(e.track.kind==='video'){var v=document.getElementById('rv'),tk=e.track;v.srcObject=new MediaStream([tk]);function on(){v.style.display='block';v.play().catch(function(){});AF.vid(1)}function off(){v.style.display='none';AF.vid(0)}off();tk.onunmute=on;tk.onmute=off;tk.onended=off;if(!tk.muted)on()}};
-pc.onnegotiationneeded=async function(){if(!ready)return;try{var o=await pc.createOffer();await pc.setLocalDescription(o);S('co',pc.localDescription)}catch(e){}};
-pc.onicecandidate=function(e){if(e.candidate)S('ci',e.candidate)};
-pc.onconnectionstatechange=function(){AF.state(pc.connectionState)};
-if(r==='out'){var o=await pc.createOffer();await pc.setLocalDescription(o);S('co',pc.localDescription)}
-setTimeout(function(){ready=true},1500);
-var x=q;q=[];for(var i=0;i<x.length;i++)await inp(x[i][0],x[i][1])}
-async function inp(t,d){if(!pc){q.push([t,d]);return}try{var o=JSON.parse(d);
-if(t==='co'){await pc.setRemoteDescription(o);var a=await pc.createAnswer();await pc.setLocalDescription(a);S('cn',pc.localDescription)}
-else if(t==='cn'){await pc.setRemoteDescription(o)}
-else if(t==='ci'){if(pc.remoteDescription)await pc.addIceCandidate(o);else setTimeout(function(){pc&&pc.addIceCandidate(o).catch(function(){})},800)}}catch(e){}}
-async function cam(on){try{if(on){var s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:480},height:{ideal:640},facingMode:'user'}});vt=s.getVideoTracks()[0];pc.addTrack(vt,s);var l=document.getElementById('lv');l.srcObject=s;l.style.display='block'}else{if(vt){vt.stop();pc.getSenders().forEach(function(x){if(x.track===vt)pc.removeTrack(x)});vt=null}document.getElementById('lv').style.display='none'}}catch(e){AF.state('nocam')}}
-function mute(m){ms&&ms.getAudioTracks().forEach(function(t){t.enabled=!m})}
-function end(){try{vt&&vt.stop()}catch(e){}try{pc&&pc.close()}catch(e){}try{ms&&ms.getTracks().forEach(function(t){t.stop()})}catch(e){}pc=null;ms=null;q=[]}
-</script></body></html>"""
-}
-
-private class CallBridge(val c: Context) {
-    @JavascriptInterface fun sig(t: String, d: String) { if (Call.active) Thread { Call.ev(c, t, JSONObject().put("d", d)) }.start() }
-    @JavascriptInterface fun vid(v: Int) { android.os.Handler(android.os.Looper.getMainLooper()).post { Call.remoteVid = v == 1 } }
-    @JavascriptInterface fun state(s: String) {
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            if (s == "nocam") Call.cam = false else if (s == "mic") Call.hang(c) else if (s == "failed" && Call.st == "conn") { Thread { Call.ev(c, "ce", JSONObject().put("dur", 0)) }.start(); Call.finish(c, "تعذّر الاتصال الصوتي") }
-        }
-    }
 }
 
 /** شاشة المكالمة بملء الشاشة (فوق كل شي) */
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun CallOverlay(a: Account) {
-    SideEffect { Call.me = a }
-    if (!Call.active) return
+    val c0 = LocalContext.current.applicationContext
+    SideEffect { Call.me = a; Call.app0 = c0 }
+    if (!Call.active || Call.min) return
     val c = LocalContext.current
-    androidx.activity.compose.BackHandler { }
+    androidx.activity.compose.BackHandler { if (Call.st == "conn") Call.min = true }
     val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) Call.hang(c) else if (Call.role == "in") Call.accept(c)
     }
     fun camPerm() = androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    val camLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok && Call.st == "conn") { Call.cam = true; Call.js("cam(true)") } }
+    val camLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok && Call.st == "conn") { Call.cam = true; CallRtc.setCam(true) } }
     fun hasMic() = androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
     LaunchedEffect(Call.cid) { if (Call.role == "out" && !hasMic()) micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }
     /* الإشارات: نقرأ أحداث المكالمة كل نص ثانية */
@@ -208,15 +172,9 @@ fun CallOverlay(a: Account) {
     LaunchedEffect(Call.st, Call.t0) { while (Call.st == "conn") { secs = ((System.currentTimeMillis() - Call.t0) / 1000).toInt(); delay(500) } }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16302B), Color(0xFF0E1B26), Color(0xFF0A0F16)))).pointerInput(Unit) { detectTapGestures { } }) {
-        AndroidView({ ctx ->
-            WebView(ctx).apply {
-                settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false
-                webChromeClient = object : WebChromeClient() { override fun onPermissionRequest(r: PermissionRequest) { r.grant(r.resources) } }
-                addJavascriptInterface(CallBridge(ctx.applicationContext), "AF")
-                loadDataWithBaseURL("https://call.alfarabi.app/", Call.HTML, "text/html", "utf-8", null)
-                Call.web = this
-            }
-        }, if (Call.cam || Call.remoteVid) Modifier.fillMaxSize() else Modifier.size(1.dp).graphicsLayer(alpha = 0f), onRelease = { try { it.destroy() } catch (_: Throwable) {}; if (Call.web === it) Call.web = null })
+        if (Call.remoteVid && CallRtc.remote != null) RtcVideo(CallRtc.remote, false, Modifier.fillMaxSize())
+        if (Call.cam && CallRtc.local != null) RtcVideo(CallRtc.local, true, Modifier.padding(top = 70.dp, start = 12.dp).size(96.dp, 130.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
+        if (Call.st == "conn") Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { Call.min = true }.align(Alignment.TopEnd), contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(22.dp)) }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Ic.lock, null, tint = Color(0x99FFFFFF), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
@@ -251,9 +209,9 @@ fun CallOverlay(a: Account) {
             } else if (Call.st != "end") {
                 Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(36.dp)).background(Color(0x1AFFFFFF)).padding(vertical = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     CallBtn(Ic.video, if (Call.cam) "إيقاف الكاميرا" else "كاميرا", if (Call.cam) Color.White else Color(0x26FFFFFF), fg = if (Call.cam) Color(0xFF0E1B26) else Color.White, small = true) {
-                        if (Call.st == "conn") { if (camPerm()) { Call.cam = !Call.cam; Call.js("cam(${Call.cam})") } else camLauncher.launch(android.Manifest.permission.CAMERA) }
+                        if (Call.st == "conn") { if (camPerm()) { Call.cam = !Call.cam; CallRtc.setCam(Call.cam) } else camLauncher.launch(android.Manifest.permission.CAMERA) }
                     }
-                    CallBtn(Ic.mic, if (Call.muted) "إلغاء الكتم" else "كتم", if (Call.muted) Color.White else Color(0x26FFFFFF), fg = if (Call.muted) Color(0xFF0E1B26) else Color.White, small = true) { Call.muted = !Call.muted; Call.js("mute(${Call.muted})") }
+                    CallBtn(Ic.mic, if (Call.muted) "إلغاء الكتم" else "كتم", if (Call.muted) Color.White else Color(0x26FFFFFF), fg = if (Call.muted) Color(0xFF0E1B26) else Color.White, small = true) { Call.muted = !Call.muted; CallRtc.setMute(Call.muted) }
                     CallBtn(Ic.phone, "إنهاء", Color(0xFFE5484D), rot = 135f) { Call.hang(c) }
                     CallBtn(Ic.speaker, "السماعة", if (Call.spk) Color.White else Color(0x26FFFFFF), fg = if (Call.spk) Color(0xFF0E1B26) else Color.White, small = true) { Call.spk = !Call.spk; Call.audio(c, true) }
                 }

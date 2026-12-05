@@ -119,6 +119,8 @@ fun GroupLive(a: Account) {
                     T(mm + " · " + tiles.size + " مشارك", 11.sp, FontWeight.SemiBold, Color(0x99FFFFFF))
                 }
                 Icon(Ic.wifi, null, tint = GREEN, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { GCall.min = true }, contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(8.dp))
                 Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { gallery = !gallery }, contentAlignment = Alignment.Center) { Icon(if (gallery) Ic.user else Ic.grid, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             }
             if (GRtc.error.isNotEmpty()) T(GRtc.error, 12.sp, FontWeight.Bold, Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), align = TextAlign.Center)
@@ -223,6 +225,58 @@ private fun BoxScope.ChatSheet(a: Account, close: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(44.dp).clip(CircleShape).background(GOLD).clickable { if (text.isNotBlank()) { GRtc.sendChat(text); text = "" } }, contentAlignment = Alignment.Center) { Icon(Ic.send, null, tint = Color(0xFF3A2A00), modifier = Modifier.size(20.dp)) }
+        }
+    }
+}
+
+/** الشريط الأخضر تحت رأس المحادثة: الدرس/المكالمة جارية، اضغط للانضمام أو للرجوع */
+@Composable
+fun LiveBanner(a: Account, room: String) {
+    val c = LocalContext.current
+    var cur by remember(room) { mutableStateOf<org.json.JSONObject?>(null) }
+    val elearn = isELearn(room)
+    LaunchedEffect(room, GCall.st) {
+        if (!elearn) return@LaunchedEffect
+        while (true) {
+            if (GCall.active) { cur = null } else {
+                val o = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val cu = Net.obj(Net.get(c, "gcall/" + Net.okKey(room) + "/cur"))
+                    if (cu == null || cu.optInt("end") == 1 || cu.optLong("cid") == 0L) null else {
+                        val ps = Net.obj(Net.get(c, "gcall/" + Net.okKey(room) + "/c" + cu.optLong("cid") + "/p"))
+                        val now = System.currentTimeMillis()
+                        val alive = ps != null && ps.keys().asSequence().any { (ps.optJSONObject(it)?.optLong("t") ?: 0L) > now - 45000 }
+                        if (alive) cu else null
+                    }
+                }
+                cur = o
+            }
+            delay(5000)
+        }
+    }
+    val mineGroup = GCall.active && GCall.room == room && GCall.min
+    val mineCall = Call.active && Call.room == room && Call.min
+    val show = mineGroup || mineCall || (cur != null && !GCall.active)
+    if (!show) return
+    val txt = if (mineGroup) "الدرس المباشر جارٍ — اضغط للرجوع" else if (mineCall) "المكالمة جارية — اضغط للرجوع" else "درس مباشر جارٍ — اضغط للانضمام"
+    Row(Modifier.fillMaxWidth().background(Color(0xFF1FA878)).clickable {
+        if (mineGroup) GCall.min = false else if (mineCall) Call.min = false
+        else cur?.let { GCall.joinable(a, room, it.optString("n"), it.optString("uid"), it.optLong("cid")) }
+    }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.video, null, tint = Color.White, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+        T(txt, 13.5.sp, FontWeight.ExtraBold, Color.White, modifier = Modifier.weight(1f))
+        T(if (mineGroup || mineCall) "رجوع" else "انضمام", 13.sp, FontWeight.ExtraBold, Color.White)
+    }
+}
+
+/** كبسولة خضراء صغيرة أعلى الشاشة للرجوع للمكالمة المصغّرة من أي صفحة */
+@Composable
+fun MinPill() {
+    val g = GCall.active && GCall.min; val k = Call.active && Call.min
+    if (!g && !k) return
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
+        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF1FA878)).clickable { if (g) GCall.min = false else Call.min = false }.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ic.phone, null, tint = Color.White, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
+            T(if (g) "الدرس المباشر جارٍ · رجوع" else "المكالمة جارية · " + Call.peer, 13.sp, FontWeight.ExtraBold, Color.White)
         }
     }
 }

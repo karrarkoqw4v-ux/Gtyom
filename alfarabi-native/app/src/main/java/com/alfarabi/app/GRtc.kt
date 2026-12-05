@@ -19,6 +19,7 @@ class GPeer(val uid: String) {
     internal var pc: PeerConnection? = null
     internal val pendingIce = ArrayList<IceCandidate>()
     internal var remoteSet = false
+    internal var okAt = System.currentTimeMillis()
 }
 
 class GMsg(val id: String, val uid: String, val name: String, val text: String, val ts: Long, val teacher: Boolean)
@@ -182,9 +183,7 @@ object GRtc {
     private fun ensure(pe: GPeer) {
         if (pe.pc != null) return
         val f = factory ?: return; val a = me ?: return
-        val ice = listOf("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478")
-            .map { PeerConnection.IceServer.builder(it).createIceServer() }
-        val cfg = PeerConnection.RTCConfiguration(ice)
+        val cfg = PeerConnection.RTCConfiguration(Turn.servers())
         cfg.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
         cfg.bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
         val pc = f.createPeerConnection(cfg, object : PeerConnection.Observer {
@@ -257,6 +256,11 @@ object GRtc {
 
     /* ======== من يتكلم الآن (مستوى الصوت من إحصائيات الاتصال) ======== */
     private fun stats() {
+        val a = me
+        if (a != null) peers.values.toList().forEach { pe ->
+            if (pe.conn == "CONNECTED") pe.okAt = System.currentTimeMillis()
+            else if (a.uid < pe.uid && pe.pc != null && System.currentTimeMillis() - pe.okAt > 15000) { pe.okAt = System.currentTimeMillis(); pe.remoteSet = false; pe.pendingIce.clear(); ex.execute { offer(pe) } }
+        }
         peers.values.toList().forEach { pe ->
             try {
                 pe.pc?.getStats(RTCStatsCollectorCallback { rep ->
