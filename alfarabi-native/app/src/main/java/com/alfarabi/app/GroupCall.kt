@@ -91,6 +91,8 @@ object GCall {
     fun ended(id: Long) { if (cid == id && st.isNotEmpty() && !host) { endText = "انتهى الدرس المباشر"; clear() } }
 
     fun clear() { st = ""; room = ""; cid = 0; host = false; GRtc.stop() }
+}
+
 
 @Composable
 fun GroupCallOverlay(a: Account) {
