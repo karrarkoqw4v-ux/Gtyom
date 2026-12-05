@@ -39,6 +39,8 @@ object GCall {
     var room by mutableStateOf(""); var cid by mutableLongStateOf(0L)
     var by by mutableStateOf(""); var byUid by mutableStateOf("")
     var host by mutableStateOf(false)
+    var min by mutableStateOf(false)
+    internal var app0: Context? = null
     var mode by mutableStateOf("v")       // v = بالكاميرا، a = بالصوت فقط
     var endText by mutableStateOf("")
     internal val seenC = HashSet<Long>()
@@ -55,7 +57,7 @@ object GCall {
     fun start(c: Context, a: Account, room: String) {
         if (active) return
         val id = System.currentTimeMillis()
-        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; mode = "v"; endText = ""; st = "live"
+        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; mode = "v"; endText = ""; st = "live"; min = false; app0 = c.applicationContext; CallService.start(c)
         seenC.add(id)
         Thread {
             Net.put(c, base(room) + "/cur", JSONObject().put("cid", id).put("uid", a.uid).put("n", a.name).put("at", id).put("end", 0).toString())
@@ -68,7 +70,13 @@ object GCall {
         this.room = room; this.cid = cid; by = name; byUid = uid; host = false; endText = ""; st = "ring"
     }
 
-    fun join(c: Context, m: String = "v") { if (st == "ring") { Notifier.cancel(c, "call"); mode = m; st = "live" } }
+    /** انضمام لدرس جارٍ من الشريط الأخضر بالكروب (حتى لو سبق وطلع منه) */
+    fun joinable(a: Account, room: String, name: String, uid: String, cid: Long) {
+        if (active) return
+        this.room = room; this.cid = cid; by = name; byUid = uid; host = uid == a.uid; endText = ""; min = false; st = "ring"; seenC.add(cid)
+    }
+
+    fun join(c: Context, m: String = "v") { if (st == "ring") { Notifier.cancel(c, "call"); mode = m; min = false; app0 = c.applicationContext; st = "live"; CallService.start(c) } }
     fun decline(c: Context) { Notifier.cancel(c, "call"); clear() }
 
     fun leave(c: Context, a: Account) {
@@ -90,7 +98,7 @@ object GCall {
     /** وصل حدث انتهاء من الخلفية */
     fun ended(id: Long) { if (cid == id && st.isNotEmpty() && !host) { endText = "انتهى الدرس المباشر"; clear() } }
 
-    fun clear() { st = ""; room = ""; cid = 0; host = false; GRtc.stop() }
+    fun clear() { st = ""; room = ""; cid = 0; host = false; min = false; GRtc.stop(); CallService.stop(app0) }
 }
 
 
@@ -98,7 +106,7 @@ object GCall {
 fun GroupCallOverlay(a: Account) {
     if (!GCall.active) return
     val c = LocalContext.current
-    androidx.activity.compose.BackHandler { }
+    androidx.activity.compose.BackHandler { if (GCall.st == "live") GCall.min = true }
     var pendingMode by remember { mutableStateOf("v") }
     var ready by remember(GCall.cid) { mutableStateOf(false) }
     var started by remember(GCall.cid) { mutableStateOf(false) }
@@ -188,7 +196,7 @@ fun GroupCallOverlay(a: Account) {
         }
         return
     }
-    GroupLive(a)
+    if (!GCall.min) GroupLive(a)
 }
 
 @Composable

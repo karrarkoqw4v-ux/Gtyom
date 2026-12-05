@@ -155,6 +155,10 @@ class RoomItem(val key: String, val title: String, val sub: String, val tint: In
 @Composable
 fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     Stage.v.let { }
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { if (withContext(Dispatchers.IO) { Store.refreshRecs(ctx) }) tick++; delay(8000) } }
+    tick.let { }
     val rooms = buildList {
         when (a.role) {
             "parent" -> add(RoomItem("p", "كروب ولي الأمر", "أولياء أمور الطلاب والإدارة", 2))
@@ -359,6 +363,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
+        LiveBanner(a, room)
         Box(Modifier.weight(1f).fillMaxWidth().then(wallBrush(chatSt.wall)?.let { Modifier.background(it) } ?: if (chatSt.bg != 0L) Modifier.background(Color(chatSt.bg)) else Modifier)) {
           CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = shown
