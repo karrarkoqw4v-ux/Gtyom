@@ -221,44 +221,51 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
             T("القناة موقوفة مؤقتاً من الإدارة", 14.sp, FontWeight.ExtraBold, Color(0xFFD03A2E))
         }
         if (owner && composing && (!paused || a.role == "admin")) {
-            if (img.isNotEmpty()) Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                NetImage(img, Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))); Spacer(Modifier.width(8.dp))
-                T("إزالة الصورة", 14.sp, FontWeight.Bold, p.acc, Modifier.clickable { img = "" }.padding(6.dp))
-            }
-            md?.let { m -> Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                T((if (m.optString("k") == "vid") "فيديو: " else "ملف: ") + m.optString("n"), 14.sp, FontWeight.Bold, p.tx, Modifier.weight(1f), lines = 1)
-                T("إزالة", 14.sp, FontWeight.Bold, p.acc, Modifier.clickable { md = null }.padding(6.dp))
-            } }
-            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
-                    picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx, modifier = Modifier.size(21.dp)) }
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable {
-                    vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
-                }, contentAlignment = Alignment.Center) { Icon(Ic.video, "فيديو", tint = p.tx, modifier = Modifier.size(21.dp)) }
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { filePick.launch(arrayOf("*/*")) }, contentAlignment = Alignment.Center) { Icon(Ic.file, "ملف", tint = p.tx, modifier = Modifier.size(21.dp)) }
-                Spacer(Modifier.width(8.dp))
-                val sh = RoundedCornerShape(26.dp)
-                Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) T(if (md != null) "اكتب وصف الفيديو أو الملف..." else "اكتب منشوراً للقناة...", 15.sp, FontWeight.SemiBold, p.tx3)
-                    BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(p.acc),
-                        textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
-                    val t = text.trim(); val im = img; val mm = md; if (upBusy || (t.isEmpty() && im.isEmpty() && mm == null)) return@clickable
-                    text = ""; img = ""; md = null; val pid = System.currentTimeMillis()
-                    scope.launch {
-                        err = "جاري النشر..."
-                        val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t); if (im.isNotEmpty()) j.put("img", im); if (mm != null) j.put("md", mm)
-                        val ok = withContext(Dispatchers.IO) { Store.addRec(c, j) }
-                        if (!ok) { text = t; img = im; md = mm; err = "ما انتشر المنشور، حاول مرة ثانية" } else {
-                            err = ""; tick++; tab = 0; composing = false; list.scrollToItem(0)
+            Glass(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), pad = 14.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        T("منشور جديد", 17.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(p.gl2).clickable { composing = false }, contentAlignment = Alignment.Center) { Icon(Ic.x, "إغلاق", tint = p.tx2, modifier = Modifier.size(18.dp)) }
+                    }
+                    val sh = RoundedCornerShape(18.dp)
+                    Box(Modifier.fillMaxWidth().heightIn(min = 104.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(14.dp)) {
+                        if (text.isEmpty()) T(if (md != null) "اكتب وصف الفيديو أو الملف..." else "اكتب منشورك هنا...", 15.5.sp, FontWeight.SemiBold, p.tx3)
+                        BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 8, cursorBrush = SolidColor(p.acc),
+                            textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
+                    }
+                    if (img.isNotEmpty()) Box(Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(14.dp))) {
+                        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 180.dp), crop = false, fill = true, desc = "صورة")
+                        Box(Modifier.padding(8.dp).size(32.dp).clip(CircleShape).background(Color(0x99000000)).clickable { img = "" }.align(Alignment.TopStart), contentAlignment = Alignment.Center) { Icon(Ic.x, "إزالة", tint = Color.White, modifier = Modifier.size(16.dp)) }
+                    }
+                    md?.let { m -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.gl2).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp))
+                        T(m.optString("n"), 14.sp, FontWeight.Bold, p.tx, Modifier.weight(1f), lines = 1)
+                        T("إزالة", 14.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { md = null }.padding(6.dp))
+                    } }
+                    @Composable fun Att(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
+                        val s2 = RoundedCornerShape(16.dp)
+                        Row(m.height(48.dp).clip(s2).background(p.gl2).border(1.dp, p.glb, s2).clickable { on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(ic, null, tint = p.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); T(t, 14.5.sp, FontWeight.ExtraBold, p.tx, lines = 1)
                         }
                     }
-                }, contentAlignment = Alignment.Center) { Icon(Ic.send, "نشر", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Att("صورة", Ic.image, Modifier.weight(1f)) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        Att("فيديو", Ic.video, Modifier.weight(1f)) { vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+                        Att("ملف", Ic.file, Modifier.weight(1f)) { filePick.launch(arrayOf("*/*")) }
+                    }
+                    PrimaryBtn("نشر", busy = upBusy) {
+                        val t = text.trim(); val im = img; val mm = md; if (upBusy || (t.isEmpty() && im.isEmpty() && mm == null)) return@PrimaryBtn
+                        text = ""; img = ""; md = null; val pid = System.currentTimeMillis()
+                        scope.launch {
+                            err = "جاري النشر..."
+                            val j = JSONObject().put("id", pid).put("k", "cp").put("ch", ch!!.o.opt("id")).put("ts", pid).put("t", t); if (im.isNotEmpty()) j.put("img", im); if (mm != null) j.put("md", mm)
+                            val ok = withContext(Dispatchers.IO) { Store.addRec(c, j) }
+                            if (!ok) { text = t; img = im; md = mm; err = "ما انتشر المنشور، حاول مرة ثانية" } else {
+                                err = ""; tick++; tab = 0; composing = false; list.scrollToItem(0)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
