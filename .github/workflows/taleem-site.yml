@@ -26,8 +26,10 @@ jobs:
           sed -i -E "s/\?v=[0-9a-z]+/?v=$V/g" index.html sw.js
           sed -i "s/__WEBV__/$V/g" index.html app.js
           sed -i -E "s/var C = 'afw-v[0-9a-z]+'/var C = 'afw-v$V'/" sw.js
+          sed -i -E "s/af2-v[0-9]+/af2-v$V/" app/sw.js
           touch .nojekyll
       - uses: actions/configure-pages@v5
+        with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
         with: { path: alfarabi-native/web }
       - id: d
