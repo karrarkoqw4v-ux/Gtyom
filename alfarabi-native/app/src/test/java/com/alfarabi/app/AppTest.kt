@@ -361,7 +361,7 @@ class AppTest {
         val t2 = Account(JSONObject("""{"role":"teacher","name":"علي صادق محمد","accountId":"T1002","grade":"3","subject":"الرياضيات","createdAt":902,"email":"t2"}"""))
         host(t2); tab("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("25b_channel_owner")
         click("الوسائط"); shot("25c_channel_media"); click("المنشورات")
-        click("منشور جديد"); wait("اكتب منشوراً للقناة"); shot("25d_channel_compose")
+        click("منشور جديد"); wait("اكتب منشورك هنا"); shot("25d_channel_compose")
         click("تعديل القناة"); wait("تعليقات الطلاب"); shot("25e_channel_edit")
         click("تعليقات الطلاب"); click("حفظ")
         rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/nc" && it.second == "\"1\"" } }
