@@ -147,20 +147,51 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
     var h by remember { mutableIntStateOf(old?.s("hrs")?.toIntOrNull() ?: 24) }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val c = LocalContext.current; val scope = rememberCoroutineScope()
+    val imgs = remember { mutableStateListOf<String>().apply { old?.o?.optJSONArray("imgs")?.let { for (k in 0 until it.length()) add(it.optString(k)) } } }
+    val mds = remember { mutableStateListOf<JSONObject>().apply { old?.o?.optJSONArray("mds")?.let { for (k in 0 until it.length()) it.optJSONObject(k)?.let { x -> add(x) } } } }
+    var upBusy by remember { mutableStateOf(false) }
+    fun upload(uri: android.net.Uri, kind: String) { scope.launch {
+        upBusy = true; msg = "جاري الرفع..."
+        val (m, e) = withContext(Dispatchers.IO) { ChatMedia.upload(c, uri, kind) { msg = "جاري الرفع " + (it * 100).toInt() + "%" } }
+        upBusy = false; if (m == null) msg = e else { mds.add(m); msg = "" }
+    } }
+    val imgPick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { u ->
+        if (u != null) scope.launch { upBusy = true; val d = withContext(Dispatchers.IO) { Media.imageData(c, u, 1280, 80) }; upBusy = false; if (d.isNullOrEmpty()) msg = "تعذّر قراءة الصورة" else imgs.add(d) } }
+    val vidPick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) upload(u, "vid") }
+    val filePick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u -> if (u != null) upload(u, "file") }
     FormSheet(if (old != null) "تعديل التحضير" else "تحضير جديد", dismiss) {
         Field(t, { t = it }, "عنوان الموضوع", Ic.clip)
         Area(d, { d = it }, "اكتب الموضوع كاملاً: ما سيقرؤه الطلاب والتفاصيل...")
         T("الصف", 15.sp, FontWeight.ExtraBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> Chip(gradeName(x), g == x) { g = x } } }
+        T("المرفقات", 15.sp, FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @Composable fun Att(l: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
+                val s2 = RoundedCornerShape(16.dp)
+                Row(m.height(52.dp).clip(s2).background(P.gl2).border(1.dp, P.glb, s2).clickable { if (!upBusy) on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ic, null, tint = P.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); T(l, 14.5.sp, FontWeight.ExtraBold, lines = 1)
+                }
+            }
+            Att("صورة", Ic.image, Modifier.weight(1f)) { imgPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            Att("فيديو", Ic.video, Modifier.weight(1f)) { vidPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+            Att("ملف", Ic.file, Modifier.weight(1f)) { filePick.launch(arrayOf("*/*")) }
+        }
+        imgs.toList().forEachIndexed { k, d -> Row(verticalAlignment = Alignment.CenterVertically) {
+            NetImage(d, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)), crop = true, desc = "صورة"); Spacer(Modifier.width(10.dp))
+            T("صورة مرفقة", 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { imgs.removeAt(k) }.padding(8.dp)) } }
+        mds.toList().forEachIndexed { k, m -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = P.acc, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(10.dp))
+            T(m.optString("n"), 14.sp, FontWeight.Bold, lines = 1, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { mds.removeAt(k) }.padding(8.dp)) } }
         T("مدة النشر", 15.sp, FontWeight.ExtraBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
         Msg(msg)
         PrimaryBtn(if (old != null) "حفظ التعديل" else "نشر التحضير", busy = busy) {
-            if (t.isBlank() || d.isBlank()) { msg = "اكتب العنوان والتحضير"; return@PrimaryBtn }
+            if (upBusy) { msg = "انتظر لحد ما يخلص رفع المرفق"; return@PrimaryBtn }
+            if (t.isBlank() || (d.isBlank() && imgs.isEmpty() && mds.isEmpty())) { msg = "اكتب العنوان والتحضير أو أضف مرفق"; return@PrimaryBtn }
             if (g.isEmpty()) { msg = "حدد الصف"; return@PrimaryBtn }
             val now = System.currentTimeMillis(); val id = old?.o?.opt("id") ?: now; busy = true
             val r = (old?.o?.let { JSONObject(it.toString()) } ?: JSONObject().put("id", id).put("k", "lp").put("ts", now).put("s", a.subject).put("by", a.name).put("tid", a.uid))
-                .put("gr", g).put("title", t.trim()).put("d", d.trim()).put("hrs", h).put("exp", now + h * 3600000L)
+                .put("gr", g).put("title", t.trim()).put("d", d.trim()).put("hrs", h).put("imgs", org.json.JSONArray(imgs.toList())).put("mds", org.json.JSONArray(mds.toList())).put("exp", now + h * 3600000L)
             if (old != null) r.put("ed", now)
             scope.launch { val ok = withContext(Dispatchers.IO) { Plans.save(c, r) }; busy = false; if (ok) done() else msg = "ما انحفظ، تأكد من الإنترنت" }
         }

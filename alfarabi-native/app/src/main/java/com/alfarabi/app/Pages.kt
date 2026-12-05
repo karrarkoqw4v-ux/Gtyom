@@ -213,21 +213,31 @@ fun PlansPage(a: Account, back: (() -> Unit)?) {
         PageHead("تحاضير الدروس", if (isT) "منشوراتي · " + a.subject else gradeName(myGrade), back)
         if (isT) AddBtn("تحضير جديد") { edit = null; form = true }
         if (list.isEmpty()) Empty("لا توجد تحاضير منشورة حالياً")
-        list.forEach { r ->
+        val subjects = list.map { it.s("s") }.filter { it.isNotEmpty() }.distinct()
+        var subj by remember { mutableStateOf("") }
+        if (!isT && subjects.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("الكل", subj.isEmpty()) { subj = "" }; subjects.forEach { x -> Chip(x, subj == x) { subj = x } }
+        }
+        list.filter { subj.isEmpty() || it.s("s") == subj }.forEach { r ->
+            val mine = isT && (r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name))
+            val left = Plans.left(r.o.optLong("exp"))
             Glass(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Badge(Ic.clip, Tints[3].first, Tints[3].second, 42.dp); Spacer(Modifier.width(12.dp))
+                Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
                         T(r.s("title").ifEmpty { "تحضير" }, 17.sp, FontWeight.ExtraBold)
-                        T(listOf(r.s("s"), if (r.s("by").isNotEmpty()) "الأستاذ " + r.s("by") else "", if (isT || a.role == "admin") gradeName(r.s("gr").take(1)) else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
+                        T(listOf(r.s("s"), if (!isT && r.s("by").isNotEmpty()) "الأستاذ " + r.s("by") else "", if (isT || a.role == "admin") gradeName(r.s("gr").take(1)) else "", ago(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
                     }
+                    if (left.isNotEmpty()) Box(Modifier.clip(RoundedCornerShape(50)).background(p.acc.copy(alpha = .14f)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(left, 12.sp, FontWeight.ExtraBold, p.acc) }
                 }
                 if (r.s("d").isNotEmpty()) { Spacer(Modifier.height(10.dp)); MoreText(r.s("d"), 15.5.sp) }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    T(listOf(ago(r.ts), Plans.left(r.o.optLong("exp")), if (r.o.optLong("ed") > 0) "معدّل" else "").filter { it.isNotEmpty() }.joinToString(" · "), 12.5.sp, FontWeight.SemiBold, p.tx3, Modifier.weight(1f))
-                    if (isT && (r.s("tid") == a.uid || Match.norm(r.s("by")) == Match.norm(a.name))) {
+                val imgs = r.o.optJSONArray("imgs"); val mds = r.o.optJSONArray("mds")
+                if (imgs != null) for (k in 0 until imgs.length()) { Spacer(Modifier.height(10.dp)); NetImage(imgs.optString(k), Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = imgs.optString(k) }, crop = false, fill = true, desc = "صورة") }
+                if (mds != null) for (k in 0 until mds.length()) { val m = mds.optJSONObject(k) ?: continue; Spacer(Modifier.height(10.dp)); Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", m)) } }
+                if (mine) {
+                    Spacer(Modifier.height(8.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         T("تعديل", 13.5.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { edit = r; form = true }.padding(8.dp))
+                        Spacer(Modifier.weight(1f))
                         DelIcon { scope.launch { withContext(Dispatchers.IO) { Plans.delete(c, r.id) }; tick++ } }
                     }
                 }
