@@ -118,3 +118,75 @@ class DesignPreviewTest {
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().background(Color(0xFF0F1418)).navigationBarsPadding().padding(14.dp), horizontalArrangement = Arrangement.Center) { Pill { Ico(Ic.bell, 18, ACC); T("كتم الإشعارات", 14.sp, FontWeight.Bold, TX) } } } }
 }
+
+/* ===== شاشات المدرس (مالك القناة) ===== */
+@Composable private fun Composer(hint: String = "اكتب تحديثاً", mic: Boolean = true) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(ACC), contentAlignment = Alignment.Center) { Ico(if (mic) Ic.mic else Ic.send, 24, Color.White) }
+        Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFF1B2125)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            T(hint, 15.sp, FontWeight.SemiBold, MUT, Modifier.weight(1f)); Ico(Ic.clip2, 22, MUT); Ico(Ic.image, 22, MUT) }
+    }
+}
+@Composable private fun GhostBtn(t: String, i: ImageVector) { Row(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).border(1.dp, Color(0xFF2E3A41), RoundedCornerShape(23.dp)), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Ico(i, 20, ACC); Spacer(Modifier.width(8.dp)); T(t, 15.sp, FontWeight.ExtraBold, ACC) } }
+@Composable private fun StartCard() { Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(CARD).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box { Av("ر", 76); Box(Modifier.align(Alignment.BottomStart).size(28.dp).clip(CircleShape).background(ACC), contentAlignment = Alignment.Center) { Ico(Ic.image, 15, Color.White) } }
+    T("ابدأ بتكبير قناة الرياضيات", 18.sp, FontWeight.ExtraBold, TX); Row(verticalAlignment = Alignment.CenterVertically) { Ico(Ic.edit, 18, ACC); Spacer(Modifier.width(6.dp)); T("إضافة وصف", 15.sp, FontWeight.ExtraBold, ACC) }
+    GhostBtn("مشاركة رابط القناة", Ic.share); GhostBtn("دعوة طلاب الصف", Ic.plus) } }
+@Composable private fun SysMsg(t: String) { Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF151B1F)).padding(14.dp)) { T(t, 14.sp, FontWeight.SemiBold, MUT) } }
+@Composable private fun Tile(t: String, i: ImageVector, c: Color) { Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) { Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF161C20)).border(1.dp, Color(0xFF263036), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Ico(i, 28, c) }; Spacer(Modifier.height(6.dp)); T(t, 13.sp, FontWeight.Bold, TX) } }
+@Composable private fun Radio(t: String, on: Boolean, content: @Composable () -> Unit = {}) { Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(24.dp).clip(CircleShape).border(2.dp, if (on) ACC else MUT, CircleShape), contentAlignment = Alignment.Center) { if (on) Box(Modifier.size(12.dp).clip(CircleShape).background(ACC)) }
+    Spacer(Modifier.width(14.dp)); T(t, 16.sp, FontWeight.Bold, TX, Modifier.weight(1f)); content() } }
+@Composable private fun Field(label: String, v: String, h: Int, cnt: String) { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Box(Modifier.fillMaxWidth().height(h.dp).clip(RoundedCornerShape(14.dp)).border(1.5.dp, if (v.isNotEmpty()) ACC else Color(0xFF2E3A41), RoundedCornerShape(14.dp)).padding(14.dp)) { if (v.isNotEmpty()) T(v, 16.sp, FontWeight.Bold, TX) else T(label, 15.sp, FontWeight.SemiBold, MUT) }
+    T(cnt, 12.sp, FontWeight.SemiBold, MUT, Modifier.padding(horizontal = 6.dp)) } }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w392dp-h850dp-xxhdpi")
+class DesignOwnerTest {
+    @get:Rule val rule = createComposeRule()
+    private fun go(n: String, c: @Composable () -> Unit) {
+        Anim.on = false
+        rule.setContent { CompositionLocalProvider(LocalPal provides DarkPal, LocalLayoutDirection provides LayoutDirection.Rtl) { c() } }
+        rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/p_$n.png")
+    }
+    @Test fun ownerEmpty() = go("6_owner_empty") { Column(Modifier.fillMaxSize().background(BG)) {
+        Top("قناة الرياضيات", "0 مشترك", listOf(Ic.link, Ic.gear)); Spacer(Modifier.height(10.dp))
+        SysMsg("هذه القناة عامة، وكل من عنده الرابط يشوفها. معلوماتك الشخصية تبقى مخفية."); SysMsg("أنشأت القناة «قناة الرياضيات».")
+        Spacer(Modifier.height(8.dp)); StartCard(); Spacer(Modifier.weight(1f)); Composer() } }
+    @Test fun ownerAttach() = go("7_owner_attach") { Box(Modifier.fillMaxSize().background(BG)) {
+        Column(Modifier.fillMaxSize()) { Top("قناة الرياضيات", "0 مشترك", listOf(Ic.link, Ic.gear)); Spacer(Modifier.height(10.dp)); StartCard(); Spacer(Modifier.weight(1f)); Composer("هلا", false) }
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp).fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0F1418)).padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { Tile("المعرض", Ic.image, Color(0xFF4DA3FF)); Tile("الكاميرا", Ic.image, Color(0xFFFF5A8A)); Tile("فيديو", Ic.video, Color(0xFFFFC857)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { Tile("ملف", Ic.file, Color(0xFF7C6BFF)); Tile("استطلاع", Ic.poll, Color(0xFFFFC857)); Tile("سؤال", Ic.hand, ACC) } } } }
+    @Test fun ownerInfo() = go("8_owner_info") { Info("قناة الرياضيات", "قناة · 0 مشترك", "أضف وصفاً للقناة.",
+        { Act("بحث", Ic.eye); Act("مشاركة", Ic.share); Act("إعادة توجيه", Ic.reply) },
+        { Sec("رؤى آخر 30 يوماً") { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("الحسابات التي وصلت", "صافي المتابعين").forEach { Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).border(1.dp, Color(0xFF263036), RoundedCornerShape(14.dp)).padding(14.dp)) { T("— —", 18.sp, FontWeight.ExtraBold, MUT); T(it, 13.sp, FontWeight.SemiBold, MUT) } } }
+            T("تظهر الرؤى بعد ما يوصل عدد المتابعين 100.", 14.sp, FontWeight.SemiBold, MUT) }
+          Sec("") { Row2("الإشعارات", Ic.bell); Row2("إعدادات القناة", Ic.gear, "التفاعلات، من يقدر يعلّق") ; Row2("رابط القناة", Ic.link, "c.m/math3") }
+          Sec("") { Row(verticalAlignment = Alignment.CenterVertically) { Av("ع", 44); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T("أنت", 16.sp, FontWeight.ExtraBold, TX); T("المتابعون لا يشوفون رقمك", 12.5.sp, FontWeight.SemiBold, MUT) }
+              Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF16352A)).padding(horizontal = 10.dp, vertical = 4.dp)) { T("المالك", 12.sp, FontWeight.ExtraBold, ACC) } } } }) }
+    @Test fun ownerSettings() = go("9_owner_settings") { Column(Modifier.fillMaxSize().background(BG)) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF0F1418)).statusBarsPadding().padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico(Ic.back, 24); Spacer(Modifier.width(12.dp)); T("إعدادات القناة", 19.sp, FontWeight.ExtraBold, TX) }
+        Column(Modifier.padding(16.dp)) { T("التفاعلات المسموحة للمتابعين", 14.sp, FontWeight.ExtraBold, MUT)
+            Radio("كل الرموز", true); Radio("الأساسية فقط", false) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(Ic.like, 22, Color(0xFF4DA3FF)); Ico(Ic.star, 22, Color(0xFFFF5A6E)); Ico(Ic.smile, 22, Color(0xFFFFC857)); Ico(Ic.hand, 22, Color(0xFFFFC857)) } }; Radio("بدون تفاعلات", false)
+            Spacer(Modifier.height(10.dp)); T("المنشورات", 14.sp, FontWeight.ExtraBold, MUT); Radio("السماح بالتعليقات", true); Radio("إخفاء عدد المشاهدات", false) } } }
+    @Test fun ownerPoll() = go("10_owner_poll") { Column(Modifier.fillMaxSize().background(BG)) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF0F1418)).statusBarsPadding().padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico(Ic.back, 24); Spacer(Modifier.width(12.dp)); T("إنشاء استطلاع", 19.sp, FontWeight.ExtraBold, TX) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("السؤال", 14.sp, FontWeight.ExtraBold, MUT); Field("اطرح سؤالاً", "متى تفضّلون امتحان الرياضيات؟", 110, "30/255")
+            T("الخيارات", 14.sp, FontWeight.ExtraBold, MUT); Field("+ أضف نصاً أو صورة", "الأحد", 56, "5/100"); Field("+ أضف نصاً أو صورة", "الثلاثاء", 56, "7/100")
+            Row(verticalAlignment = Alignment.CenterVertically) { T("السماح بأكثر من إجابة", 16.sp, FontWeight.Bold, TX, Modifier.weight(1f)); Box(Modifier.size(width = 52.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).background(ACC), contentAlignment = Alignment.CenterEnd) { Box(Modifier.padding(3.dp).size(24.dp).clip(CircleShape).background(Color.White)) } } }
+        Spacer(Modifier.weight(1f)); Box(Modifier.padding(16.dp).size(62.dp).clip(RoundedCornerShape(18.dp)).background(ACC), contentAlignment = Alignment.Center) { Ico(Ic.send, 26, Color.White) } } }
+    @Test fun ownerVoice() = go("11_owner_voice") { Column(Modifier.fillMaxSize().background(BG)) {
+        Top("قناة الرياضيات", "0 مشترك", listOf(Ic.link, Ic.gear)); Spacer(Modifier.height(10.dp)); StartCard(); Spacer(Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF151B1F)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { T("0:05", 17.sp, FontWeight.ExtraBold, TX); Spacer(Modifier.width(12.dp)); Row(Modifier.weight(1f).height(36.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(8, 20, 30, 14, 6, 6, 10, 26, 34, 22, 8, 6, 12, 28, 18, 8, 6, 14, 30, 20, 10, 6, 8, 16, 24, 12).forEach { Box(Modifier.width(3.dp).height(it.dp).clip(RoundedCornerShape(2.dp)).background(MUT)) } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF3A1E24)), contentAlignment = Alignment.Center) { Ico(Ic.trash, 22, Color(0xFFFF6B7A)) }
+                Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFF1F272C)), contentAlignment = Alignment.Center) { T("إيقاف مؤقت", 16.sp, FontWeight.ExtraBold, TX) }
+                Box(Modifier.size(52.dp).clip(CircleShape).background(ACC), contentAlignment = Alignment.Center) { Ico(Ic.send, 24, Color.White) } } } } }
+}
