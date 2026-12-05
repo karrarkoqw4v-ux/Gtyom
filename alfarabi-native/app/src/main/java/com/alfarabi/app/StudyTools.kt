@@ -9,6 +9,13 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -114,101 +121,107 @@ private suspend fun ocr(b: Bitmap): String = suspendCancellableCoroutine { k ->
     r.process(InputImage.fromBitmap(b, 0)).addOnSuccessListener { k.resume(it.text.trim()) }.addOnFailureListener { k.resume("") }
 }
 
-/** ماسح القراءة / ماسح الرياضيات: التقاط أو اختيار صورة ← تحديد السؤال بالإصبع ← تغويش ما حوله ← قراءة وترجمة أو حل */
+/** ماسح القراءة / ماسح الرياضيات: الكاميرا شغّالة، تحدّد السؤال بإصبعك (خط أبيض)، تضغط «حفظ» فيتثبّت التحديد ويتم تغويش ما حوله ثم القراءة أو الحل */
 @Composable
 fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
-    val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
-    var bmp by remember { mutableStateOf<Bitmap?>(null) }
+    val c = LocalContext.current; val scope = rememberCoroutineScope(); val life = LocalLifecycleOwner.current; val p = P
+    var gal by remember { mutableStateOf<Bitmap?>(null) }          // صورة من المعرض (إن اختارها)
     var pts by remember { mutableStateOf(listOf<Offset>()) }
     var box by remember { mutableStateOf(IntSize.Zero) }
     var done by remember { mutableStateOf<Bitmap?>(null) }
-    var crop by remember { mutableStateOf<Bitmap?>(null) }
     var text by remember { mutableStateOf("") }; var tr by remember { mutableStateOf("") }; var sol by remember { mutableStateOf("") }; var ar by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf("") }; var msg by remember { mutableStateOf("") }
     var rate by remember { mutableStateOf(0.9f) }; var female by remember { mutableStateOf(true) }
+    var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     val spk = remember { Speaker(c) }
-    DisposableEffect(Unit) { onDispose { spk.close() } }
-    val camFile = remember { File(c.cacheDir, "share").apply { mkdirs() }.let { File(it, "scan.jpg") } }
-    val camUri = remember { FileProvider.getUriForFile(c, c.packageName + ".fp", camFile) }
-    fun reset() { bmp = null; pts = emptyList(); done = null; crop = null; text = ""; tr = ""; sol = ""; ar = ""; msg = "" }
-    fun setImg(b: Bitmap?) { reset(); if (b == null) msg = "ما قدرت أفتح الصورة" else bmp = b }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) scope.launch { setImg(withContext(Dispatchers.IO) { loadBmp(c, u) }) } }
-    val shot = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) scope.launch { setImg(withContext(Dispatchers.IO) { loadBmp(c, camUri) }) } }
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) shot.launch(camUri) else msg = "فعّل إذن الكاميرا أو اختر صورة من المعرض" }
-    fun openCam() { if (ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) shot.launch(camUri) else perm.launch(Manifest.permission.CAMERA) }
+    val pv = remember { PreviewView(c).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    fun stopCam() { try { provider?.unbindAll() } catch (_: Throwable) {} }
+    DisposableEffect(Unit) { onDispose { spk.close(); try { provider?.unbindAll() } catch (_: Throwable) {} } }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camOk = ok; if (!ok) msg = "فعّل إذن الكاميرا أو اختر صورة من المعرض" }
+    LaunchedEffect(camOk, done, gal) {
+        if (camOk && done == null && gal == null) {
+            val f = ProcessCameraProvider.getInstance(c)
+            f.addListener({
+                try { val pr = f.get(); provider = pr; pr.unbindAll()
+                    pr.bindToLifecycle(life, CameraSelector.DEFAULT_BACK_CAMERA, Preview.Builder().build().also { it.setSurfaceProvider(pv.surfaceProvider) })
+                } catch (_: Throwable) { msg = "تعذّر تشغيل الكاميرا، اختر صورة من المعرض" }
+            }, ContextCompat.getMainExecutor(c))
+        }
+    }
+    LaunchedEffect(Unit) { if (!camOk) perm.launch(Manifest.permission.CAMERA) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
+        if (u != null) scope.launch { val b = withContext(Dispatchers.IO) { loadBmp(c, u) }; if (b == null) msg = "ما قدرت أفتح الصورة" else { stopCam(); gal = b; pts = emptyList(); msg = "" } }
+    }
+    fun clear() { done = null; text = ""; tr = ""; sol = ""; ar = ""; msg = ""; pts = emptyList() }
 
-    /** التحويل من إحداثيات الشاشة إلى إحداثيات الصورة (الصورة معروضة بحجم يلائم المربع) */
-    fun finish(whole: Boolean) {
-        val b = bmp ?: return
-        val k = minOf(box.width.toFloat() / b.width, box.height.toFloat() / b.height)
-        val ox = (box.width - b.width * k) / 2f; val oy = (box.height - b.height * k) / 2f
+    /** يثبّت التحديد: يأخذ اللقطة الحالية، يغوّش ما حول المحدد، يقرأ النص ثم يقرأ/يترجم أو يحل */
+    fun save() {
+        if (pts.size < 8) { msg = "حدّد السؤال بإصبعك أولاً"; return }
+        val src: Bitmap = gal ?: pv.bitmap ?: run { msg = "الكاميرا لسه ما اشتغلت، انتظر ثانية"; return }
+        val b = src.copy(Bitmap.Config.ARGB_8888, false)
+        val k = b.width.toFloat() / box.width.coerceAtLeast(1)
         val path = Path()
-        if (whole || pts.size < 8) path.addRect(0f, 0f, b.width.toFloat(), b.height.toFloat(), Path.Direction.CW)
-        else { pts.forEachIndexed { i, o -> val x = ((o.x - ox) / k).coerceIn(0f, b.width.toFloat()); val y = ((o.y - oy) / k).coerceIn(0f, b.height.toFloat()); if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }; path.close() }
-        val r = RectF(); path.computeBounds(r, true); r.inset(-12f, -12f)
+        pts.forEachIndexed { i, o -> val x = (o.x * k).coerceIn(0f, b.width.toFloat()); val y = (o.y * k).coerceIn(0f, b.height.toFloat()); if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+        path.close()
+        val r = RectF(); path.computeBounds(r, true); r.inset(-14f, -14f)
         val l = r.left.toInt().coerceAtLeast(0); val t = r.top.toInt().coerceAtLeast(0)
-        val w = (r.width().toInt()).coerceAtMost(b.width - l).coerceAtLeast(8); val h = (r.height().toInt()).coerceAtMost(b.height - t).coerceAtLeast(8)
+        val w = r.width().toInt().coerceAtMost(b.width - l).coerceAtLeast(8); val h = r.height().toInt().coerceAtMost(b.height - t).coerceAtLeast(8)
         val prev = blurAll(b); android.graphics.Canvas(prev).apply { save(); clipPath(path); drawBitmap(b, 0f, 0f, null); restore() }
-        done = prev
+        stopCam(); done = prev; text = ""; tr = ""; sol = ""; ar = ""; msg = ""
         val sharp = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888); android.graphics.Canvas(sharp).apply { drawColor(Color.WHITE); save(); clipPath(path); drawBitmap(b, 0f, 0f, null); restore() }
-        val cr = Bitmap.createBitmap(sharp, l, t, w, h); crop = cr
-        busy = "ocr"; msg = ""
+        val cr = Bitmap.createBitmap(sharp, l, t, w, h)
+        busy = "ocr"
         scope.launch {
-            if (mode == "math") {
-                if (!Ai.on()) { busy = ""; msg = "حل الأسئلة بالذكاء ينتظر تفعيل الإدارة للخدمة"; return@launch }
-                busy = "solve"
-                val r = withContext(Dispatchers.IO) { Ai.ask("math", a.grade, "", jpeg(cr)) }
-                busy = ""; if (r == null) msg = "تعذّر الحل، تأكد من الإنترنت وحاول مرة ثانية" else sol = r
-            } else {
-                val t0 = withContext(Dispatchers.Default) { ocr(cr) }
-                busy = ""; if (t0.isBlank()) msg = "ما لقيت نص إنجليزي بالتحديد، حدّد المكان بشكل أوضح" else text = t0
-            }
+            val raw = withContext(Dispatchers.Default) { ocr(cr) }
+            busy = ""
+            if (raw.isBlank()) { msg = "ما قدرت أقرأ شي بالتحديد، حدّد بشكل أوضح وقرّب الكاميرا"; return@launch }
+            if (mode == "math") { text = MathSolver.clean(raw).ifBlank { raw }; sol = MathSolver.solve(text) } else text = raw
         }
     }
 
     Scroll {
-        PageHead(if (mode == "math") "ماسح الرياضيات" else "ماسح القراءة", if (mode == "math") "صوّر السؤال أو المسألة وحدّده بإصبعك" else "صوّر السؤال وحدّده بإصبعك ثم اضغط اقرأ لي", { spk.stop(); back() })
-        if (bmp == null) {
-            Glass(Modifier.fillMaxWidth()) {
-                T("اختر الصورة", 16.sp, FontWeight.ExtraBold)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) { PrimaryBtn("📷 تصوير") { openCam() } }
-                    Box(Modifier.weight(1f)) { PrimaryBtn("🖼 من المعرض") { pick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
-                }
-            }
-            Msg(msg)
-            return@Scroll
-        }
-        val b = bmp!!
+        PageHead(if (mode == "math") "ماسح الرياضيات" else "ماسح القراءة", if (done == null) "حدّد السؤال بإصبعك ثم اضغط حفظ" else "تم تثبيت التحديد", { spk.stop(); back() })
         if (done == null) {
-            T("ارسم بإصبعك حول السؤال المطلوب", 14.sp, FontWeight.Bold, p.tx2)
-            Box(Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height).clip(RoundedCornerShape(20.dp)).background(p.field).onSizeChanged { box = it }
-                .pointerInput(Unit) { detectDragGestures(onDragStart = { pts = listOf(it) }, onDrag = { ch, _ -> ch.consume(); pts = pts + ch.position }) }) {
-                androidx.compose.foundation.Image(b.asImageBitmap(), null, Modifier.fillMaxSize())
+            val ratio = gal?.let { it.width.toFloat() / it.height } ?: 0.75f
+            Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.Black).onSizeChanged { box = it }
+                .pointerInput(gal) { detectDragGestures(onDragStart = { pts = listOf(it) }, onDrag = { ch, _ -> ch.consume(); pts = pts + ch.position }) }) {
+                if (gal != null) androidx.compose.foundation.Image(gal!!.asImageBitmap(), null, Modifier.fillMaxSize())
+                else if (camOk) AndroidView({ pv }, Modifier.fillMaxSize())
+                else T("الكاميرا غير مفعّلة", 15.sp, FontWeight.Bold, androidx.compose.ui.graphics.Color.White, Modifier.align(Alignment.Center))
                 Canvas(Modifier.fillMaxSize()) {
-                    if (pts.size > 1) drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }, p.acc, style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    if (pts.size > 1) {
+                        val path = androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
+                        drawPath(path, androidx.compose.ui.graphics.Color(0x88000000), style = Stroke(width = 12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(path, androidx.compose.ui.graphics.Color.White, style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) { ChipFill("مسح التحديد", false) { pts = emptyList() } }
-                Box(Modifier.weight(1f)) { ChipFill("الصورة كاملة", false) { finish(true) } }
-                Box(Modifier.weight(1f)) { ChipFill("صورة أخرى", false) { reset() } }
+                Box(Modifier.weight(1f)) { ChipFill(if (gal != null) "الكاميرا" else "من المعرض", false) { if (gal != null) { gal = null; pts = emptyList() } else pick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
             }
-            PrimaryBtn("تم التحديد") { if (pts.size < 8) msg = "ارسم حول السؤال أولاً أو اختر «الصورة كاملة»" else finish(false) }
+            PrimaryBtn("حفظ") { save() }
             Msg(msg)
             return@Scroll
         }
         androidx.compose.foundation.Image(done!!.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { ChipFill("إعادة التحديد", false) { done = null; crop = null; text = ""; tr = ""; sol = ""; ar = ""; msg = ""; pts = emptyList() } }
-            Box(Modifier.weight(1f)) { ChipFill("صورة أخرى", false) { reset() } }
-        }
-        if (busy.isNotEmpty()) Glass(Modifier.fillMaxWidth()) { T(if (busy == "solve") "جاري حل السؤال..." else "جاري قراءة النص...", 15.sp, FontWeight.Bold, p.acc) }
+        ChipFill("تحديد جديد", false) { clear(); gal = null }
+        if (busy.isNotEmpty()) Glass(Modifier.fillMaxWidth()) { T(if (busy == "tr") "جاري الترجمة..." else "جاري قراءة النص...", 15.sp, FontWeight.Bold, p.acc) }
         Msg(msg)
-        if (mode == "math" && sol.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
-            T("الحل", 14.sp, FontWeight.Bold, p.tx2)
-            androidx.compose.foundation.text.selection.SelectionContainer { T(sol, 17.sp, FontWeight.SemiBold) }
+        if (mode == "math" && text.isNotEmpty()) {
+            Glass(Modifier.fillMaxWidth()) {
+                T("المعادلة المقروءة (صحّحها إذا القراءة غلط)", 14.sp, FontWeight.Bold, p.tx2)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.field).padding(12.dp)) {
+                    BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), cursorBrush = SolidColor(p.acc), textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = p.tx))
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryBtn("حل") { sol = MathSolver.solve(text) }
+            }
+            if (sol.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
+                T("الحل", 14.sp, FontWeight.Bold, p.tx2)
+                androidx.compose.foundation.text.selection.SelectionContainer { T(sol, 17.sp, FontWeight.SemiBold) }
+            }
         }
         if (mode != "math" && text.isNotEmpty()) {
             Glass(Modifier.fillMaxWidth()) {
@@ -222,26 +235,26 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.weight(1f)) { ChipFill("صوت أنثى", female) { female = true } }; Box(Modifier.weight(1f)) { ChipFill("صوت رجل", !female) { female = false } } }
                 Spacer(Modifier.height(10.dp))
-                PrimaryBtn("🔊 اقرأ لي") { if (!spk.say(text, "en", rate, female)) msg = "صوت القراءة غير جاهز، جرّب بعد ثانية أو ثبّت صوت إنجليزي من إعدادات الجهاز" }
+                PrimaryBtn("اقرأ لي") { if (!spk.say(text, "en", rate, female)) msg = "صوت القراءة غير جاهز، جرّب بعد ثانية أو ثبّت صوت إنجليزي من إعدادات الجهاز" }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) { ChipFill("ترجمة للعربي", false) {
                         busy = "tr"; scope.launch { val r = withContext(Dispatchers.IO) { Translate.run(text, "en", "ar") }; busy = ""; if (r == null) msg = "تعذّرت الترجمة، تأكد من الإنترنت" else tr = r } } }
-                    Box(Modifier.weight(1f)) { ChipFill("بحروف عربية", false) {
-                        if (!Ai.on()) { msg = "قراءة اللفظ بالعربي تنتظر تفعيل الإدارة للخدمة" } else { busy = "ar"; scope.launch { val r = withContext(Dispatchers.IO) { Ai.ask("translit", a.grade, text, null) }; busy = ""; if (r == null) msg = "تعذّر، حاول مرة ثانية" else ar = r } } } }
+                    if (Ai.on()) Box(Modifier.weight(1f)) { ChipFill("بحروف عربية", false) {
+                        busy = "tr"; scope.launch { val r = withContext(Dispatchers.IO) { Ai.ask("translit", a.grade, text, null) }; busy = ""; if (r == null) msg = "تعذّر، حاول مرة ثانية" else ar = r } } }
                 }
             }
             if (tr.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
                 T("الترجمة", 14.sp, FontWeight.Bold, p.tx2)
                 androidx.compose.foundation.text.selection.SelectionContainer { T(tr, 17.sp, FontWeight.SemiBold) }
                 Spacer(Modifier.height(8.dp))
-                ChipFill("🔊 اقرأ الترجمة بالعربي", false) { if (!spk.say(tr, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
+                ChipFill("اقرأ الترجمة بالعربي", false) { if (!spk.say(tr, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
             }
             if (ar.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
                 T("اللفظ بحروف عربية", 14.sp, FontWeight.Bold, p.tx2)
                 androidx.compose.foundation.text.selection.SelectionContainer { T(ar, 17.sp, FontWeight.SemiBold) }
                 Spacer(Modifier.height(8.dp))
-                ChipFill("🔊 اقرأ", false) { if (!spk.say(ar, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
+                ChipFill("اقرأ", false) { if (!spk.say(ar, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
             }
         }
     }

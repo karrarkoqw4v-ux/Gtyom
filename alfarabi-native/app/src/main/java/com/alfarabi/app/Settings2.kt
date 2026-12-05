@@ -293,7 +293,7 @@ fun ToolsPage(a: Account, back: () -> Unit) {
     var input by remember { mutableStateOf("") }; var out by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf("") }
     Scroll {
         PageHead("أدوات مفيدة للطلبة", "ماسح وترجمة وحل", back)
-        ButtonList(listOf(Row3("ماسح القراءة (يقرأ لك وبترجم)", Ic.scan, 0) { sub = "read" }, Row3("ماسح الرياضيات (حل الأسئلة)", Ic.star, 2) { sub = "math" }))
+        ButtonList(listOf(Row3("ماسح القراءة", Ic.scan, 0, "يقرأ السؤال ويترجمه") { sub = "read" }, Row3("ماسح الرياضيات", Ic.star, 2, "يحل المعادلات والعمليات") { sub = "math" }))
         T("المترجم", 17.sp, FontWeight.ExtraBold, p.tx2)
         Glass(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
