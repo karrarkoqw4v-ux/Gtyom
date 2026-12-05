@@ -82,7 +82,7 @@ const TINTS=[['#4aa3ff','#2d6cdf'],['#ffb23d','#f08a00'],['#34c78a','#1e9a62'],[
 const bdg=(n,i,s)=>`<div class="bdg ${s?'s':''}" style="background:linear-gradient(135deg,${TINTS[i%8][0]},${TINTS[i%8][1]})">${ic(n)}</div>`;
 const head=(t,s,back)=>`<div class="head">${back?`<div class="bk" onclick="back()">${ic('back')}</div>`:''}<div class="grow"><h1 class="t">${esc(t)}</h1>${s?`<div class="sub" style="margin:0">${esc(s)}</div>`:''}</div></div>`;
 const empty=t=>`<div class="empty">${esc(t)}</div>`;
-function tabsFor(a){const T=(l,i,k)=>({l,i,k});return a.role=='teacher'?[T('الرئيسية','home','home'),T('الجدول','cal','sched'),T('المحادثات','chat','chats'),T('التحاضير','clip','plans'),T('المزيد','grid','more')]:[T('الرئيسية','home','home'),T('الجدول','cal','sched'),T('المحادثات','chat','chats'),T('الدرجات','star','grades'),T('المزيد','grid','more')]}
+function tabsFor(a){const T=(l,i,k)=>({l,i,k});return a.role=='admin'?[T('الرئيسية','home','home'),T('الإدارة','shield','manage'),T('المحادثات','chat','chats'),T('المدرسة','school','school'),T('المزيد','grid','more')]:a.role=='teacher'?[T('الرئيسية','home','home'),T('الجدول','cal','sched'),T('المحادثات','chat','chats'),T('التحاضير','clip','plans'),T('المزيد','grid','more')]:[T('الرئيسية','home','home'),T('الجدول','cal','sched'),T('المحادثات','chat','chats'),T('الدرجات','star','grades'),T('المزيد','grid','more')]}
 function go(r,...a){route=[r,...a];history.pushState({},'');render()}
 function back(){if(history.state!==null&&route[0]!='tab'){history.back()}else{route=['tab',tabsFor(A)[tabIdx].k];render()}}
 window.addEventListener('popstate',()=>{route=['tab',tabsFor(A||{role:'student'})[tabIdx].k];render()});
@@ -96,7 +96,7 @@ function render(){const app=$('#app');if(!A){return renderLogin()}
  document.body.classList.toggle('dark',dark);
  app.innerHTML=`<div class="view ${pad?'':'nopad'}" id="vw">${h}</div>${k=='tab'?tabbar():''}`;
  if(k=='room')afterRoom();}
-function page(key,arg){const a=A;switch(key){case'home':return home();case'sched':return sched();case'grades':return gradesP();case'absence':return absP();case'chats':return chatsP();case'anns':return annsP();case'more':return moreP();case'plans':return plansP();case'dms':return dmsP();case'elearn':return elearnP();case'handouts':return handoutsP();case'chan':return chanP();case'school':return schoolP();default:return head(key,'',true)+empty('قريباً')}}
+function page(key,arg){const a=A;switch(key){case'manage':return adminManageP();case'home':return a.role=='admin'?adminHomeP():home();case'sched':return sched();case'grades':return gradesP();case'absence':return absP();case'chats':return chatsP();case'anns':return annsP();case'more':return moreP();case'plans':return plansP();case'dms':return dmsP();case'elearn':return elearnP();case'handouts':return handoutsP();case'chan':return chanP();case'school':return schoolP();default:return head(key,'',true)+empty('قريباً')}}
 const isTab=()=>route[0]=='tab';
 function home(){const a=A;const g=a.role=='parent'?a.grade:(a.role=='teacher'?teacherGrades(a)[0]||'':a.grade);
  const d=todayName();const les=((SCHOOL&&SCHOOL.schedule&&((SCHOOL.schedule[g]||{}).days||{})[d])||[]);const ls=list(les).map(x=>String(x).trim()).filter(x=>x&&!['x','-','—','null','0'].includes(x.toLowerCase()));
