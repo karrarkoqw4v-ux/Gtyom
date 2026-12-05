@@ -285,8 +285,8 @@ object Translate {
 fun ToolsPage(a: Account, back: () -> Unit) {
     var sub by remember { mutableStateOf("") }
     when (sub) {
-        "read" -> { StudyScanner(a, "read") { sub = "" }; return }
-        "math" -> { StudyScanner(a, "math") { sub = "" }; return }
+        "read" -> { StudyScanner(a.grade, "read") { sub = "" }; return }
+        "math" -> { StudyScanner(a.grade, "math") { sub = "" }; return }
     }
     val c = LocalContext.current; val scope = rememberCoroutineScope(); val p = P
     var dir by remember { mutableStateOf("en") }

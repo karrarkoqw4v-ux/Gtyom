@@ -16,6 +16,8 @@ import androidx.camera.view.PreviewView
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -116,20 +118,53 @@ private fun blurAll(src: Bitmap): Bitmap {
 }
 private fun jpeg(b: Bitmap, q: Int = 85): ByteArray { val o = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, q, o); return o.toByteArray() }
 
-private suspend fun ocr(b: Bitmap): String = suspendCancellableCoroutine { k ->
+class LB(val text: String, val r: Rect)
+
+private suspend fun ocrLines(b: Bitmap): List<LB> = suspendCancellableCoroutine { k ->
     val r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    r.process(InputImage.fromBitmap(b, 0)).addOnSuccessListener { k.resume(it.text.trim()) }.addOnFailureListener { k.resume("") }
+    r.process(InputImage.fromBitmap(b, 0)).addOnSuccessListener { t ->
+        k.resume(t.textBlocks.flatMap { it.lines }.mapNotNull { l -> l.boundingBox?.let { LB(l.text.trim(), it) } }.filter { it.text.isNotBlank() }.sortedBy { it.r.top })
+    }.addOnFailureListener { k.resume(emptyList()) }
 }
 
-/** ماسح القراءة / ماسح الرياضيات: الكاميرا شغّالة، تحدّد السؤال بإصبعك (خط أبيض)، تضغط «حفظ» فيتثبّت التحديد ويتم تغويش ما حوله ثم القراءة أو الحل */
+private fun inPoly(x: Float, y: Float, p: List<Offset>): Boolean {
+    var c = false; var j = p.size - 1
+    for (i in p.indices) { if ((p[i].y > y) != (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) c = !c; j = i }
+    return c
+}
+
+/** المعاينة: كل شي مغوّش ما عدا الأسطر المحددة، وبالرياضيات تُكتب الإجابة بجنب كل سطر */
+private fun buildPreview(b: Bitmap, sel: List<LB>, answers: List<String>?): Bitmap {
+    val out = blurAll(b); val cv = android.graphics.Canvas(out)
+    for (l in sel) { val r = Rect(l.r); r.inset(-10, -6); cv.save(); cv.clipRect(r); cv.drawBitmap(b, 0f, 0f, null); cv.restore() }
+    if (answers != null) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD }
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E9A62.toInt() }
+        sel.forEachIndexed { i, l ->
+            val a = answers.getOrNull(i) ?: return@forEachIndexed; if (a.isBlank()) return@forEachIndexed
+            val h = l.r.height().toFloat().coerceAtLeast(28f); pt.textSize = h * 0.8f
+            val w = pt.measureText(a) + h * 0.7f
+            val x = (l.r.left.toFloat()).coerceAtMost(b.width - w - 4f).coerceAtLeast(4f); val y = l.r.bottom + h * 0.15f
+            cv.drawRoundRect(RectF(x, y, x + w, y + h * 1.05f), h * 0.3f, h * 0.3f, bg)
+            cv.drawText(a, x + h * 0.35f, y + h * 0.82f, pt)
+        }
+    }
+    return out
+}
+
+/** ماسح القراءة / الرياضيات: كاميرا شغّالة؛ تحدّد بإصبعك أو «تحديد ذكي» يكتشف الأسطر ويحدد أماكنها؛ ثم قراءة وترجمة أو حل مع كتابة الإجابة بجنب السؤال */
 @Composable
-fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
+fun StudyScanner(grade: String, mode: String, back: () -> Unit) {
     val c = LocalContext.current; val scope = rememberCoroutineScope(); val life = LocalLifecycleOwner.current; val p = P
-    var gal by remember { mutableStateOf<Bitmap?>(null) }          // صورة من المعرض (إن اختارها)
-    var pts by remember { mutableStateOf(listOf<Offset>()) }
+    var gal by remember { mutableStateOf<Bitmap?>(null) }
+    val pts = remember { mutableStateListOf<Offset>() }          // يُقرأ داخل الرسم فقط حتى ما تنعاد تركيبة الشاشة مع كل حركة
     var box by remember { mutableStateOf(IntSize.Zero) }
-    var done by remember { mutableStateOf<Bitmap?>(null) }
-    var text by remember { mutableStateOf("") }; var tr by remember { mutableStateOf("") }; var sol by remember { mutableStateOf("") }; var ar by remember { mutableStateOf("") }
+    var phase by remember { mutableIntStateOf(0) }               // 0 كاميرا، 1 اختيار الأسطر، 2 النتيجة
+    var frozen by remember { mutableStateOf<Bitmap?>(null) }
+    var lines by remember { mutableStateOf<List<LB>>(emptyList()) }
+    val sel = remember { mutableStateListOf<Int>() }
+    var shown by remember { mutableStateOf<Bitmap?>(null) }
+    var text by remember { mutableStateOf("") }; var tr by remember { mutableStateOf("") }; var sol by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf("") }; var msg by remember { mutableStateOf("") }
     var rate by remember { mutableStateOf(0.9f) }; var female by remember { mutableStateOf(true) }
     var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
@@ -139,8 +174,8 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
     fun stopCam() { try { provider?.unbindAll() } catch (_: Throwable) {} }
     DisposableEffect(Unit) { onDispose { spk.close(); try { provider?.unbindAll() } catch (_: Throwable) {} } }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> camOk = ok; if (!ok) msg = "فعّل إذن الكاميرا أو اختر صورة من المعرض" }
-    LaunchedEffect(camOk, done, gal) {
-        if (camOk && done == null && gal == null) {
+    LaunchedEffect(camOk, phase, gal) {
+        if (camOk && phase == 0 && gal == null) {
             val f = ProcessCameraProvider.getInstance(c)
             f.addListener({
                 try { val pr = f.get(); provider = pr; pr.unbindAll()
@@ -151,65 +186,110 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
     }
     LaunchedEffect(Unit) { if (!camOk) perm.launch(Manifest.permission.CAMERA) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u ->
-        if (u != null) scope.launch { val b = withContext(Dispatchers.IO) { loadBmp(c, u) }; if (b == null) msg = "ما قدرت أفتح الصورة" else { stopCam(); gal = b; pts = emptyList(); msg = "" } }
+        if (u != null) scope.launch { val b = withContext(Dispatchers.IO) { loadBmp(c, u) }; if (b == null) msg = "ما قدرت أفتح الصورة" else { stopCam(); gal = b; pts.clear(); msg = "" } }
     }
-    fun clear() { done = null; text = ""; tr = ""; sol = ""; ar = ""; msg = ""; pts = emptyList() }
+    fun restart() { phase = 0; frozen = null; shown = null; lines = emptyList(); sel.clear(); pts.clear(); text = ""; tr = ""; sol = ""; msg = ""; busy = "" }
 
-    /** يثبّت التحديد: يأخذ اللقطة الحالية، يغوّش ما حول المحدد، يقرأ النص ثم يقرأ/يترجم أو يحل */
-    fun save() {
-        if (pts.size < 8) { msg = "حدّد السؤال بإصبعك أولاً"; return }
+    /** النتيجة: نص الأسطر المحددة ثم قراءة أو حل (الحل برمجي بدون إنترنت) */
+    fun finishSel() {
+        val b = frozen ?: return
+        val chosen = sel.sorted().mapNotNull { lines.getOrNull(it) }
+        if (chosen.isEmpty()) { msg = "ما تحدد أي سطر، اضغط على الأسطر أو ارسم حولها"; return }
+        msg = ""; phase = 2; tr = ""
+        if (mode == "math") {
+            val per = chosen.map { l -> val cl = MathSolver.clean(l.text); if (cl.isBlank()) "" else MathSolver.solve(cl) }
+            val answers = per.map { MathSolver.short(it) }
+            text = chosen.map { MathSolver.clean(it.text) }.filter { it.isNotBlank() }.joinToString("\n")
+            sol = per.filter { it.isNotBlank() }.joinToString("\n\n──────\n\n")
+            if (text.isBlank()) { text = chosen.joinToString("\n") { it.text }; msg = "ما لقيت معادلة واضحة بالتحديد، صحّح النص بالحقل واضغط حل" }
+            shown = buildPreview(b, chosen, answers)
+        } else {
+            text = chosen.joinToString("\n") { it.text }; sol = ""
+            shown = buildPreview(b, chosen, null)
+        }
+    }
+
+    /** يثبّت اللقطة ويكتشف الأسطر؛ إذا كان المستخدم رسم حول السؤال تتحدد الأسطر داخله تلقائياً */
+    fun capture() {
         val src: Bitmap = gal ?: pv.bitmap ?: run { msg = "الكاميرا لسه ما اشتغلت، انتظر ثانية"; return }
         val b = src.copy(Bitmap.Config.ARGB_8888, false)
         val k = b.width.toFloat() / box.width.coerceAtLeast(1)
-        val path = Path()
-        pts.forEachIndexed { i, o -> val x = (o.x * k).coerceIn(0f, b.width.toFloat()); val y = (o.y * k).coerceIn(0f, b.height.toFloat()); if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
-        path.close()
-        val r = RectF(); path.computeBounds(r, true); r.inset(-14f, -14f)
-        val l = r.left.toInt().coerceAtLeast(0); val t = r.top.toInt().coerceAtLeast(0)
-        val w = r.width().toInt().coerceAtMost(b.width - l).coerceAtLeast(8); val h = r.height().toInt().coerceAtMost(b.height - t).coerceAtLeast(8)
-        val prev = blurAll(b); android.graphics.Canvas(prev).apply { save(); clipPath(path); drawBitmap(b, 0f, 0f, null); restore() }
-        stopCam(); done = prev; text = ""; tr = ""; sol = ""; ar = ""; msg = ""
-        val sharp = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888); android.graphics.Canvas(sharp).apply { drawColor(Color.WHITE); save(); clipPath(path); drawBitmap(b, 0f, 0f, null); restore() }
-        val cr = Bitmap.createBitmap(sharp, l, t, w, h)
-        busy = "ocr"
+        val poly = pts.map { Offset(it.x * k, it.y * k) }
+        stopCam(); frozen = b; sel.clear(); msg = ""; busy = "جاري قراءة الصفحة..."; phase = 1
         scope.launch {
-            val raw = withContext(Dispatchers.Default) { ocr(cr) }
-            busy = ""
-            if (raw.isBlank()) { msg = "ما قدرت أقرأ شي بالتحديد، حدّد بشكل أوضح وقرّب الكاميرا"; return@launch }
-            if (mode == "math") { text = MathSolver.clean(raw).ifBlank { raw }; sol = MathSolver.solve(text) } else text = raw
+            val ls = withContext(Dispatchers.Default) { ocrLines(b) }
+            lines = ls; busy = ""
+            if (ls.isEmpty()) { msg = "ما قدرت أقرأ شي، قرّب الكاميرا وخلّي الإضاءة أحسن"; return@launch }
+            if (poly.size >= 8) {
+                ls.forEachIndexed { i, l -> if (inPoly(l.r.exactCenterX(), l.r.exactCenterY(), poly)) sel.add(i) }
+                if (sel.isNotEmpty()) finishSel()
+            }
+            pts.clear()
         }
     }
 
     Scroll {
-        PageHead(if (mode == "math") "ماسح الرياضيات" else "ماسح القراءة", if (done == null) "حدّد السؤال بإصبعك ثم اضغط حفظ" else "تم تثبيت التحديد", { spk.stop(); back() })
-        if (done == null) {
+        PageHead(if (mode == "math") "ماسح الرياضيات" else "ماسح القراءة", when (phase) { 0 -> "حدّد السؤال بإصبعك أو اضغط تحديد ذكي"; 1 -> "اضغط على الأسطر المطلوبة أو ارسم حولها"; else -> "تم تثبيت التحديد" }, { spk.stop(); back() })
+        if (phase == 0) {
             val ratio = gal?.let { it.width.toFloat() / it.height } ?: 0.75f
             Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.Black).onSizeChanged { box = it }
-                .pointerInput(gal) { detectDragGestures(onDragStart = { pts = listOf(it) }, onDrag = { ch, _ -> ch.consume(); pts = pts + ch.position }) }) {
+                .pointerInput(gal) { detectDragGestures(onDragStart = { pts.clear(); pts.add(it) }, onDrag = { ch, _ -> ch.consume(); val l = pts.lastOrNull(); if (l == null || (ch.position - l).getDistance() > 8f) pts.add(ch.position) }) }) {
                 if (gal != null) androidx.compose.foundation.Image(gal!!.asImageBitmap(), null, Modifier.fillMaxSize())
                 else if (camOk) AndroidView({ pv }, Modifier.fillMaxSize())
                 else T("الكاميرا غير مفعّلة", 15.sp, FontWeight.Bold, androidx.compose.ui.graphics.Color.White, Modifier.align(Alignment.Center))
-                Canvas(Modifier.fillMaxSize()) {
-                    if (pts.size > 1) {
-                        val path = androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
-                        drawPath(path, androidx.compose.ui.graphics.Color(0x88000000), style = Stroke(width = 12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        drawPath(path, androidx.compose.ui.graphics.Color.White, style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    }
-                }
+                Canvas(Modifier.fillMaxSize()) { drawLasso(pts) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { ChipFill("مسح التحديد", false) { pts = emptyList() } }
-                Box(Modifier.weight(1f)) { ChipFill(if (gal != null) "الكاميرا" else "من المعرض", false) { if (gal != null) { gal = null; pts = emptyList() } else pick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
+                Box(Modifier.weight(1f)) { ChipFill("مسح التحديد", false) { pts.clear() } }
+                Box(Modifier.weight(1f)) { ChipFill(if (gal != null) "الكاميرا" else "من المعرض", false) { if (gal != null) { gal = null; pts.clear() } else pick.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }
             }
-            PrimaryBtn("حفظ") { save() }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { PrimaryBtn("تحديد ذكي") { pts.clear(); capture() } }
+                Box(Modifier.weight(1f)) { PrimaryBtn("حفظ") { if (pts.size < 8) msg = "حدّد السؤال بإصبعك أولاً أو اضغط تحديد ذكي" else capture() } }
+            }
             Msg(msg)
             return@Scroll
         }
-        androidx.compose.foundation.Image(done!!.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)))
-        ChipFill("تحديد جديد", false) { clear(); gal = null }
-        if (busy.isNotEmpty()) Glass(Modifier.fillMaxWidth()) { T(if (busy == "tr") "جاري الترجمة..." else "جاري قراءة النص...", 15.sp, FontWeight.Bold, p.acc) }
+        val fb = frozen
+        if (phase == 1 && fb != null) {
+            Box(Modifier.fillMaxWidth().aspectRatio(fb.width.toFloat() / fb.height).clip(RoundedCornerShape(22.dp)).onSizeChanged { box = it }
+                .pointerInput(lines) {
+                    detectTapGestures { o -> val k = fb.width.toFloat() / box.width.coerceAtLeast(1); val x = o.x * k; val y = o.y * k
+                        val i = lines.indexOfFirst { it.r.contains(x.toInt(), y.toInt()) || (Math.abs(it.r.centerY() - y) < it.r.height() * 0.7f && x in it.r.left - 20f..it.r.right + 20f) }
+                        if (i >= 0) { if (sel.contains(i)) sel.remove(i) else sel.add(i) } }
+                }
+                .pointerInput(lines) { detectDragGestures(onDragStart = { pts.clear(); pts.add(it) }, onDrag = { ch, _ -> ch.consume(); val l = pts.lastOrNull(); if (l == null || (ch.position - l).getDistance() > 8f) pts.add(ch.position) },
+                    onDragEnd = { val k = fb.width.toFloat() / box.width.coerceAtLeast(1); val poly = pts.map { Offset(it.x * k, it.y * k) }
+                        if (poly.size >= 8) lines.forEachIndexed { i, l -> if (inPoly(l.r.exactCenterX(), l.r.exactCenterY(), poly) && !sel.contains(i)) sel.add(i) }; pts.clear() }) }) {
+                androidx.compose.foundation.Image(fb.asImageBitmap(), null, Modifier.fillMaxSize())
+                Canvas(Modifier.fillMaxSize()) {
+                    val k = size.width / fb.width
+                    lines.forEachIndexed { i, l ->
+                        val on = sel.contains(i)
+                        drawRoundRect(if (on) androidx.compose.ui.graphics.Color(0x3300A86B) else androidx.compose.ui.graphics.Color(0x22FFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f))
+                        drawRoundRect(if (on) androidx.compose.ui.graphics.Color(0xFF00A86B) else androidx.compose.ui.graphics.Color(0xFFFFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f), style = Stroke(width = if (on) 4f else 2f))
+                    }
+                    drawLasso(pts)
+                }
+            }
+            if (busy.isNotEmpty()) T(busy, 15.sp, FontWeight.Bold, p.acc)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { ChipFill("تحديد الكل", false) { sel.clear(); sel.addAll(lines.indices) } }
+                Box(Modifier.weight(1f)) { ChipFill("مسح", false) { sel.clear() } }
+                Box(Modifier.weight(1f)) { ChipFill("تصوير جديد", false) { restart(); gal = null } }
+            }
+            PrimaryBtn("تم") { finishSel() }
+            Msg(msg)
+            return@Scroll
+        }
+        shown?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { ChipFill("تعديل التحديد", false) { phase = 1; text = ""; tr = ""; sol = ""; msg = "" } }
+            Box(Modifier.weight(1f)) { ChipFill("تصوير جديد", false) { restart(); gal = null } }
+        }
+        if (busy.isNotEmpty()) Glass(Modifier.fillMaxWidth()) { T(busy, 15.sp, FontWeight.Bold, p.acc) }
         Msg(msg)
-        if (mode == "math" && text.isNotEmpty()) {
+        if (mode == "math") {
             Glass(Modifier.fillMaxWidth()) {
                 T("المعادلة المقروءة (صحّحها إذا القراءة غلط)", 14.sp, FontWeight.Bold, p.tx2)
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.field).padding(12.dp)) {
@@ -222,8 +302,7 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
                 T("الحل", 14.sp, FontWeight.Bold, p.tx2)
                 androidx.compose.foundation.text.selection.SelectionContainer { T(sol, 17.sp, FontWeight.SemiBold) }
             }
-        }
-        if (mode != "math" && text.isNotEmpty()) {
+        } else {
             Glass(Modifier.fillMaxWidth()) {
                 T("النص المقروء (تقدر تعدّله)", 14.sp, FontWeight.Bold, p.tx2)
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.field).padding(12.dp)) {
@@ -237,12 +316,8 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 PrimaryBtn("اقرأ لي") { if (!spk.say(text, "en", rate, female)) msg = "صوت القراءة غير جاهز، جرّب بعد ثانية أو ثبّت صوت إنجليزي من إعدادات الجهاز" }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { ChipFill("ترجمة للعربي", false) {
-                        busy = "tr"; scope.launch { val r = withContext(Dispatchers.IO) { Translate.run(text, "en", "ar") }; busy = ""; if (r == null) msg = "تعذّرت الترجمة، تأكد من الإنترنت" else tr = r } } }
-                    if (Ai.on()) Box(Modifier.weight(1f)) { ChipFill("بحروف عربية", false) {
-                        busy = "tr"; scope.launch { val r = withContext(Dispatchers.IO) { Ai.ask("translit", a.grade, text, null) }; busy = ""; if (r == null) msg = "تعذّر، حاول مرة ثانية" else ar = r } } }
-                }
+                ChipFill("ترجمة للعربي", false) {
+                    busy = "جاري الترجمة..."; scope.launch { val r = withContext(Dispatchers.IO) { Translate.run(text, "en", "ar") }; busy = ""; if (r == null) msg = "تعذّرت الترجمة، تأكد من الإنترنت" else tr = r } }
             }
             if (tr.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
                 T("الترجمة", 14.sp, FontWeight.Bold, p.tx2)
@@ -250,12 +325,22 @@ fun StudyScanner(a: Account, mode: String, back: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 ChipFill("اقرأ الترجمة بالعربي", false) { if (!spk.say(tr, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
             }
-            if (ar.isNotEmpty()) Glass(Modifier.fillMaxWidth()) {
-                T("اللفظ بحروف عربية", 14.sp, FontWeight.Bold, p.tx2)
-                androidx.compose.foundation.text.selection.SelectionContainer { T(ar, 17.sp, FontWeight.SemiBold) }
-                Spacer(Modifier.height(8.dp))
-                ChipFill("اقرأ", false) { if (!spk.say(ar, "ar", rate, female)) msg = "صوت عربي غير مثبّت بالجهاز" }
-            }
         }
     }
+}
+
+private fun DrawScope.drawLasso(pts: List<Offset>) {
+    if (pts.size < 2) return
+    val path = androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y) }
+    drawPath(path, androidx.compose.ui.graphics.Color(0x88000000), style = Stroke(width = 12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, androidx.compose.ui.graphics.Color.White, style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** صفحة اختيار الماسح من شاشة الدخول (بدون تسجيل دخول) */
+@Composable
+fun PublicScanner(back: () -> Unit) {
+    var m by remember { mutableStateOf("") }
+    if (m.isNotEmpty()) { StudyScanner("", m) { m = "" }; return }
+    PageHead("ماسح الدراسة", "بدون تسجيل دخول", back)
+    ButtonList(listOf(Row3("ماسح القراءة", Ic.scan, 0, "يقرأ السؤال ويترجمه") { m = "read" }, Row3("ماسح الرياضيات", Ic.star, 2, "يحل المعادلات ويكتب الجواب بجنب السؤال") { m = "math" }))
 }

@@ -265,4 +265,15 @@ object MathSolver {
         }
         return out.joinToString("\n")
     }
+
+    /** جواب مختصر للكتابة بجنب السؤال بالصورة */
+    fun short(sol: String): String {
+        if (sol.isBlank() || sol.startsWith("ما قدرت")) return ""
+        val ls = sol.lines().map { it.trim() }
+        ls.firstOrNull { it.startsWith("الناتج =") }?.let { return it.removePrefix("الناتج").trim() }
+        val eq = ls.filter { Regex("^[A-Za-z\\u0600-\\u06FF][₁₂]? [=≈] .+").matches(it) && !it.startsWith("المعادلة") }
+        if (eq.isNotEmpty()) return eq.joinToString("   ").replace(Regex(" \\(≈ [^)]*\\)"), "")
+        ls.firstOrNull { it.contains("لا يوجد حل") || it.contains("مستحيلة") }?.let { return "لا يوجد حل" }
+        return ls.lastOrNull().orEmpty().take(40)
+    }
 }
