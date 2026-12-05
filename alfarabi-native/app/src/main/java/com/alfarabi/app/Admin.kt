@@ -589,16 +589,15 @@ fun AdminSchoolPage(back: () -> Unit) {
     val links = remember { mutableStateListOf<Pair<String, String>>().apply { addAll(s?.links ?: emptyList()) } }
     var pt by remember { mutableStateOf("") }; var pv by remember { mutableStateOf("") }; var lt by remember { mutableStateOf("") }; var lu by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            msg = "جاري رفع الصورة..."
-            val ok = withContext(Dispatchers.IO) { Media.imageData(c, uri, 700, 70)?.let { AdminApi.save(c, "school/logo", it) } ?: false }
-            msg = if (ok) "تم تغيير صورة المدرسة" else "تعذّر رفع الصورة"
-        }
-    }
+    var cover by remember { mutableStateOf(s?.cover ?: "") }; var loc by remember { mutableStateOf(s?.loc ?: "") }
+    val pickLogo = rememberCropPicker(RATIO_SQUARE, 500) { d -> scope.launch { msg = "جاري رفع الصورة..."; val ok = withContext(Dispatchers.IO) { AdminApi.save(c, "school/logo", d) }; msg = if (ok) "تم تغيير صورة المدرسة" else "تعذّر رفع الصورة" } }
+    val pickCover = rememberCropPicker(RATIO_COVER, 1280) { d -> scope.launch { msg = "جاري رفع الخلفية..."; val ok = withContext(Dispatchers.IO) { AdminApi.save(c, "school/info/cover", d) }; if (ok) cover = d; msg = if (ok) "تم تغيير خلفية المدرسة" else "تعذّر رفع الخلفية" } }
     Scroll {
         PageHead("صفحة المدرسة", "تعديل الاسم والوصف وأرقام الهاتف والروابط", back)
-        Chip("تغيير صورة المدرسة", false) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        Chip("تغيير صورة المدرسة (تختار القياس)", false) { pickLogo() }
+        Chip(if (cover.isEmpty()) "إضافة خلفية للمدرسة (تختار القياس)" else "تغيير خلفية المدرسة", false) { pickCover() }
+        if (cover.isNotEmpty()) Chip("حذف خلفية المدرسة", false) { scope.launch { val ok = withContext(Dispatchers.IO) { AdminApi.save(c, "school/info/cover", "") }; if (ok) { cover = ""; msg = "تم حذف الخلفية" } } }
+        Field(loc, { loc = it }, "عنوان المدرسة", Ic.school)
         Field(name, { name = it }, "اسم المدرسة", Ic.school)
         Area(bio, { bio = it }, "وصف المدرسة")
         T("أرقام الهاتف", 17.sp, FontWeight.ExtraBold)
@@ -615,7 +614,7 @@ fun AdminSchoolPage(back: () -> Unit) {
             busy = true
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
-                    Net.put(c, "school/name", Net.str(name.trim())) && Net.put(c, "school/info/bio", Net.str(bio.trim())) &&
+                    Net.put(c, "school/name", Net.str(name.trim())) && Net.put(c, "school/info/bio", Net.str(bio.trim())) && Net.put(c, "school/info/loc", JSONObject().put("t", loc.trim()).toString()) &&
                         Net.put(c, "school/info/phones", JSONArray(phones.map { JSONObject().put("t", it.first).put("v", it.second) }).toString()) &&
                         AdminApi.save(c, "school/info/links", JSONArray(links.map { JSONObject().put("t", it.first).put("u", it.second) }))
                 }

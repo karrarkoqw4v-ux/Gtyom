@@ -138,16 +138,14 @@ fun MakeChannelPage(a: Account, nav: Nav, back: () -> Unit) {
     var cn by remember { mutableStateOf(a.subject.ifEmpty { "" } + if (a.grade.isNotEmpty()) " - " + gradeName(a.grade) else "") }
     var cd by remember { mutableStateOf("") }; var slug by remember { mutableStateOf("") }; var img by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { img = withContext(Dispatchers.IO) { Media.imageData(c, uri, 300, 80) } ?: "" }
-    }
+    val pick = rememberCropPicker(RATIO_SQUARE, 360) { img = it }
     val own = Store.recs.filter { it.k == "ch" && it.s("o") == a.uid }
     Scroll {
         PageHead("إنشاء قناة مادة", "قناة لطلابك تنشر بيها الواجبات والصور", back)
         Glass(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(img, cn, 64.dp, logo = img.isEmpty()) }
+                    Box(Modifier.clickable { pick() }) { Avatar(img, cn, 64.dp, logo = img.isEmpty()) }
                     Spacer(Modifier.width(12.dp)); T("اضغط على الصورة لاختيار صورة القناة", 13.5.sp, FontWeight.SemiBold, P.tx2)
                 }
                 Field(cn, { cn = it.take(40) }, "اسم القناة", Ic.channel)

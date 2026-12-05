@@ -81,6 +81,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                     /* الغلاف */
                     Box(Modifier.fillMaxWidth().height(170.dp)) {
                         Box(Modifier.fillMaxSize().background(p.accB))
+                        if (!ch?.s("bg").isNullOrEmpty()) NetImage(ch!!.s("bg"), Modifier.fillMaxSize(), desc = "خلفية القناة")
                         Box(Modifier.size(150.dp).offset((-40).dp, 40.dp).clip(CircleShape).background(Color.White.copy(alpha = .14f)).align(Alignment.BottomStart))
                         Box(Modifier.size(80.dp).offset(30.dp, 10.dp).clip(CircleShape).background(Color.White.copy(alpha = .12f)).align(Alignment.TopEnd))
                         Box(Modifier.statusBarsPadding().padding(12.dp).size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = .22f)).clickable { back() }, contentAlignment = Alignment.Center) {
@@ -253,13 +254,17 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
     var cn by remember { mutableStateOf(ch.s("cn")) }; var cd by remember { mutableStateOf(ch.s("cd")) }; var img by remember { mutableStateOf(ch.s("img")) }
     var nc by remember { mutableStateOf(ch.s("nc") == "1") }; var nr by remember { mutableStateOf(ch.s("nr") == "1") }
     var msg by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var sure by remember { mutableStateOf(false) }
-    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { img = withContext(Dispatchers.IO) { Media.imageData(c, uri, 300, 80) } ?: img }
-    }
+    var bg by remember { mutableStateOf(ch.s("bg")) }
+    val pick = rememberCropPicker(RATIO_SQUARE, 360) { img = it }
+    val pickBg = rememberCropPicker(RATIO_COVER, 1280) { bg = it }
     FormSheet("تعديل القناة", done) {
-        Column(Modifier.fillMaxWidth().clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().clickable { pick() }, horizontalAlignment = Alignment.CenterHorizontally) {
             Avatar(img, cn, 86.dp); T("تغيير صورة القناة", 13.5.sp, FontWeight.Bold, p.acc, Modifier.padding(top = 6.dp))
+        }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { pickBg() }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(16.dp)).background(p.accB)) { if (bg.isNotEmpty()) NetImage(bg, Modifier.fillMaxSize(), desc = "الخلفية") }
+            T(if (bg.isEmpty()) "إضافة خلفية للقناة (تختار القياس)" else "تغيير خلفية القناة", 13.5.sp, FontWeight.Bold, p.acc, Modifier.padding(top = 6.dp))
+            if (bg.isNotEmpty()) T("حذف الخلفية", 13.sp, FontWeight.Bold, Color(0xFFD03A2E), Modifier.clickable { bg = "" }.padding(4.dp))
         }
         Field(cn, { cn = it.take(40) }, "اسم القناة", Ic.channel)
         Field(cd, { cd = it.take(160) }, "وصف القناة", Ic.info)
@@ -275,11 +280,12 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
                 val ok = withContext(Dispatchers.IO) {
                     Store.setRec(c, ch.id, "cn", JSONObject.quote(cn.trim())) && Store.setRec(c, ch.id, "cd", JSONObject.quote(cd.trim())) &&
                         (img == ch.s("img") || Store.setRec(c, ch.id, "img", JSONObject.quote(img))) &&
+                        (bg == ch.s("bg") || Store.setRec(c, ch.id, "bg", if (bg.isEmpty()) "null" else JSONObject.quote(bg))) &&
                         Store.setRec(c, ch.id, "nc", if (nc) "\"1\"" else "null") && Store.setRec(c, ch.id, "nr", if (nr) "\"1\"" else "null")
                 }
                 busy = false
                 if (ok) {
-                    ch.o.put("cn", cn.trim()).put("cd", cd.trim()).put("img", img)
+                    ch.o.put("cn", cn.trim()).put("cd", cd.trim()).put("img", img); if (bg.isEmpty()) ch.o.remove("bg") else ch.o.put("bg", bg)
                     if (nc) ch.o.put("nc", "1") else ch.o.remove("nc"); if (nr) ch.o.put("nr", "1") else ch.o.remove("nr")
                     done()
                 } else msg = "ما انحفظ، تأكد من الإنترنت"

@@ -174,7 +174,6 @@ private fun Roles(stage: String, pick: (String) -> Unit) {
     RoleRow("طالب", "ادخل بمعرّفك وكلمة السر", Ic.user, 0) { pick("student") }
     RoleRow("مدرّس", "ادخل بمعرّف المدرّس ومادتك", Ic.teacher, 1) { pick("teacher") }
     RoleRow("ولي أمر", "تابع درجات وغيابات ابنك", Ic.users, 2) { pick("parent") }
-    RoleRow("ماسح الدراسة", "ماسح القراءة والرياضيات بدون تسجيل دخول", Ic.scan, 4) { pick("scan") }
 }
 
 @Composable
