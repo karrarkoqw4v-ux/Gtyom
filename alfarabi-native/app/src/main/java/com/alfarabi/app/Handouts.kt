@@ -108,16 +108,7 @@ object Handouts {
         if (pages == 0) return "الملف ليس PDF صالح"
         val id = old?.id ?: ("h" + System.currentTimeMillis())
         val n = ((f.length() + CHUNK - 1) / CHUNK).toInt()
-        f.inputStream().use { ins ->
-            val buf = ByteArray(CHUNK)
-            for (i in 0 until n) {
-                var got = 0; while (got < CHUNK) { val r = ins.read(buf, got, CHUNK - got); if (r < 0) break; got += r }
-                val body = JSONObject.quote(Base64.encodeToString(buf, 0, got, Base64.NO_WRAP))
-                var ok = false; for (t in 0..2) { if (Net.put(c, "handout_files/$id/c$i", body, 300000)) { ok = true; break } }
-                if (!ok) { if (old == null) Net.put(c, "handout_files/$id", "null"); return "تعذّر الرفع، تأكد من الإنترنت" }
-                progress((i + 1f) / n)
-            }
-        }
+        if (!Net.putChunks(c, id, f, CHUNK, progress)) { if (old == null) Net.put(c, "handout_files/$id", "null"); return "تعذّر الرفع، تأكد من الإنترنت" }
         val now = System.currentTimeMillis()
         if (old != null) {
             for (i in n until old.chunks) Net.put(c, "handout_files/$id/c$i", "null")

@@ -54,6 +54,26 @@ object Net {
     }
     fun str(s: String) = JSONObject.quote(s)
 
+    /** يرفع ملف بأجزاء (handout_files/<id>/c<i>) بالتوازي (5 اتصالات) بدل جزء جزء، حتى يكون الرفع أسرع بكثير */
+    fun putChunks(c: Context, id: String, f: java.io.File, chunk: Int, progress: (Float) -> Unit): Boolean {
+        val n = ((f.length() + chunk - 1) / chunk).toInt().coerceAtLeast(1)
+        val done = java.util.concurrent.atomic.AtomicInteger(0); val fail = java.util.concurrent.atomic.AtomicBoolean(false)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(5, n))
+        try {
+            val futs = (0 until n).map { i -> pool.submit(Runnable {
+                if (fail.get()) return@Runnable
+                val buf = ByteArray(chunk); var got = 0
+                java.io.RandomAccessFile(f, "r").use { r -> r.seek(i.toLong() * chunk); while (got < chunk) { val k = r.read(buf, got, chunk - got); if (k < 0) break; got += k } }
+                val body = JSONObject.quote(android.util.Base64.encodeToString(buf, 0, got, android.util.Base64.NO_WRAP))
+                var ok = false
+                for (t in 0..2) { if (fail.get()) break; if (put(c, "handout_files/$id/c$i", body, 300000)) { ok = true; break } }
+                if (!ok) fail.set(true) else progress(done.incrementAndGet().toFloat() / n)
+            }) }
+            futs.forEach { try { it.get() } catch (_: Throwable) { fail.set(true) } }
+        } finally { pool.shutdown() }
+        return !fail.get()
+    }
+
     /** بث مباشر (SSE) من القاعدة: يستدعي onEvent(نوع الحدث، المسار، البيانات) لين ما alive يرجع false أو ينقطع الاتصال */
     fun stream(ctx: Context, path: String, query: String, alive: () -> Boolean, onEvent: (String, String, Any?) -> Unit): Boolean {
         val b = base(ctx) ?: return false

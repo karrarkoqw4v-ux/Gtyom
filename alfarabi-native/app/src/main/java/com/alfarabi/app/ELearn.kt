@@ -131,16 +131,7 @@ object ChatMedia {
         try { c.contentResolver.openInputStream(uri)?.use { i -> f.outputStream().use { i.copyTo(it) } } ?: return null to "تعذّرت قراءة الملف" } catch (_: Throwable) { return null to "تعذّرت قراءة الملف" }
         if (f.length() > MAX) { f.delete(); return null to "الحجم أكبر من 60 ميغا" }
         val id = "m" + System.currentTimeMillis(); val n = ((f.length() + CHUNK - 1) / CHUNK).toInt().coerceAtLeast(1)
-        f.inputStream().use { ins ->
-            val buf = ByteArray(CHUNK)
-            for (i in 0 until n) {
-                var got = 0; while (got < CHUNK) { val r = ins.read(buf, got, CHUNK - got); if (r < 0) break; got += r }
-                val body = JSONObject.quote(Base64.encodeToString(buf, 0, got, Base64.NO_WRAP))
-                var ok = false; for (t in 0..2) { if (Net.put(c, "handout_files/$id/c$i", body, 300000)) { ok = true; break } }
-                if (!ok) { Net.put(c, "handout_files/$id", "null"); return null to "تعذّر الرفع، تأكد من الإنترنت" }
-                progress((i + 1f) / n)
-            }
-        }
+        if (!Net.putChunks(c, id, f, CHUNK, progress)) { Net.put(c, "handout_files/$id", "null"); f.delete(); return null to "تعذّر الرفع، تأكد من الإنترنت" }
         val md = JSONObject().put("id", id).put("k", kind).put("n", nameOf(c, uri)).put("t", c.contentResolver.getType(uri) ?: "").put("s", f.length().toString()).put("c", n)
         if (kind == "vid") thumb(f).takeIf { it.isNotEmpty() }?.let { md.put("th", it) }
         f.delete(); return md to ""
