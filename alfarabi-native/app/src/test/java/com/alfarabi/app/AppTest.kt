@@ -70,6 +70,7 @@ class AppTest {
       "a902":{"role":"teacher","name":"علي صادق محمد","subject":"الرياضيات","grade":"3","email":"z","createdAt":902}}""")
 
     @Before fun up() {
+        GCall.st = ""; GCall.room = ""; GCall.min = false; Call.st = ""; Call.min = false
         srv = ServerSocket(0)
         thread(isDaemon = true) {
             while (!srv.isClosed) {
@@ -98,7 +99,7 @@ class AppTest {
         val c = ApplicationProvider.getApplicationContext<Context>()
         Store.prefs(c).edit().clear().commit(); Store.school = null; Store.recs = emptyList(); Store.dark = false
     }
-    @After fun down() { srv.close(); Net.override = null; Call.clear() }
+    @After fun down() { srv.close(); Net.override = null; Call.clear(); GCall.st = ""; GCall.room = ""; GCall.min = false }
 
     private fun ctx() = ApplicationProvider.getApplicationContext<Context>()
     private fun shot(n: String) { rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png") }
