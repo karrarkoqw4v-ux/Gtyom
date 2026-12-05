@@ -57,6 +57,7 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.3.4")
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("androidx.lifecycle:lifecycle-process:2.8.3")
+    implementation("io.getstream:stream-webrtc-android:1.3.8")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.12.2")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
