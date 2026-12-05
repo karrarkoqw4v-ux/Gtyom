@@ -39,7 +39,7 @@ class MainActivity : FragmentActivity() {
             var acc by remember { mutableStateOf(Store.session(this)) }
             val den = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(LocalPal provides if (dark) DarkPal else LightPal, LocalLayoutDirection provides LayoutDirection.Rtl,
-                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1.15f))) {
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(den.density, minOf(den.fontScale, 1f) * 0.85f)) {
                 val a = acc
                 var intro by rememberSaveable { mutableStateOf(true) }
                 if (intro) IntroSplash { intro = false }
