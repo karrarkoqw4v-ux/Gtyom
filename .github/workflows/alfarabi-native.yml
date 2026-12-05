@@ -29,7 +29,8 @@ jobs:
           printf '{"versionCode":%s,"versionName":"6.0.%s-native","url":"https://raw.githubusercontent.com/%s/%s/alfarabi-native/apk/alfarabi-native.apk","sha256":"%s","size":%s}\n' "$VC" "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$SHA" "$SZ" > alfarabi-native/apk/latest.json
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add -f alfarabi-native/apk/alfarabi-native.apk alfarabi-native/apk/latest.json
+          mkdir -p alfarabi-native/shots && cp alfarabi-native/app/build/shots/*.png alfarabi-native/shots/ 2>/dev/null || true
+          git add -f alfarabi-native/apk/alfarabi-native.apk alfarabi-native/apk/latest.json alfarabi-native/shots
           git commit -m "Native test APK [skip ci]" || exit 0
           git pull --rebase origin "$GITHUB_REF_NAME" || true
           git push origin "HEAD:$GITHUB_REF_NAME"

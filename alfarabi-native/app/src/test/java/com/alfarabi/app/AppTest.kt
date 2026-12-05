@@ -191,9 +191,16 @@ class AppTest {
         Espresso_back(); wait("كروب الثالث متوسط")
     }
 
+    @Test fun chatRoomDark() {
+        host(student, dark = true); click("المحادثات"); shot("20d_chats_dark")
+        click("كروب الثالث متوسط"); wait("الواجب للصفحة"); shot("21d_room_dark")
+    }
+
     @Test fun teacherScreens() {
         host(teacher); wait("حصص اليوم"); shot("30_teacher_home")
         tab("التحاضير"); shot("31_teacher_plans")
+        click("تحضير جديد"); wait("المرفقات"); shot("31b_plan_form")
+        Espresso_back()
         tab("المحادثات"); wait("علي صادق"); shot("32_teacher_chats")
         tab("الدرجات"); wait("محمد كاظم"); shot("33_teacher_grades")
     }
