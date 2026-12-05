@@ -504,6 +504,19 @@ class AppTest {
         rule.waitUntil(8000) { !Call.active }
     }
 
+    @Test fun groupLiveScreens() {
+        rule.runOnIdle {
+            GCall.room = "e3"; GCall.cid = 5L; GCall.host = true; GCall.st = "live"
+            fun p(u: String, n: String, t: Boolean, m: Boolean, h: Boolean) { val x = GPeer(u); x.name = n; x.teacher = t; x.muted = m; x.hand = h; GRtc.peers[u] = x }
+            p("1", "علي حسين", false, true, true); p("2", "زهراء كاظم", false, false, false); p("3", "محمد جواد", false, true, false)
+            GRtc.micOff = false
+        }
+        rule.setContent { GroupLive(student) }
+        wait("مباشر"); shot("98_live_gallery")
+        rule.onAllNodesWithText("الحضور")[0].performClick(); wait("كتم الجميع"); shot("99_live_people")
+        rule.onAllNodesWithText("محادثة")[0].performClick(); wait("محادثة الدرس"); shot("99b_live_chat")
+    }
+
     @Test fun chatDesignDark() {
         host(student, dark = true); tab("المحادثات"); wait("زملاؤك"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
     }
