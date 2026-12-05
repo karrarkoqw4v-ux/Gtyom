@@ -72,3 +72,14 @@ input:focus,select:focus{border-color:var(--acc)}
 .cb span.rd{background:#E5484D}.cb span.rd svg{transform:rotate(135deg)}.cb span.gn{background:#22C55E}.cb span.wh{background:#fff;color:#0E1B26}
 
 .msg.me{background:var(--mebub,linear-gradient(135deg,var(--a1),var(--a2)))}.msgs{background:var(--chatwall,transparent)}.msg{font-size:var(--chatfs,inherit)}
+
+/* تصميم المحادثة الجديد (داكن راقي / فاتح): فقاعات أنظف، شريط كتابة مسطّح */
+.msg{border-radius:18px 18px 18px 4px;box-shadow:none;padding:9px 14px;line-height:1.65}
+.msg.me{border-radius:18px 18px 4px 18px;background:var(--mebub,#C9633F);color:#fff}
+body.dark .msg:not(.me){background:#25201C}
+body.dark .msgs{background:var(--chatwall,#14110F)}
+.comp{border-top:1px solid var(--sep);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);gap:10px}
+body.dark .comp{background:#14110F}
+.comp input{background:#EFE8DD;border:0;padding:12px 16px}body.dark .comp input{background:#25201C;color:#F3ECE3}
+.comp .send{background:var(--field);color:var(--acc);box-shadow:none}
+.comp .send:last-child{background:var(--acc);color:#fff}
