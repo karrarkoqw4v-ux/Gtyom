@@ -1,0 +1,17 @@
+{
+  "name": "alfarabi-desktop",
+  "version": "6.0.93",
+  "description": "تعليم الفارابي - نسخة الكمبيوتر",
+  "author": "Alfarabi",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win nsis --x64 --publish never" },
+  "devDependencies": { "electron": "33.2.1", "electron-builder": "25.1.8" },
+  "build": {
+    "appId": "com.alfarabi.desktop",
+    "productName": "تعليم الفارابي",
+    "files": ["main.js", "preload.js", "www/**/*"],
+    "directories": { "output": "out" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Alfarabi-Setup.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "تعليم الفارابي" }
+  }
+}

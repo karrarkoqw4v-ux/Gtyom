@@ -1,0 +1,33 @@
+name: Build Alfarabi DESKTOP (Windows exe)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/hala-yweuvu]
+    paths: ["alfarabi-desktop/**", ".github/workflows/alfarabi-desktop.yml"]
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Copy the app (same files as the phone app)
+        shell: bash
+        run: |
+          rm -rf alfarabi-desktop/www && cp -r alfarabi-native/web2 alfarabi-desktop/www
+      - name: Build installer
+        working-directory: alfarabi-desktop
+        shell: bash
+        run: npm install --no-audit --no-fund && npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: Alfarabi-Setup, path: alfarabi-desktop/out/Alfarabi-Setup.exe }
+      - name: Save installer in repo
+        shell: bash
+        run: |
+          mkdir -p alfarabi-desktop/release && cp alfarabi-desktop/out/Alfarabi-Setup.exe alfarabi-desktop/release/
+          git config user.name "ci"; git config user.email "ci@x"
+          git add -f alfarabi-desktop/release/Alfarabi-Setup.exe
+          git commit -m "Desktop installer [skip ci]" || exit 0
+          git pull --rebase origin claude/hala-yweuvu && git push origin HEAD:claude/hala-yweuvu
