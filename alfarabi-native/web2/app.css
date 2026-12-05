@@ -70,3 +70,5 @@ input:focus,select:focus{border-color:var(--acc)}
 .crow{display:flex;justify-content:space-around;margin-bottom:14px}.crow.bar{background:#fff1;border-radius:36px;padding:16px 6px}
 .cb{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#fffd}.cb span{width:64px;height:64px;border-radius:50%;background:#fff2;display:flex;align-items:center;justify-content:center}.cb svg{width:28px;height:28px}
 .cb span.rd{background:#E5484D}.cb span.rd svg{transform:rotate(135deg)}.cb span.gn{background:#22C55E}.cb span.wh{background:#fff;color:#0E1B26}
+
+.msg.me{background:var(--mebub,linear-gradient(135deg,var(--a1),var(--a2)))}.msgs{background:var(--chatwall,transparent)}.msg{font-size:var(--chatfs,inherit)}
