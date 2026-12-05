@@ -48,6 +48,7 @@ object GCall {
     var host by mutableStateOf(false)
     var mode by mutableStateOf("v")       // v = بالكاميرا، a = بالصوت فقط
     var camAsk by mutableIntStateOf(0)
+    var up by mutableStateOf(false); var err by mutableStateOf("")
     var endText by mutableStateOf("")
     internal var web: WebView? = null
     internal val seenC = HashSet<Long>()
@@ -64,7 +65,7 @@ object GCall {
     fun start(c: Context, a: Account, room: String) {
         if (active) return
         val id = System.currentTimeMillis()
-        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; mode = "v"; endText = ""; st = "live"
+        this.room = room; cid = id; by = a.name; byUid = a.uid; host = true; mode = "v"; endText = ""; up = false; err = ""; st = "live"
         seenC.add(id)
         Thread {
             Net.put(c, base(room) + "/cur", JSONObject().put("cid", id).put("uid", a.uid).put("n", a.name).put("at", id).put("end", 0).toString())
@@ -77,7 +78,7 @@ object GCall {
         this.room = room; this.cid = cid; by = name; byUid = uid; host = false; endText = ""; st = "ring"
     }
 
-    fun join(c: Context, m: String = "v") { if (st == "ring") { Notifier.cancel(c, "call"); mode = m; st = "live" } }
+    fun join(c: Context, m: String = "v") { if (st == "ring") { Notifier.cancel(c, "call"); mode = m; up = false; err = ""; st = "live" } }
     fun decline(c: Context) { Notifier.cancel(c, "call"); clear() }
 
     fun leave(c: Context, a: Account) {
@@ -206,7 +207,8 @@ function pub(){put('p/'+ME.uid,me())}
 var T0=Date.now(),TT='';
 setInterval(function(){var t=Math.floor((Date.now()-T0)/1000),e=document.getElementById('ttl');if(e&&TT)e.textContent=TT+' · '+('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2)},1000);
 var VID={width:{ideal:480},height:{ideal:360},frameRate:{ideal:15},facingMode:'user'},AUD={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
-async function go(j){ME=JSON.parse(j);var wv=ME.mode==='v';st.m=!ME.host;st.v=wv;
+window.onerror=function(m){try{AF.err(String(m))}catch(e){}};
+async function go(j){try{AF.up()}catch(e){}ME=JSON.parse(j);var wv=ME.mode==='v';st.m=!ME.host;st.v=wv;
 try{LS=await navigator.mediaDevices.getUserMedia({audio:AUD,video:wv?VID:false});if(wv&&!LS.getVideoTracks().length)st.v=false}
 catch(e){try{LS=await navigator.mediaDevices.getUserMedia({audio:AUD});st.v=false}catch(e2){LS=null;st.m=true;st.v=false}}
 if(LS){LS.getAudioTracks().forEach(function(t){t.enabled=!st.m});LS.getVideoTracks().forEach(function(t){t.enabled=st.v});watch('me',LS)}
@@ -214,6 +216,7 @@ TT=ME.title||'الدرس المباشر';document.getElementById('ttl').textCont
 function btn(){var m=document.getElementById('bm'),c=document.getElementById('bc'),h=document.getElementById('bh');
 m.className='b'+(st.m?' off':'');c.className='b'+(st.v?'':' off');h.className='b'+(st.h?' on':'');
 document.getElementById('im').innerHTML=st.m?'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'}
+function emOnly(t){try{return new RegExp('^[\\s\\p{Extended_Pictographic}\\u200d\\ufe0f\\u20e3]+$','u').test(t)}catch(e){return false}}
 var VIEW='s';
 function vw(){VIEW=VIEW==='s'?'g':'s';render()}
 function pp(){var e=document.getElementById('pl');e.classList.toggle('open');if(e.classList.contains('open'))plist()}
@@ -277,7 +280,7 @@ for(var u in peers)if(!np[u]){try{peers[u].pc.close()}catch(e){}delete peers[u];
 P=np;for(var u in np)peer(u);
 var s=n.s||{};for(var id in s)if(s[id]&&s[id].to===ME.uid)onSig(id,s[id]);
 var x=n.x||{},ks=Object.keys(x).sort(),box=document.getElementById('msgs'),add=false;
-ks.forEach(function(k){if(chatSeen[k])return;chatSeen[k]=1;var m=x[k],me=m.u===ME.uid,em=/^[\s\p{Extended_Pictographic}\u200d\ufe0f\u20e3]+$/u.test(m.m||'')&&(m.m||'').length<=14,d=document.createElement('div');d.className='m'+(me?' me':'')+(em?' em':'');d.innerHTML=(em&&me?'':'<small>'+esc(m.n||'')+'</small>')+esc(m.m||'');box.appendChild(d);add=true;
+ks.forEach(function(k){if(chatSeen[k])return;chatSeen[k]=1;var m=x[k],me=m.u===ME.uid,em=emOnly(m.m||'')&&(m.m||'').length<=14,d=document.createElement('div');d.className='m'+(me?' me':'')+(em?' em':'');d.innerHTML=(em&&me?'':'<small>'+esc(m.n||'')+'</small>')+esc(m.m||'');box.appendChild(d);add=true;
 if(!me&&!document.getElementById('chat').classList.contains('open')){unread++;document.getElementById('dt').style.display='block';var f=document.getElementById('fl'),g=document.createElement('div');g.innerHTML='<b>'+esc(m.n||'')+':</b>'+esc(m.m||'');f.appendChild(g);while(f.children.length>2)f.removeChild(f.firstChild);setTimeout(function(){if(g.parentNode)g.parentNode.removeChild(g)},7000)}});
 if(add)box.scrollTop=box.scrollHeight;render()}
 function stopAll(){try{clearInterval(hb)}catch(e){}for(var u in peers){try{peers[u].pc.close()}catch(e){}}try{LS&&LS.getTracks().forEach(function(t){t.stop()})}catch(e){}}
@@ -286,6 +289,8 @@ function stopAll(){try{clearInterval(hb)}catch(e){}for(var u in peers){try{peers
 
 private class GBridge(val c: Context, val path: () -> String) {
     @JavascriptInterface fun put(p: String, j: String) { val base = path(); Thread { Net.put(c, "$base/$p", j) }.start() }
+    @JavascriptInterface fun up() { android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.up = true } }
+    @JavascriptInterface fun err(m: String) { android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.err = m.take(160) } }
     @JavascriptInterface fun cam() { android.os.Handler(android.os.Looper.getMainLooper()).post { GCall.camAsk++ } }
     @JavascriptInterface fun leave() { android.os.Handler(android.os.Looper.getMainLooper()).post { Store.session(c)?.let { GCall.leave(c, it) } } }
     @JavascriptInterface fun endAll() { android.os.Handler(android.os.Looper.getMainLooper()).post { Store.session(c)?.let { GCall.endAll(c, it) } } }
@@ -299,6 +304,8 @@ fun GroupCallOverlay(a: Account) {
     androidx.activity.compose.BackHandler { }
     var pendingMode by remember { mutableStateOf("v") }
     var ready by remember(GCall.cid) { mutableStateOf(false) }
+    var loaded by remember(GCall.cid) { mutableStateOf(false) }
+    var started by remember(GCall.cid) { mutableStateOf(false) }
     val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         if (GCall.st == "ring") GCall.join(c, pendingMode) else ready = true
     }
@@ -385,7 +392,16 @@ fun GroupCallOverlay(a: Account) {
         }
         return
     }
-    if (!ready) { Box(Modifier.fillMaxSize().background(Color(0xFF0A0F16)).pointerInput(Unit) { detectTapGestures { } }); return }
+    /* لا ننتظر الصلاحيات للأبد: بعد 5 ثواني نبدأ بأي حال (الصفحة تتصرف إذا ما توفر ميكروفون/كاميرا) */
+    LaunchedEffect(GCall.cid) { delay(5000); ready = true }
+    LaunchedEffect(GCall.cid) { delay(10000); if (!GCall.up && GCall.err.isEmpty()) GCall.err = "لم تُحمَّل صفحة الدرس. حدّث Android System WebView من متجر Play ثم أعد المحاولة" }
+    LaunchedEffect(ready, loaded) {
+        if (ready && loaded && !started && GCall.st == "live") {
+            started = true
+            val init = JSONObject().put("uid", a.uid).put("name", a.name).put("host", GCall.host).put("mode", GCall.mode).put("title", ChatApi.roomName(GCall.room)).toString()
+            GCall.web?.post { try { GCall.web?.evaluateJavascript("go(" + JSONObject.quote(init) + ")", null) } catch (_: Throwable) {} }
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0F16)).pointerInput(Unit) { detectTapGestures { } }) {
         AndroidView({ ctx ->
             WebView(ctx).apply {
@@ -394,12 +410,17 @@ fun GroupCallOverlay(a: Account) {
                 webChromeClient = object : WebChromeClient() { override fun onPermissionRequest(r: PermissionRequest) { r.grant(r.resources) } }
                 val my = GCall.cid; val room = GCall.room
                 addJavascriptInterface(GBridge(ctx.applicationContext) { "gcall/" + Net.okKey(room) + "/c$my" }, "AF")
-                val init = JSONObject().put("uid", a.uid).put("name", a.name).put("host", GCall.host).put("mode", GCall.mode).put("title", ChatApi.roomName(room)).toString()
-                webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView, url: String?) { v.evaluateJavascript("go(" + JSONObject.quote(init) + ")", null) } }
+                webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView, url: String?) { loaded = true } }
                 loadDataWithBaseURL("https://call.alfarabi.app/", GCall.HTML, "text/html", "utf-8", null)
                 GCall.web = this
             }
         }, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), onRelease = { try { it.evaluateJavascript("stopAll()", null); it.destroy() } catch (_: Throwable) {}; if (GCall.web === it) GCall.web = null })
+        if (!GCall.up || GCall.err.isNotEmpty()) Column(Modifier.fillMaxSize().background(Color(0xFF0A0F16)).statusBarsPadding().navigationBarsPadding().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            T(if (GCall.err.isEmpty()) "جاري الانضمام إلى الدرس…" else "تعذّر عرض شاشة الدرس", 20.sp, FontWeight.ExtraBold, Color.White)
+            if (GCall.err.isNotEmpty()) { Spacer(Modifier.height(10.dp)); T(GCall.err, 13.sp, FontWeight.SemiBold, Color(0xFFFF8A80), align = androidx.compose.ui.text.style.TextAlign.Center) }
+            Spacer(Modifier.height(24.dp))
+            Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Color(0xFFF0505A)).clickable { GCall.leave(c, a) }.padding(horizontal = 28.dp, vertical = 12.dp)) { T("خروج", 16.sp, FontWeight.ExtraBold, Color.White) }
+        }
     }
 }
 
