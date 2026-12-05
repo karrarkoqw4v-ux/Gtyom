@@ -259,7 +259,7 @@ object MathSolver {
         val out = ArrayList<String>()
         for (ln in raw.lines()) {
             var s = ln.trim().replace(Regex("^\\(?[0-9a-zA-Z][\\).:]\\s+"), "")
-            s = s.replace(Regex("[A-Za-z]{2,}[:.,]?"), " ").replace(Regex("\\s+"), " ").trim()
+            s = s.replace(Regex("[™⌃ˆ]"), "^").replace("X", "x").replace(Regex("[A-Za-z]{2,}[:.,]?"), " ").replace(Regex("\\s+"), " ").trim()
             val hasMath = s.any { it.isDigit() } && s.any { it in "+-*/=^()×÷" || it.isLetter() }
             if (hasMath) out.add(s)
         }
@@ -272,7 +272,7 @@ object MathSolver {
         val ls = sol.lines().map { it.trim() }
         ls.firstOrNull { it.startsWith("الناتج =") }?.let { return it.removePrefix("الناتج").trim() }
         val eq = ls.filter { Regex("^[A-Za-z\\u0600-\\u06FF][₁₂]? [=≈] .+").matches(it) && !it.startsWith("المعادلة") }
-        if (eq.isNotEmpty()) return eq.joinToString("   ").replace(Regex(" \\(≈ [^)]*\\)"), "")
+        if (eq.isNotEmpty()) return eq.map { x -> val p = x.split(" = "); if (p.size > 2) p.first() + " = " + p.last() else x }.joinToString("   ").replace(Regex(" \\(≈ [^)]*\\)"), "")
         ls.firstOrNull { it.contains("لا يوجد حل") || it.contains("مستحيلة") }?.let { return "لا يوجد حل" }
         return ls.lastOrNull().orEmpty().take(40)
     }
