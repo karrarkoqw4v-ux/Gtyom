@@ -258,11 +258,10 @@ object MathSolver {
     fun clean(raw: String): String {
         val out = ArrayList<String>()
         for (ln in raw.lines()) {
-            var s = ln.trim().replace(Regex("^\\(?[0-9a-zA-Zأ-ي][\\).:]\\s+"), "")
-            s = s.replace('—', '-').replace('–', '-').replace('×', '*').replace('÷', '/')
-            val words = Regex("[A-Za-z]{2,}").findAll(s).count()
+            var s = ln.trim().replace(Regex("^\\(?[0-9a-zA-Z][\\).:]\\s+"), "")
+            s = s.replace(Regex("[A-Za-z]{2,}[:.,]?"), " ").replace(Regex("\\s+"), " ").trim()
             val hasMath = s.any { it.isDigit() } && s.any { it in "+-*/=^()×÷" || it.isLetter() }
-            if (words == 0 && hasMath) out.add(s)
+            if (hasMath) out.add(s)
         }
         return out.joinToString("\n")
     }
