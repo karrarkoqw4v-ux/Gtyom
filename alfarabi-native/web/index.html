@@ -86,7 +86,7 @@ body.sh .sheet{display:block}body.sh:after{content:"";position:fixed;inset:0;bac
 
 <header class="hero"><div class="wrap">
  <div>
-  <span class="eyebrow"><i></i>التطبيق الرسمي للمدرسة · الإصدار <span id="hv">6.0.70</span></span>
+  <span class="eyebrow"><i></i>التطبيق الرسمي للمدرسة · الإصدار <span id="hv">6.0.96</span></span>
   <h1>مدرستك كلها <em>في جيبك</em><br>تعليم · تواصل · متابعة</h1>
   <p class="lead">تطبيق «تعليم الفارابي» يجمع الدراسة الإلكترونية والدروس المباشرة والمحادثات والدرجات والغياب في منصة واحدة آمنة للطلاب وأولياء الأمور والكادر التدريسي.</p>
   <div class="cta">
@@ -112,8 +112,8 @@ body.sh .sheet{display:block}body.sh:after{content:"";position:fixed;inset:0;bac
  <div class="ic">
   <div class="card and"><div class="top"><div class="lg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.600 9.500l1.700-3a.4.4 0 00-.7-.4l-1.700 3A10 10 0 0012 8a10 10 0 00-4.900 1.100l-1.700-3a.4.4 0 00-.7.4l1.700 3A9.400 9.400 0 002 17h20a9.400 9.400 0 00-4.400-7.500z"/></svg></div><div><h3>أجهزة الأندرويد</h3><p>تنزيل مباشر لآخر نسخة</p></div></div>
    <ol><li>اضغط زر «تنزيل التطبيق» أدناه</li><li>افتح الملف بعد انتهاء التنزيل</li><li>اسمح بالتثبيت من هذا المصدر ثم اضغط «تثبيت»</li></ol>
-   <a class="btn" id="apk" href="https://github.com/karrarkoqw4v-ux/Gtyom/raw/claude/hala-yweuvu/alfarabi/dist/alfarabi-v6.0.70-native.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>تنزيل التطبيق (APK)</span></a>
-   <div class="meta"><span id="apkv">الإصدار 6.0.70</span><span>•</span><span id="apks">59 ميغا</span><span>•</span><span>أندرويد 8+</span></div></div>
+   <a class="btn" id="apk" href="alfarabi.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>تنزيل التطبيق (APK)</span></a>
+   <div class="meta"><span id="apkv">الإصدار 6.0.96</span><span>•</span><span id="apks">59 ميغا</span><span>•</span><span>أندرويد 8+</span></div></div>
   <div class="card ios"><div class="top"><div class="lg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500a4.300 4.300 0 00-3.400-1.800c-1.400-.2-2.800.9-3.500.9s-1.800-.8-3-.8a4.400 4.400 0 00-3.700 2.300c-1.600 2.800-.4 6.800 1.100 9 .8 1.100 1.700 2.300 2.900 2.200s1.600-.7 3-.7 1.800.7 3 .7 2-1.100 2.800-2.200a9.700 9.700 0 001.300-2.500 4 4 0 01-2.500-3.600z"/></svg></div><div><h3>أجهزة الآيفون</h3><p>من متصفح سفاري مباشرة</p></div></div>
    <ol><li>افتح هذا الموقع من متصفح <b>سفاري</b></li><li>اضغط زر «تثبيت» ليظهر لك التثبيت مباشرة</li><li>يضاف التطبيق إلى شاشتك الرئيسية</li></ol>
    <button class="btn" id="iosbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>تثبيت على الشاشة الرئيسية</span></button>
@@ -143,7 +143,7 @@ if(sa){location.replace('app/');return}
 var ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),safari=/safari/i.test(ua)&&!/crios|fxios|edgios|opios/i.test(ua);
 var and=/android/i.test(ua);document.body.classList.add(ios?'is-ios':and?'is-and':'is-other');
 /* آخر نسخة أندرويد تلقائياً من ملف التحديث */
-fetch('https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/hala-yweuvu/alfarabi/dist/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+fetch('https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/hala-yweuvu/alfarabi-native/apk/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
  if(j&&j.url){document.getElementById('apk').href=j.url;var v=(j.versionName||'').replace('-native','');if(v){document.getElementById('apkv').textContent='الإصدار '+v;document.getElementById('hv').textContent=v}
  if(j.size)document.getElementById('apks').textContent=Math.round(j.size/1048576)+' ميغا'}}).catch(function(){});
 var sh=function(on){document.body.classList.toggle('sh',on)};
