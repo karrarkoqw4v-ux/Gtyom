@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -381,4 +382,97 @@ class DesignPreviewTest {
         Glass(Modifier.fillMaxWidth(), 22.dp, 18.dp) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Ic.file, null, tint = P.acc, modifier = Modifier.size(40.dp)); T("طلاب-الاول-متوسط.xlsx", 15.sp, FontWeight.ExtraBold); T("42 طالباً جاهزين للإضافة", 13.sp, FontWeight.SemiBold, green) } }
         Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("معاينة قبل الإضافة", 15.sp, FontWeight.ExtraBold); Line("أحمد علي حسن", "معرّف S482 · كلمة سر 731904", "جديد", green); Line("زينب كاظم جاسم", "معرّف S519 · كلمة سر 280465", "جديد", green); Line("علي حسين محمد", "موجود مسبقاً بالصف", "تخطّي", red) }
         T("المعرّفات وكلمات السر تتولّد تلقائياً، وتطلع ورقة جاهزة للطباعة", 12.5.sp, FontWeight.SemiBold, P.tx3); PrimaryBtn("إضافة 41 طالباً") {} } }
+
+    private fun snapD(n: String, c: @Composable () -> Unit) {
+        rule.setContent { CompositionLocalProvider(LocalPal provides DarkPal, LocalLayoutDirection provides LayoutDirection.Rtl) { Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2A1F19), Color(0xFF1D1A17))))) { c() } } }
+        rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png")
+    }
+    /** صورة المدرسة (تمثيل): مبنى ببرج وأشجار — بالتطبيق تُستعمل خلفية/صورة المدرسة الحقيقية مغبّشة */
+    @Composable private fun SchoolCover(h: androidx.compose.ui.unit.Dp, m: Modifier = Modifier) {
+        Box(m.fillMaxWidth().height(h).background(Brush.verticalGradient(listOf(Color(0xFF6F8FA8), Color(0xFFC79A74), Color(0xFF8B5A3C))))) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.78f).height(h * .5f).background(Color(0xFFD9C3A5)))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.18f).height(h * .72f).background(Color(0xFFCDB08C)))
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { repeat(7) { Box(Modifier.size(width = 14.dp, height = 20.dp).background(Color(0xFF3B4A5A))) } }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x55000000), Color(0xFF241B16)))))
+        }
+    }
+
+    /** الرئيسية: صورة المدرسة مغبّشة بالمكان اللي دوّرته */
+    @Test fun d1() = snapD("prev_d1_home_cover") {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(330.dp).alpha(.55f)) { SchoolCover(330.dp) }
+            Box(Modifier.fillMaxWidth().height(330.dp).background(Brush.verticalGradient(listOf(Color(0x00241B16), Color(0xFF241B16)))))
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(50.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(P.acc1, P.acc2))), contentAlignment = Alignment.Center) { T("ح", 20.sp, FontWeight.ExtraBold, Color.White) }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(50.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) { Icon(Ic.bell, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                }
+                Spacer(Modifier.height(30.dp))
+                T("مساء الخير،", 30.sp, FontWeight.ExtraBold, Color.White, lh = 38.sp); T("حسين", 30.sp, FontWeight.ExtraBold, P.acc, lh = 38.sp)
+                T("الثلاثاء · مدرّس · الثالث متوسط", 14.sp, FontWeight.SemiBold, Color(0xBBFFFFFF))
+                Glass(Modifier.fillMaxWidth(), 26.dp, 16.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("حصتك الآن", 12.5.sp, FontWeight.Bold, P.tx3); T("الرياضيات · الثالث متوسط", 17.sp, FontWeight.ExtraBold); T("الحصة 1 · تنتهي بعد 22 دقيقة", 12.5.sp, FontWeight.SemiBold, P.tx2) }; Box(Modifier.clip(RoundedCornerShape(50)).background(P.accB).padding(horizontal = 16.dp, vertical = 9.dp)) { T("بدء", 14.sp, FontWeight.ExtraBold, Color.White) } }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(Triple("الجدول", Ic.cal, "5 حصص اليوم"), Triple("التحاضير", Ic.clip, "منشور واحد نشط")).forEachIndexed { i, (t, ic, sub) -> Glass(Modifier.weight(1f), 22.dp, 14.dp) { Badge(ic, Tints[i].first, Tints[i].second, 40.dp); Spacer(Modifier.height(8.dp)); T(t, 15.sp, FontWeight.ExtraBold); T(sub, 12.sp, FontWeight.SemiBold, P.tx3) } }
+                }
+            }
+        }
+    }
+
+    /** صفحة المدرسة بتصميم القنوات */
+    @Test fun d2() = snapD("prev_d2_school_page") {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().height(250.dp)) {
+                SchoolCover(250.dp)
+                Column(Modifier.align(Alignment.BottomStart).padding(16.dp).fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(70.dp).clip(RoundedCornerShape(50)).background(P.accB).border(3.dp, Color(0xFF241B16), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Icon(Ic.school, null, tint = Color.White, modifier = Modifier.size(36.dp)) }
+                        Column { Row(verticalAlignment = Alignment.CenterVertically) { T("متوسطة الفارابي للبنين", 20.sp, FontWeight.ExtraBold, Color.White); Spacer(Modifier.width(6.dp)); VBadge(18.dp) }; T("بغداد · 612 طالباً · 34 مدرّساً", 12.5.sp, FontWeight.SemiBold, Color(0xCCFFFFFF)) }
+                    }
+                }
+            }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("اتصال" to Ic.phone, "الموقع" to Ic.info, "مشاركة" to Ic.share).forEach { (t, ic) -> Glass(Modifier.weight(1f), 18.dp, 12.dp) { Icon(ic, null, tint = P.acc, modifier = Modifier.size(24.dp)); T(t, 13.sp, FontWeight.ExtraBold) } }
+                }
+                Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("عن المدرسة", 14.sp, FontWeight.ExtraBold); T("مدرسة حكومية تأسست عام 1998، تهتم بالتميّز العلمي والأنشطة الثقافية والرياضية.", 13.5.sp, FontWeight.SemiBold, P.tx2, lh = 22.sp) }
+                Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("آخر الأخبار", 14.sp, FontWeight.ExtraBold); Line("معرض العلوم السنوي", "الأحد القادم · القاعة الكبرى", "جديد"); Line("نتائج الشهر الأول", "متاحة في صفحة الدرجات", "") }
+                Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("أرقام التواصل", 14.sp, FontWeight.ExtraBold); Line("الإدارة", "07701234567", ""); Line("المرشد التربوي", "07709876543", "") }
+            }
+        }
+    }
+
+    /** المساعد الذكي: يقترح للمدرّس */
+    @Test fun d3() = snapD("prev_d3_smart") {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("المساعد الذكي", 27.sp, FontWeight.ExtraBold, Color.White, lh = 37.sp); T("اقتراحات حسب يومك وبياناتك", 14.sp, FontWeight.SemiBold, P.tx2)
+            Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) { T("صباح الخير أستاذ حسين", 17.sp, FontWeight.ExtraBold); T("عندك اليوم 5 حصص، و3 أشياء تحتاج انتباهك:", 13.5.sp, FontWeight.SemiBold, P.tx2) }
+            listOf(Triple("رصد درجات الشهر الأول", "8 طلاب بالثالث بلا درجة · الامتحان كان قبل 5 أيام", "رصد"), Triple("طالبان كثّرا الغياب", "علي وحسن غابا هذا الأسبوع مرتين · أرسل رسالة لولي الأمر", "راسل"), Triple("تحضير الغد غير منشور", "حسب جدولك عندك حصتان بالرياضيات غداً", "حضّر")).forEach { (a, b, act) ->
+                Glass(Modifier.fillMaxWidth(), 20.dp, 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(a, 15.sp, FontWeight.ExtraBold); T(b, 12.5.sp, FontWeight.SemiBold, P.tx2) }; Pill(act, true, P.acc) } }
+            }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("اسأل المساعد", 14.sp, FontWeight.ExtraBold); Row(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(P.field).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { T("مثلاً: من لم يسلّم واجب الأحد؟", 13.5.sp, FontWeight.SemiBold, P.tx3) } }
+            T("المساعد يقرأ بيانات مدرستك فقط (درجات، غياب، واجبات) ولا يرسل شيئاً بدون موافقتك", 12.sp, FontWeight.SemiBold, P.tx3)
+        }
+    }
+
+    /** أزرار وتوجيهات: زر إجراء سريع عائم + تلميحات + حالة فارغة مفيدة */
+    @Test fun d4() = snapD("prev_d4_buttons_guides") {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PageHead("التحاضير", "منشوراتي · الرياضيات", {})
+                Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                    Row(verticalAlignment = Alignment.Top) { Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(P.acc.copy(alpha = .18f)), contentAlignment = Alignment.Center) { Icon(Ic.info, null, tint = P.acc, modifier = Modifier.size(20.dp)) }; Spacer(Modifier.width(12.dp)); Column { T("نصيحة", 12.sp, FontWeight.Bold, P.acc); T("التحضير يختفي تلقائياً بعد المدة اللي تختارها، وتقدر تعدّله قبلها.", 13.5.sp, FontWeight.SemiBold, P.tx2, lh = 21.sp) } }
+                }
+                Glass(Modifier.fillMaxWidth(), 22.dp, 18.dp) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Ic.clip, null, tint = P.tx3, modifier = Modifier.size(40.dp)); T("ما عندك تحاضير منشورة", 16.sp, FontWeight.ExtraBold); T("اضغط الزر وانشر أول تحضير، الطلاب يوصلهم إشعار", 12.5.sp, FontWeight.SemiBold, P.tx3, align = androidx.compose.ui.text.style.TextAlign.Center) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill("تحضير جديد", true, P.acc); Pill("من قالب", false, P.acc); Pill("نسخ من صف ثاني", false, P.acc) }
+            }
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).fillMaxWidth(.92f).height(68.dp).clip(RoundedCornerShape(34.dp)).background(Color(0xFF2E2621)).border(1.dp, P.glb, RoundedCornerShape(34.dp))) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    listOf(Ic.grid, Ic.clip, null, Ic.chat, Ic.home).forEach { ic -> if (ic == null) Box(Modifier.size(54.dp).clip(RoundedCornerShape(50)).background(P.accB), contentAlignment = Alignment.Center) { Icon(Ic.plus, null, tint = Color.White, modifier = Modifier.size(28.dp)) } else Icon(ic, null, tint = P.tx2, modifier = Modifier.size(26.dp)) }
+                }
+            }
+        }
+    }
 }
