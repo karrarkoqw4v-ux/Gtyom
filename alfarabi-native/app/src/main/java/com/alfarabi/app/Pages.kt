@@ -103,7 +103,7 @@ fun SchedulePage(a: Account, back: (() -> Unit)?) {
 @Composable
 fun GradesPage(a: Account, back: (() -> Unit)?) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
-    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }; var sheet by remember { mutableStateOf(false) }
     tick.let { }
     val list = Store.recs.filter { it.k == "g" }.filter { r ->
         if (a.role == "teacher") Match.norm(r.s("by")) == Match.norm(a.name) || (a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } && Match.subjKey(r.s("s")) == Match.subjKey(a.subject))
@@ -113,7 +113,7 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     val subjects = list.map { it.s("s") }.filter { it.isNotEmpty() }.distinct()
     Scroll {
         PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
-        if (a.role == "teacher") AddBtn("نشر درجة") { form = true }
+        if (a.role == "teacher") { AddBtn("رصد درجات الصف كله") { sheet = true }; Chip("نشر درجة لطالب واحد", false) { form = true } }
         if (subjects.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", sub == "") { sub = "" }
             subjects.forEach { s -> Chip(s, sub == s) { sub = s } }
@@ -139,19 +139,20 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
         }
     }
     if (form) GradeForm(a, { form = false }) { form = false; tick++ }
+    if (sheet) GradeSheet(a, { sheet = false }) { sheet = false; tick++ }
 }
 
 @Composable
 fun AbsencePage(a: Account, back: (() -> Unit)?) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
-    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }; var form by remember { mutableStateOf(false) }; var roll by remember { mutableStateOf(false) }
     tick.let { }
     val list = Store.recs.filter { it.k == "a" }.filter { r ->
         if (a.role == "teacher") a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } else Match.same(who(a), r.s("n"))
     }
     Scroll {
         PageHead("الغيابات", if (a.role == "teacher") a.stageGrades.joinToString("، ") { gradeName(it) } else who(a), back)
-        if (a.role == "teacher") AddBtn("تسجيل غياب") { form = true }
+        if (a.role == "teacher") { AddBtn("تسجيل غياب الصف") { roll = true }; Chip("غياب طالب واحد", false) { form = true } }
         if (list.isEmpty()) Empty(if (a.role == "teacher") "لا توجد غيابات مسجلة" else "لا توجد غيابات مسجلة 👏")
         list.forEach { r ->
             Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
@@ -167,6 +168,7 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
         }
     }
     if (form) AbsenceForm(a, { form = false }) { form = false; tick++ }
+    if (roll) RollCall(a, { roll = false }) { roll = false; tick++ }
 }
 
 /** التحاضير: سجلات k='lp' + نسخة احتياطية بمسار plans/p<id> (نفس الويب)، وتختفي بعد مدة النشر */

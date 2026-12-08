@@ -234,8 +234,23 @@ class AppTest {
         assertEquals("teacher", acc.getString("role")); assertEquals("اللغة العربية والأدب", acc.getString("subject"))
     }
 
+    @Test fun teacherGradeSheetAndRollCall() {
+        host(teacher); click("المزيد"); click("الدرجات"); click("رصد درجات الصف كله"); wait("الفارغ ما ينشر"); shot("34b_grade_sheet")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("77")
+        click("نشر الدرجات")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") } }
+        val g = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
+        assertEquals("g", g.getString("k")); assertEquals("77", g.getString("v"))
+        puts.clear()
+        Espresso_back(); click("الغيابات"); click("تسجيل غياب الصف"); wait("الكل حاضر"); shot("34c_roll_call")
+        click("غائب"); click("حفظ الغياب")
+        rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") } }
+        val a = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
+        assertEquals("a", a.getString("k"))
+    }
+
     @Test fun teacherPublishesGrade() {
-        host(teacher); click("المزيد"); click("الدرجات"); click("نشر درجة"); wait("اختيار الطالب"); shot("34_grade_form")
+        host(teacher); click("المزيد"); click("الدرجات"); click("نشر درجة لطالب واحد"); wait("اختيار الطالب"); shot("34_grade_form")
         click("اختيار الطالب"); click("محمد كاظم جواد")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("88")
         click("نشر الدرجة")
