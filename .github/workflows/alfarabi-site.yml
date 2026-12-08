@@ -1,0 +1,18 @@
+name: Publish install site (gh-pages branch, no APK build)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/hala-yweuvu]
+    paths: ["alfarabi-native/web/**", ".github/workflows/alfarabi-site.yml"]
+permissions:
+  contents: write
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push site to gh-pages
+        run: |
+          mkdir -p /tmp/site && cp -r alfarabi-native/web/. /tmp/site/ && touch /tmp/site/.nojekyll
+          cd /tmp/site && git init -q -b gh-pages && git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Install site" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
