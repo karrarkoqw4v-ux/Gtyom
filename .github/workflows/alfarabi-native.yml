@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/hala-yweuvu]
-    paths: ["alfarabi-native/**", ".github/workflows/alfarabi-native.yml", "!alfarabi-native/apk/**"]
+    paths: ["alfarabi-native/**", ".github/workflows/alfarabi-native.yml", "!alfarabi-native/apk/**", "!alfarabi-native/app/src/test/java/com/alfarabi/app/DesignPreviewTest.kt"]
 permissions:
   contents: write
 jobs:
