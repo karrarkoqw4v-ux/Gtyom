@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.isRoot
@@ -173,4 +174,118 @@ class DesignPreviewTest {
     @Test fun rollCall() = snap("prev_idea_roll") { Roll() }
     @Test fun teacherHome() = snap("prev_idea_teacher") { TeacherHome() }
     @Test fun studentToday() = snap("prev_idea_student") { StudentToday() }
+
+    @Composable private fun Bar(l: String, v: Float, t: String, c: Color) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 5.dp)) {
+            T(l, 13.sp, FontWeight.Bold, P.tx2, Modifier.width(78.dp))
+            Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(50)).background(P.field)) { Box(Modifier.fillMaxWidth(v).fillMaxHeight().clip(RoundedCornerShape(50)).background(c)) }
+            T(t, 13.sp, FontWeight.ExtraBold, c, Modifier.width(44.dp), align = androidx.compose.ui.text.style.TextAlign.End)
+        }
+    }
+    @Composable private fun Kpi(n: String, l: String, c: Color, m: Modifier) { Glass(m, 18.dp, 12.dp) { T(n, 24.sp, FontWeight.ExtraBold, c); T(l, 12.5.sp, FontWeight.Bold, P.tx2) } }
+
+    /** 1: لوحة قيادة المدير */
+    @Composable private fun AdminDash() {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("لوحة المدرسة · اليوم", 26.sp, FontWeight.ExtraBold, lh = 36.sp); T("الأحد · كل شي بنظرة وحدة", 14.sp, FontWeight.SemiBold, P.tx2)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("94%", "حضور الطلاب", green, Modifier.weight(1f)); Kpi("17/18", "المدرّسون الحاضرون", P.acc, Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("12", "غائبون اليوم", red, Modifier.weight(1f)); Kpi("3", "حصص بلا مدرّس", red, Modifier.weight(1f)) }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("حضور الطلاب حسب الصف", 15.sp, FontWeight.ExtraBold)
+                Bar("الأول", .96f, "96%", green); Bar("الثاني", .91f, "91%", green); Bar("الثالث", .78f, "78%", red)
+            }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("تحتاج قرارك", 15.sp, FontWeight.ExtraBold)
+                listOf("حصة الرياضيات (الثالث) بلا مدرّس · عيّن بديل", "3 طلاب غابوا 5 أيام متتالية", "طلب إجازة من أ. هدى ليوم الأربعاء").forEach {
+                    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(P.acc)); Spacer(Modifier.width(10.dp)); T(it, 13.5.sp, FontWeight.SemiBold, P.tx2, Modifier.weight(1f)); T("فتح", 13.sp, FontWeight.ExtraBold, P.acc) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(red), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Icon(Ic.mega, null, tint = Color.White, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)); T("إعلان طارئ لكل الأجهزة", 15.sp, FontWeight.ExtraBold, Color.White) }
+        }
+    }
+
+    /** 8: تحليل امتحان للمدرّس */
+    @Composable private fun ExamAnalysis() {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageHead("تحليل الامتحان", "الرياضيات · الأول متوسط · الشهر الأول", {})
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("81", "المعدل", P.acc, Modifier.weight(1f)); Kpi("98", "الأعلى", green, Modifier.weight(1f)); Kpi("42", "الأدنى", red, Modifier.weight(1f)) }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("توزيع الدرجات", 15.sp, FontWeight.ExtraBold); Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    listOf("50-" to .15f, "60" to .3f, "70" to .55f, "80" to 1f, "90" to .7f).forEachIndexed { i, (l, h) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.fillMaxWidth().height((90 * h).dp).clip(RoundedCornerShape(8.dp)).background(if (i == 0) red else P.acc)); T(l, 12.sp, FontWeight.Bold, P.tx3) } }
+                }
+            }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("يحتاجون دعماً (تحت 60)", 15.sp, FontWeight.ExtraBold)
+                listOf("علي حسين محمد" to "42", "حسن جواد كريم" to "55").forEach { (n, v) -> Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { T(n, 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); T(v, 16.sp, FontWeight.ExtraBold, red) } }
+                PrimaryBtn("أرسل ملاحظة دعم لأولياء أمورهم") {}
+            }
+            T("ملخص جاهز للطباعة أو المشاركة بملف PDF", 12.5.sp, FontWeight.SemiBold, P.tx3)
+        }
+    }
+
+    /** 19: التقرير الأسبوعي لولي الأمر */
+    @Composable private fun ParentWeek() {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("أسبوع أحمد", 28.sp, FontWeight.ExtraBold, lh = 38.sp); T("الأول متوسط · من الأحد إلى الخميس", 14.sp, FontWeight.SemiBold, P.tx2)
+            Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) {
+                T("ملخص الأسبوع", 13.sp, FontWeight.Bold, P.tx3)
+                T("أسبوع ممتاز، غاب يوماً واحداً ودرجاته بارتفاع", 17.sp, FontWeight.ExtraBold, lh = 26.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("4/5", "أيام الحضور", green, Modifier.weight(1f)); Kpi("88", "معدل الدرجات", P.acc, Modifier.weight(1f)); Kpi("5/6", "واجبات منجزة", green, Modifier.weight(1f)) }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("الدرجات الجديدة", 15.sp, FontWeight.ExtraBold)
+                Bar("الرياضيات", .92f, "92", green); Bar("العلوم", .85f, "85", green); Bar("العربي", .74f, "74", P.acc)
+            }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("ملاحظات المدرّسين", 15.sp, FontWeight.ExtraBold)
+                T("أ. سامر: مشاركة ممتازة بالحصة ⭐".replace(" ⭐", ""), 13.5.sp, FontWeight.SemiBold, P.tx2); T("أ. هدى: يحتاج مراجعة قواعد الإعراب", 13.5.sp, FontWeight.SemiBold, P.tx2)
+            }
+            Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(P.field), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Icon(Ic.chat, null, tint = P.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); T("مراسلة مدرّس", 14.5.sp, FontWeight.ExtraBold, P.acc) }
+        }
+    }
+
+    /** 15: نقاط وشارات ولوحة الشرف للطالب */
+    @Composable private fun Honor() {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("إنجازاتي", 28.sp, FontWeight.ExtraBold, lh = 38.sp)
+            Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("مستواك: متميّز", 18.sp, FontWeight.ExtraBold); T("340 نقطة · باقي 60 للمستوى التالي", 13.sp, FontWeight.SemiBold, P.tx2) }; Box(Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(P.accB), contentAlignment = Alignment.Center) { Icon(Ic.star, null, tint = Color.White, modifier = Modifier.size(30.dp)) } }
+                Spacer(Modifier.height(10.dp)); Bar("التقدّم", .85f, "85%", P.acc)
+            }
+            T("شاراتي", 16.sp, FontWeight.ExtraBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(Triple("ملتزم", Ic.check, true), Triple("متفوّق", Ic.star, true), Triple("مبدع", Ic.badge, false)).forEach { (t, ic, on) ->
+                    Glass(Modifier.weight(1f), 18.dp, 12.dp) { Box(Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(if (on) P.acc.copy(alpha = .16f) else P.field), contentAlignment = Alignment.Center) { Icon(ic, null, tint = if (on) P.acc else P.tx3, modifier = Modifier.size(22.dp)) }; T(t, 13.5.sp, FontWeight.ExtraBold, if (on) P.tx else P.tx3) }
+                }
+            }
+            Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+                T("لوحة شرف الصف هذا الأسبوع", 15.sp, FontWeight.ExtraBold)
+                listOf("زينب كاظم" to "420", "أحمد علي (أنت)" to "340", "سارة نبيل" to "310").forEachIndexed { i, (n, p) -> Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(30.dp).clip(RoundedCornerShape(50)).background(if (i == 1) P.accB else Brush.linearGradient(listOf(P.field, P.field))), contentAlignment = Alignment.Center) { T("${i + 1}", 13.sp, FontWeight.ExtraBold, if (i == 1) Color.White else P.tx2) }; Spacer(Modifier.width(12.dp)); T(n, 14.5.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); T(p, 14.sp, FontWeight.ExtraBold, P.acc) } }
+            }
+            T("نقاط على: الحضور، الواجبات، الدرجات العالية، المشاركة", 12.5.sp, FontWeight.SemiBold, P.tx3)
+        }
+    }
+
+    /** 7+16: تقويم المدرسة وعدّاد الامتحانات */
+    @Composable private fun CalendarIdea() {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("التقويم", 28.sp, FontWeight.ExtraBold, lh = 38.sp)
+            Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) {
+                T("امتحان الرياضيات", 13.sp, FontWeight.Bold, P.tx3)
+                Row(verticalAlignment = Alignment.CenterVertically) { T("بعد 3 أيام", 26.sp, FontWeight.ExtraBold, P.acc, Modifier.weight(1f)); T("الأربعاء 10 ص", 14.sp, FontWeight.Bold, P.tx2) }
+                T("المطلوب: الفصل 3 و4 · ملازم الرياضيات جاهزة", 13.sp, FontWeight.SemiBold, P.tx2)
+                Spacer(Modifier.height(8.dp)); Bar("استعدادي", .6f, "60%", P.acc)
+            }
+            listOf(Triple("الأحد 14", "عطلة رسمية", red), Triple("الأربعاء 17", "امتحان الرياضيات", P.acc), Triple("الخميس 18", "امتحان العلوم", P.acc), Triple("الأحد 21", "فعالية: يوم المعرض العلمي", green)).forEach { (d, t, c) ->
+                Glass(Modifier.fillMaxWidth(), 18.dp, 12.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(5.dp).height(36.dp).clip(RoundedCornerShape(50)).background(c)); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(t, 15.sp, FontWeight.ExtraBold); T(d, 12.5.sp, FontWeight.SemiBold, P.tx3) }; T("ذكّرني", 13.sp, FontWeight.ExtraBold, P.acc) } }
+            }
+            T("الإدارة تضيف الأحداث مرة وحدة، وتظهر للطلاب والأهالي مع تذكير تلقائي", 12.5.sp, FontWeight.SemiBold, P.tx3)
+        }
+    }
+    @Test fun ideaAdmin() = snap("prev_big_admin") { AdminDash() }
+    @Test fun ideaExam() = snap("prev_big_exam") { ExamAnalysis() }
+    @Test fun ideaParent() = snap("prev_big_parent") { ParentWeek() }
+    @Test fun ideaHonor() = snap("prev_big_honor") { Honor() }
+    @Test fun ideaCal() = snap("prev_big_cal") { CalendarIdea() }
 }
