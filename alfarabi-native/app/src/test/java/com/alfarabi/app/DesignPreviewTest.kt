@@ -288,4 +288,97 @@ class DesignPreviewTest {
     @Test fun ideaParent() = snap("prev_big_parent") { ParentWeek() }
     @Test fun ideaHonor() = snap("prev_big_honor") { Honor() }
     @Test fun ideaCal() = snap("prev_big_cal") { CalendarIdea() }
+
+    @Composable private fun Page(title: String, sub: String = "", c: @Composable ColumnScope.() -> Unit) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T(title, 27.sp, FontWeight.ExtraBold, lh = 37.sp); if (sub.isNotEmpty()) T(sub, 14.sp, FontWeight.SemiBold, P.tx2); c()
+        }
+    }
+    @Composable private fun Line(a: String, b: String, tag: String = "", tc: Color = P.acc) {
+        Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { T(a, 14.5.sp, FontWeight.ExtraBold); if (b.isNotEmpty()) T(b, 12.5.sp, FontWeight.SemiBold, P.tx3) }
+            if (tag.isNotEmpty()) Box(Modifier.clip(RoundedCornerShape(50)).background(tc.copy(alpha = .14f)).padding(horizontal = 12.dp, vertical = 4.dp)) { T(tag, 12.sp, FontWeight.ExtraBold, tc) }
+        }
+    }
+
+    @Test fun i05() = snap("prev_i05_school_analysis") { Page("تحليل المدرسة", "مقارنة بالشهر الماضي") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("معدل الدرجات حسب المادة", 15.sp, FontWeight.ExtraBold); Bar("الرياضيات", .88f, "88", green); Bar("العلوم", .81f, "81", green); Bar("العربي", .74f, "74", P.acc); Bar("الإنجليزي", .58f, "58", red) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("+4%", "الحضور عن الشهر الماضي", green, Modifier.weight(1f)); Kpi("-6%", "الإنجليزي الثالث", red, Modifier.weight(1f)) }
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("أضعف 3 صفوف بالحضور", 15.sp, FontWeight.ExtraBold); Line("الثالث متوسط", "78% حضور", "تحذير", red); Line("الثاني إعدادي", "84% حضور", "متوسط"); Line("الأول إعدادي", "86% حضور", "متوسط") }
+        PrimaryBtn("تصدير التقرير PDF") {} } }
+
+    @Test fun i21() = snap("prev_i21_teacher_attendance") { Page("حضور المدرّسين", "الأحد · 17 من 18") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 0.dp) {
+            listOf(Triple("سامر علي", "الرياضيات", 0), Triple("هدى كريم", "العربي", 0), Triple("ليث حسن", "العلوم", 1), Triple("دانة سعد", "الإنجليزي", 0), Triple("باسم نوري", "الاجتماعيات", 2)).forEachIndexed { i, (n, sbj, st) ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { T(n, 15.sp, FontWeight.ExtraBold); T(sbj, 12.5.sp, FontWeight.SemiBold, P.tx3) }
+                    Pill("حاضر", st == 0, green); Spacer(Modifier.width(6.dp)); Pill("تأخر", st == 1, Color(0xFFE0922F)); Spacer(Modifier.width(6.dp)); Pill("غائب", st == 2, red)
+                }
+                if (i < 4) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(P.sep))
+            }
+        }
+        T("الغائب يظهر له زر «تعيين بديل» تلقائياً", 12.5.sp, FontWeight.SemiBold, P.tx3); PrimaryBtn("حفظ الحضور") {} } }
+
+    @Test fun i23() = snap("prev_i23_alerts") { Page("تنبيهات ذكية", "تحتاج انتباهك") {
+        listOf(Triple("علي حسين محمد", "غاب 3 أيام متتالية · الأول متوسط", red), Triple("زينب كاظم", "درجاتها نزلت 18 نقطة بالرياضيات", Color(0xFFE0922F)), Triple("الثالث متوسط", "حضور الصف أقل من 80% هذا الأسبوع", Color(0xFFE0922F)), Triple("أ. باسم", "لم يرصد درجات الشهر الأول بعد", P.acc)).forEach { (a, b, c) ->
+            Glass(Modifier.fillMaxWidth(), 20.dp, 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(5.dp).height(44.dp).clip(RoundedCornerShape(50)).background(c)); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(a, 15.sp, FontWeight.ExtraBold); T(b, 12.5.sp, FontWeight.SemiBold, P.tx2) }; T("إجراء", 13.sp, FontWeight.ExtraBold, P.acc) } }
+        } } }
+
+    @Test fun i37() = snap("prev_i37_homework") { Page("واجباتي", "3 مطلوبة · 1 منجز") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill("الكل", true, P.acc); Pill("اليوم", false, P.acc); Pill("هذا الأسبوع", false, P.acc) }
+        listOf(Triple("الرياضيات", "صفحة 42 كاملة", "غداً"), Triple("العلوم", "ملخص دورة الماء", "الأربعاء"), Triple("العربي", "حفظ قصيدة", "الخميس"), Triple("الإنجليزي", "كتابة فقرة", "تم")).forEachIndexed { i, (a, b, d) ->
+            Glass(Modifier.fillMaxWidth(), 20.dp, 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).then(if (i == 3) Modifier.background(green) else Modifier.border(2.dp, P.acc, RoundedCornerShape(9.dp))), contentAlignment = Alignment.Center) { if (i == 3) Icon(Ic.check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(a, 15.sp, FontWeight.ExtraBold); T(b, 12.5.sp, FontWeight.SemiBold, P.tx2) }
+                T(d, 12.5.sp, FontWeight.ExtraBold, if (i == 3) green else if (i == 0) red else P.tx3) } }
+        } } }
+
+    @Test fun i38() = snap("prev_i38_study_plan") { Page("خطة المذاكرة", "امتحان الرياضيات · الأربعاء") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("خطتك لـ 3 أيام", 15.sp, FontWeight.ExtraBold); Bar("اليوم", .33f, "1/3", P.acc) }
+        listOf(Triple("اليوم", "الفصل 3 · حلّ 10 مسائل", true), Triple("الثلاثاء", "الفصل 4 · مراجعة القوانين", false), Triple("الأربعاء صباحاً", "نظرة أخيرة على الأخطاء", false)).forEach { (d, t, on) ->
+            Glass(Modifier.fillMaxWidth(), 20.dp, 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(d, 13.sp, FontWeight.Bold, P.acc); T(t, 15.sp, FontWeight.ExtraBold) }; Pill(if (on) "ابدأ" else "لاحقاً", on, P.acc) } }
+        }
+        T("التطبيق يوزّع الأيام تلقائياً حسب موعد الامتحان والمطلوب", 12.5.sp, FontWeight.SemiBold, P.tx3) } }
+
+    @Test fun i39() = snap("prev_i39_focus") { Page("وقت التركيز", "مؤقت مذاكرة مع سجل") {
+        Glass(Modifier.fillMaxWidth(), 28.dp, 24.dp) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { T("الرياضيات", 14.sp, FontWeight.Bold, P.tx3); T("18:42", 56.sp, FontWeight.ExtraBold, P.acc, lh = 70.sp); Bar("الجلسة", .26f, "26%", P.acc); Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill("إيقاف مؤقت", false, P.acc); Pill("إنهاء", true, red) } } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("2.5", "ساعات اليوم", P.acc, Modifier.weight(1f)); Kpi("14", "ساعة هذا الأسبوع", green, Modifier.weight(1f)) }
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("آخر الجلسات", 15.sp, FontWeight.ExtraBold); Line("الرياضيات", "25 دقيقة · اليوم", ""); Line("العلوم", "25 دقيقة · أمس", "") } } }
+
+    @Test fun i41() = snap("prev_i41_progress") { Page("تطور درجاتي", "الرياضيات") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) {
+            Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                listOf("تشرين" to 62, "كانون" to 70, "شباط" to 78, "آذار" to 85, "نيسان" to 92).forEachIndexed { i, (m, v) -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { T("$v", 12.sp, FontWeight.ExtraBold, P.acc); Box(Modifier.fillMaxWidth().height((v * 1.3f).dp).clip(RoundedCornerShape(8.dp)).background(if (i == 4) P.accB else Brush.linearGradient(listOf(P.acc.copy(alpha = .35f), P.acc.copy(alpha = .35f))))); T(m, 11.sp, FontWeight.Bold, P.tx3) } }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Kpi("+30", "ارتفاع منذ البداية", green, Modifier.weight(1f)); Kpi("92", "آخر درجة", P.acc, Modifier.weight(1f)) }
+        T("أحسنت! أفضل شهر لك بهذي المادة", 14.sp, FontWeight.ExtraBold, green) } }
+
+    @Test fun i46() = snap("prev_i46_confused") { Page("مؤشر الفهم المباشر", "الرياضيات · الحصة الآن") {
+        Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) { T("من 28 طالباً", 13.sp, FontWeight.Bold, P.tx3); Bar("فهمت", .68f, "19", green); Bar("ما فهمت", .32f, "9", red) }
+        T("هذا المؤشر يظهر للمدرّس فقط. الطالب يضغط زر «ما فهمت» بدون ما يحرج نفسه.", 13.sp, FontWeight.SemiBold, P.tx2)
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("المواضيع اللي سُئل عنها", 15.sp, FontWeight.ExtraBold); Line("المعادلات من الدرجة الثانية", "6 طلاب", "أعد الشرح", red); Line("الجذور", "3 طلاب", "") }
+        PrimaryBtn("إعادة الشرح بعد الحصة (إرسال فيديو)") {} } }
+
+    @Test fun i49() = snap("prev_i49_parent_hw") { Page("ابني · أحمد", "تبديل: أحمد | سارة") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill("أحمد", true, P.acc); Pill("سارة", false, P.acc) }
+        Glass(Modifier.fillMaxWidth(), 24.dp, 18.dp) { T("التزام الواجبات هذا الأسبوع", 14.sp, FontWeight.Bold, P.tx3); T("83%", 40.sp, FontWeight.ExtraBold, green, lh = 50.sp); Bar("منجز", .83f, "5/6", green) }
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("لم يُنجز بعد", 15.sp, FontWeight.ExtraBold); Line("العربي · حفظ قصيدة", "الخميس", "متبقٍ", red) }
+        T("ولي الأمر يطمئن بدون ما يسأل ابنه كل يوم", 12.5.sp, FontWeight.SemiBold, P.tx3) } }
+
+    @Test fun i50() = snap("prev_i50_booking") { Page("حجز لقاء مع مدرّس", "أ. سامر · الرياضيات") {
+        T("اختر الموعد", 15.sp, FontWeight.ExtraBold)
+        listOf("الأحد 10:30" to false, "الأحد 11:00" to true, "الثلاثاء 09:00" to false, "الأربعاء 12:15" to false).forEach { (t, on) -> Glass(Modifier.fillMaxWidth(), 18.dp, 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { T(t, 15.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f)); Pill(if (on) "محجوز" else "متاح", on, P.acc) } } }
+        Glass(Modifier.fillMaxWidth(), 20.dp, 14.dp) { T("سبب اللقاء", 13.sp, FontWeight.Bold, P.tx3); T("متابعة مستوى ابني بالرياضيات", 14.5.sp, FontWeight.SemiBold) }
+        PrimaryBtn("تأكيد الحجز") {} } }
+
+    @Test fun i60() = snap("prev_i60_poll") { Page("استطلاع: موعد الرحلة", "ينتهي بعد يومين · 41 صوتاً") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { Bar("الأحد", .55f, "55%", P.acc); Bar("الاثنين", .30f, "30%", P.acc); Bar("الثلاثاء", .15f, "15%", P.acc) }
+        T("صوتك: الأحد · تقدر تغيّره قبل الانتهاء", 13.sp, FontWeight.SemiBold, P.tx2)
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { Line("النتيجة مباشرة", "تظهر للجميع بعد التصويت", ""); Line("تصويت سري", "المدرّس لا يرى الأسماء", "") } } }
+
+    @Test fun i24() = snap("prev_i24_import") { Page("استيراد طلاب من ملف", "Excel أو CSV") {
+        Glass(Modifier.fillMaxWidth(), 22.dp, 18.dp) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Ic.file, null, tint = P.acc, modifier = Modifier.size(40.dp)); T("طلاب-الاول-متوسط.xlsx", 15.sp, FontWeight.ExtraBold); T("42 طالباً جاهزين للإضافة", 13.sp, FontWeight.SemiBold, green) } }
+        Glass(Modifier.fillMaxWidth(), 22.dp, 16.dp) { T("معاينة قبل الإضافة", 15.sp, FontWeight.ExtraBold); Line("أحمد علي حسن", "معرّف S482 · كلمة سر 731904", "جديد", green); Line("زينب كاظم جاسم", "معرّف S519 · كلمة سر 280465", "جديد", green); Line("علي حسين محمد", "موجود مسبقاً بالصف", "تخطّي", red) }
+        T("المعرّفات وكلمات السر تتولّد تلقائياً، وتطلع ورقة جاهزة للطباعة", 12.5.sp, FontWeight.SemiBold, P.tx3); PrimaryBtn("إضافة 41 طالباً") {} } }
 }
