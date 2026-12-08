@@ -242,7 +242,7 @@ class AppTest {
         val g = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
         assertEquals("g", g.getString("k")); assertEquals("77", g.getString("v"))
         puts.clear()
-        Espresso_back(); click("الغيابات"); click("تسجيل غياب الصف"); wait("الكل حاضر"); shot("34c_roll_call")
+        tab("المزيد"); click("الغيابات"); click("تسجيل غياب الصف"); wait("الكل حاضر"); shot("34c_roll_call")
         click("غائب"); click("حفظ الغياب")
         rule.waitUntil(20000) { puts.any { it.first.startsWith("records/r") } }
         val a = JSONObject(puts.first { it.first.startsWith("records/r") }.second)
