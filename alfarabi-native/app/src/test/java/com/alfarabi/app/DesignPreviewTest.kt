@@ -36,7 +36,7 @@ class DesignPreviewTest {
         rule.waitForIdle(); val r = rule.onAllNodes(isRoot()); r[r.fetchSemanticsNodes().size - 1].captureRoboImage("build/shots/n_$n.png")
     }
 
-    private val names = listOf("أحمد علي حسن" to "85", "زينب كاظم جاسم" to "92", "علي حسين محمد" to "", "مريم صادق عبد" to "78", "حسن جواد كريم" to "", "سارة نبيل فاضل" to "95", "محمد باقر ياسين" to "88")
+    private val names = listOf("أحمد علي حسن" to "85", "زينب كاظم جاسم" to "92", "علي حسين محمد" to "", "مريم صادق عبد" to "78", "حسن جواد كريم" to "")
 
     @Composable private fun Cell(v: String, hint: String) {
         Box(Modifier.width(86.dp).height(40.dp).clip(RoundedCornerShape(12.dp)).background(P.field).border(1.dp, if (v.isNotEmpty()) P.acc.copy(alpha = .5f) else P.sep, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
@@ -68,8 +68,8 @@ class DesignPreviewTest {
                     Icon(Ic.plus, null, tint = P.acc, modifier = Modifier.size(20.dp)); T("إضافة طالب غير موجود بالقائمة", 14.sp, FontWeight.ExtraBold, P.acc)
                 }
             }
-            T("5 من 7 درجات مكتوبة · الفارغة ما تنشر", 12.5.sp, FontWeight.SemiBold, P.tx3)
-            PrimaryBtn("نشر الدرجات (5)") {}
+            T("3 من 5 درجات مكتوبة · الفارغة ما تنشر", 12.5.sp, FontWeight.SemiBold, P.tx3)
+            PrimaryBtn("نشر الدرجات (3)") {}
         }
         if (add) Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.BottomCenter) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(P.w1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
