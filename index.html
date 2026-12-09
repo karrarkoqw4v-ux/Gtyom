@@ -1,0 +1,159 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الفارابي"><meta name="theme-color" content="#0e2a47">
+<title>ثانوية الفارابي الأهلية للبنين — تطبيق تعليم الفارابي</title>
+<style>
+@font-face{font-family:Cairo;font-weight:400;src:url(fonts/cairo-arabic-400-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:600;src:url(fonts/cairo-arabic-600-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:700;src:url(fonts/cairo-arabic-700-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:800;src:url(fonts/cairo-arabic-800-normal.woff2)}
+:root{--navy:#0e2a47;--navy2:#16456f;--blue:#1b7fc4;--sky:#e9f3fb;--gold:#b8923a;--gold2:#e6c978;--ivory:#fbf9f4;--line:#e3e9ef;--mut:#5b7287;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font-family:Cairo,sans-serif;color:var(--navy);background:var(--ivory);line-height:1.75;-webkit-font-smoothing:antialiased}
+.flag{height:5px;background:linear-gradient(90deg,#ce1126 0 33.3%,#fff 33.3% 66.6%,#111 66.6%);box-shadow:0 1px 0 #0001}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+/* شريط رسمي */
+.gov{background:var(--navy);color:#dfeaf5;font-size:13px;font-weight:600;text-align:center;padding:7px 12px;letter-spacing:.2px}.gov b{color:var(--gold2)}
+nav{position:sticky;top:0;z-index:20;background:#fffffff0;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px;border-radius:14px;box-shadow:0 4px 14px #0e2a4722}
+.brand b{display:block;font-weight:800;font-size:17px;line-height:1.2}.brand small{color:var(--mut);font-weight:600;font-size:12px}
+nav ul{display:flex;gap:6px;list-style:none}nav a{color:var(--navy);text-decoration:none;font-weight:700;font-size:14.5px;padding:8px 16px;border-radius:50px}nav a:hover{background:var(--sky)}
+.ncta{background:var(--navy);color:#fff!important}
+/* بطل */
+.hero{position:relative;overflow:hidden;background:radial-gradient(900px 500px at 15% 10%,#e6f2fb,transparent 60%),radial-gradient(800px 480px at 90% 90%,#f6ecd2,transparent 60%),var(--ivory)}
+.hero::before{content:"";position:absolute;inset:0;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%231b7fc4' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M40 6l9 21 21-9-9 21 21 9-21 9 9 21-21-9-9 21-9-21-21 9 9-21-21-9 21-9-9-21 21 9z'/%3E%3C/g%3E%3C/svg%3E")}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center;padding-top:64px;padding-bottom:84px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);color:var(--navy2);font-weight:800;font-size:13px;padding:6px 16px;border-radius:50px;box-shadow:0 4px 16px #0e2a470f}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:#27b36a;box-shadow:0 0 0 4px #27b36a30}
+h1{font-size:50px;line-height:1.3;font-weight:800;margin:18px 0 14px;letter-spacing:-.3px}h1 em{font-style:normal;background:linear-gradient(135deg,var(--blue),#4bb4f0);-webkit-background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);font-weight:600;max-width:560px}
+.cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border-radius:16px;font-weight:800;font-size:16px;border:0;font-family:inherit;cursor:pointer;text-decoration:none;transition:.2s}
+.btn svg{width:26px;height:26px}.btn small{display:block;font-size:11px;font-weight:600;opacity:.8;line-height:1.2}.btn span{line-height:1.25}
+.bd{background:var(--navy);color:#fff;box-shadow:0 12px 28px #0e2a4744}.bl{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:0 8px 22px #0e2a4714}
+.btn:hover{transform:translateY(-2px)}
+.trust{display:flex;gap:22px;margin-top:30px;flex-wrap:wrap}.trust div{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--navy2)}.trust svg{width:20px;height:20px;color:var(--gold)}
+.stage{position:relative;height:540px}
+.sign{position:absolute;right:0;top:0;width:88%;border-radius:26px;border:8px solid #fff;box-shadow:0 30px 70px #0e2a4733}
+.phone{position:absolute;left:0;bottom:-10px;width:218px;border-radius:34px;background:#0b1623;padding:8px;box-shadow:0 30px 60px #0e2a4755;border:2px solid #263447}
+.phone img{width:100%;border-radius:27px;display:block}
+.seal{position:absolute;right:-10px;bottom:30px;background:#fff;border-radius:18px;padding:12px 18px;box-shadow:0 14px 34px #0e2a4722;font-weight:800;font-size:13.5px;display:flex;gap:10px;align-items:center;border:1px solid var(--line)}.seal b{color:var(--gold);font-size:22px}
+/* أقسام */
+section{padding:84px 0}.sec-h{text-align:center;max-width:680px;margin:0 auto 46px}
+.orn{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);margin-bottom:10px}.orn:before,.orn:after{content:"";height:1.5px;width:64px;background:linear-gradient(90deg,transparent,var(--gold))}.orn:after{transform:scaleX(-1)}.orn svg{width:22px;height:22px}
+h2{font-size:34px;font-weight:800;line-height:1.4}.sec-h p{color:var(--mut);font-weight:600;font-size:16.5px;margin-top:8px}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.f{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px;transition:.25s;position:relative;overflow:hidden}
+.f:hover{transform:translateY(-4px);box-shadow:0 20px 44px #0e2a4716}
+.f .i{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}.f .i svg{width:30px;height:30px}
+.f h3{font-size:19px;font-weight:800}.f p{color:var(--mut);font-weight:600;font-size:14.5px;margin-top:6px}
+.c1{background:#e3f1fc;color:#1b7fc4}.c2{background:#e1f6ea;color:#1f9a58}.c3{background:#fdeede;color:#d9772a}.c4{background:#f0e9fb;color:#7d52c7}.c5{background:#fde6e9;color:#d0394d}.c6{background:#fbf2d4;color:#a8821f}
+.inst{background:linear-gradient(180deg,#fff,var(--sky))}
+.ic{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:36px;box-shadow:0 18px 50px #0e2a4714;position:relative}
+.card .top{display:flex;align-items:center;gap:16px;margin-bottom:18px}.card .lg{width:66px;height:66px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff}.card .lg svg{width:36px;height:36px}
+.and .lg{background:linear-gradient(135deg,#1fa660,#5fd493)}.ios .lg{background:linear-gradient(135deg,#1e2f48,#4a6288)}
+.card h3{font-size:24px;font-weight:800}.card .top p{color:var(--mut);font-weight:600;font-size:14px}
+.card ol{list-style:none;margin:6px 0 24px;counter-reset:s}.card li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-weight:700;font-size:15px}
+.card li:before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:var(--blue);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.card .btn{width:100%;justify-content:center}.and .btn{background:linear-gradient(135deg,#1fa660,#46c984);color:#fff;box-shadow:0 12px 26px #1fa66044}.ios .btn{background:var(--navy);color:#fff;box-shadow:0 12px 26px #0e2a4744}
+.meta{display:flex;justify-content:center;gap:18px;margin-top:14px;color:var(--mut);font-weight:700;font-size:13px}
+.guide .row{display:grid;grid-template-columns:1fr 280px;gap:60px;align-items:center;margin-bottom:64px}.guide .row:nth-child(even){grid-template-columns:280px 1fr}.guide .row:nth-child(even) .ph{order:-1}
+.stp{display:inline-flex;align-items:center;gap:10px;color:var(--blue);font-weight:800;font-size:14px;letter-spacing:.3px}.stp b{width:34px;height:34px;border-radius:12px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center}
+.guide h3{font-size:28px;font-weight:800;margin:8px 0}.guide p{color:var(--mut);font-weight:600;font-size:16.5px;max-width:520px}
+.guide ul{list-style:none;margin-top:14px}.guide li{display:flex;gap:10px;align-items:center;font-weight:700;padding:5px 0}.guide li:before{content:"✓";color:#fff;background:#27b36a;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.ph{width:260px;margin:auto;border-radius:38px;background:#0b1623;padding:9px;box-shadow:0 30px 60px #0e2a4744;border:2px solid #263447;position:relative}.ph:before{content:"";position:absolute;top:14px;left:50%;transform:translateX(-50%);width:70px;height:6px;border-radius:6px;background:#0b1623;z-index:2}.ph img{width:100%;border-radius:30px;display:block}
+.thx{background:linear-gradient(180deg,var(--ivory),#f4ead0)}
+.tcard{max-width:860px;margin:auto;background:#fff;border-radius:32px;padding:54px 50px;text-align:center;position:relative;box-shadow:0 26px 70px #7a5c1822;border:1.5px solid var(--gold2)}
+.tcard:before{content:"";position:absolute;inset:10px;border:1px solid #e6c97877;border-radius:24px;pointer-events:none}
+.tcard .q{font-size:60px;line-height:.5;color:var(--gold2);font-weight:800}
+.tcard h2{color:var(--navy);margin-top:6px}.tcard p{font-size:20px;font-weight:600;line-height:2;margin:16px auto;max-width:680px;color:#2b4561}
+.cred{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}
+.cr{border-radius:20px;padding:20px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 14px 30px #0e2a4733}.cr small{color:var(--gold2);font-weight:700;font-size:13px;display:block}.cr b{font-size:24px;font-weight:800}
+footer{background:var(--navy);color:#c9d8e8;padding:40px 0;text-align:center}footer b{color:#fff;font-size:18px}footer p{font-weight:600;font-size:13.5px;margin-top:6px}
+footer .ln{width:80px;height:3px;background:linear-gradient(90deg,#ce1126,#fff,#111);margin:14px auto;border-radius:3px}
+body.is-ios .card.and,body.is-and .card.ios{opacity:.55}
+.sheet{position:fixed;inset:auto 0 0 0;background:#fffffffa;border-radius:28px 28px 0 0;padding:14px 22px 26px;box-shadow:0 -16px 60px #0006;z-index:50;display:none;max-width:480px;margin:auto}
+.sheet:before{content:"";display:block;width:44px;height:5px;border-radius:5px;background:#cfd8e1;margin:0 auto 14px}
+body.sh .sheet{display:block}body.sh:after{content:"";position:fixed;inset:0;background:#0b1a2b88;z-index:40}
+.sheet .hd{display:flex;gap:14px;align-items:center}.sheet .hd img{width:62px;height:62px;border-radius:16px}.sheet h5{font-size:19px;font-weight:800}.sheet small{color:var(--mut);font-weight:600}
+.sheet .r{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:700;font-size:15px}.sheet .r span{width:36px;height:36px;border-radius:11px;background:var(--sky);color:var(--blue);display:flex;align-items:center;justify-content:center}.sheet .r svg{width:20px;height:20px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr;gap:30px;padding-top:40px;padding-bottom:50px}h1{font-size:34px}.stage{height:420px}.feat,.ic,.cred{grid-template-columns:1fr}.guide .row,.guide .row:nth-child(even){grid-template-columns:1fr;gap:24px;text-align:center}.guide .row:nth-child(even) .ph{order:0}.guide p{margin:auto}.guide ul{display:inline-block;text-align:right}nav ul li:not(:last-child){display:none}nav .wrap{height:60px}.brand img{width:38px;height:38px}.brand b{font-size:15px}.brand small{font-size:11px}nav a{padding:7px 14px;font-size:13px}.gov{font-size:11.5px}.tcard{padding:36px 22px}.tcard p{font-size:17px}section{padding:56px 0}h2{font-size:27px}.lead{font-size:16px}.sign{width:92%}.phone{width:150px}.seal{display:none}.wrap{padding:0 18px}}
+</style></head><body>
+<div class="flag"></div>
+<nav><div class="wrap"><div class="brand"><img src="icon-192.png"><div><b>ثانوية الفارابي الأهلية</b><small>للبنين · تأسست سنة 2021</small></div></div>
+<ul><li><a href="#features">المزايا</a></li><li><a href="#install">التثبيت</a></li><li><a href="#guide">الشروحات</a></li><li><a href="#thanks">شكر وتقدير</a></li><li><a class="ncta" href="#install">حمّل التطبيق</a></li></ul></div></nav>
+
+<header class="hero"><div class="wrap">
+ <div>
+  <span class="eyebrow"><i></i>التطبيق الرسمي للمدرسة · الإصدار <span id="hv">6.0.98</span></span>
+  <h1>مدرستك كلها <em>في جيبك</em><br>تعليم · تواصل · متابعة</h1>
+  <p class="lead">تطبيق «تعليم الفارابي» يجمع الدراسة الإلكترونية والدروس المباشرة والمحادثات والدرجات والغياب في منصة واحدة آمنة للطلاب وأولياء الأمور والكادر التدريسي.</p>
+  <div class="cta">
+   <a class="btn bd" href="#install"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.5l1.7-3a.4.4 0 00-.7-.4l-1.7 3A10 10 0 0012 8a10 10 0 00-4.9 1.1l-1.7-3a.4.4 0 00-.7.4l1.7 3A9.4 9.4 0 002 17h20a9.4 9.4 0 00-4.4-7.5zM8 14.6a1 1 0 110-2 1 1 0 010 2zm8 0a1 1 0 110-2 1 1 0 010 2z"/></svg><span><small>تنزيل مباشر</small>تثبيت على الأندرويد</span></a>
+   <a class="btn bl" href="#install"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 00-3.4-1.8c-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8a4.4 4.4 0 00-3.7 2.3c-1.6 2.8-.4 6.8 1.1 9 .8 1.1 1.7 2.3 2.9 2.2s1.6-.7 3-.7 1.8.7 3 .7 2-1.1 2.8-2.2a9.700 9.700 0 001.3-2.5 4 4 0 01-2.5-3.6zM14.200 6a4 4 0 001-3 4.200 4.200 0 00-2.700 1.4 3.900 3.900 0 00-1 2.900 3.500 3.500 0 002.700-1.300z"/></svg><span><small>من متصفح سفاري</small>تثبيت على الآيفون</span></a>
+  </div>
+  <div class="trust"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg>بيانات محمية</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>متاح على مدار الساعة</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg>مدرسة معتمدة</div></div>
+ </div>
+ <div class="stage"><img class="sign" src="assets/school.jpg"><div class="phone"><img src="assets/home.jpg"></div><div class="seal"><b>2021</b>تأسست<br>الفارابي الأهلية</div></div>
+</div></header>
+
+<section id="features"><div class="wrap"><div class="sec-h"><div class="orn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.500 6.500L21 5l-2.500 6.500L24 12l-5.500.5L21 19l-6.500-2.500L12 23l-2.500-6.500L3 19l2.500-6.500L0 12l5.500-.5L3 5l6.500 2.500z"/></svg></div><h2>كل ما تحتاجه المدرسة في تطبيق واحد</h2><p>صُمّم بعناية ليخدم الطالب وولي الأمر والمدرّس والإدارة</p></div>
+ <div class="feat">
+  <div class="f"><div class="i c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 10l6-3v10l-6-3"/></svg></div><h3>الدرس المباشر</h3><p>صف إلكتروني بالصوت والكاميرا مع قائمة الحضور ورفع اليد ومحادثة الدرس.</p></div>
+  <div class="f"><div class="i c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 01-11.600 7.100L4 20.500l1.400-4.900A8 8 0 1121 12z"/></svg></div><h3>المحادثات والكروبات</h3><p>كروب لكل صف ومراسلة خاصة مع المدرّسين والإدارة، مع الصور والرسائل الصوتية.</p></div>
+  <div class="f"><div class="i c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.500 1.500a11 11 0 006 6L15 14l5 2v3a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></div><h3>مكالمات صوتية</h3><p>اتصال مباشر بين الطالب والمدرّس تبقى فيه المكالمة شغالة حتى لو خرجت من التطبيق.</p></div>
+  <div class="f"><div class="i c4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div><h3>الدرجات والتقييم</h3><p>متابعة الدرجات والمعدلات والتقييمات فور نشرها من المدرّس.</p></div>
+  <div class="f"><div class="i c5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></div><h3>الجدول والغياب</h3><p>جدول الدروس اليومي وسجل الحضور والغياب مع إشعار لولي الأمر.</p></div>
+  <div class="f"><div class="i c6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg></div><h3>إشعارات فورية</h3><p>تصلك الإعلانات والرسائل والملازم والاختبارات لحظة صدورها.</p></div>
+ </div></div></section>
+
+<section id="install" class="inst"><div class="wrap"><div class="sec-h"><div class="orn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.500 6.500L21 5l-2.500 6.500L24 12l-5.500.5L21 19l-6.500-2.500L12 23l-2.500-6.500L3 19l2.500-6.500L0 12l5.500-.5L3 5l6.500 2.500z"/></svg></div><h2>ثبّت التطبيق في أقل من دقيقة</h2><p>اختر نوع جهازك واتبع الخطوات</p></div>
+ <div class="ic">
+  <div class="card and"><div class="top"><div class="lg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.600 9.500l1.700-3a.4.4 0 00-.7-.4l-1.700 3A10 10 0 0012 8a10 10 0 00-4.900 1.100l-1.700-3a.4.4 0 00-.7.4l1.700 3A9.400 9.400 0 002 17h20a9.400 9.400 0 00-4.400-7.500z"/></svg></div><div><h3>أجهزة الأندرويد</h3><p>تنزيل مباشر لآخر نسخة</p></div></div>
+   <ol><li>اضغط زر «تنزيل التطبيق» أدناه</li><li>افتح الملف بعد انتهاء التنزيل</li><li>اسمح بالتثبيت من هذا المصدر ثم اضغط «تثبيت»</li></ol>
+   <a class="btn" id="apk" href="alfarabi.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>تنزيل التطبيق (APK)</span></a>
+   <div class="meta"><span id="apkv">الإصدار 6.0.98</span><span>•</span><span id="apks">59 ميغا</span><span>•</span><span>أندرويد 8+</span></div></div>
+  <div class="card ios"><div class="top"><div class="lg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500a4.300 4.300 0 00-3.400-1.800c-1.400-.2-2.800.9-3.500.9s-1.800-.8-3-.8a4.400 4.400 0 00-3.700 2.300c-1.600 2.800-.4 6.800 1.100 9 .8 1.100 1.700 2.300 2.900 2.200s1.600-.7 3-.7 1.800.7 3 .7 2-1.100 2.800-2.200a9.700 9.700 0 001.300-2.500 4 4 0 01-2.500-3.600z"/></svg></div><div><h3>أجهزة الآيفون</h3><p>من متصفح سفاري مباشرة</p></div></div>
+   <ol><li>افتح هذا الموقع من متصفح <b>سفاري</b></li><li>اضغط زر «تثبيت» ليظهر لك التثبيت مباشرة</li><li>يضاف التطبيق إلى شاشتك الرئيسية</li></ol>
+   <button class="btn" id="iosbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>تثبيت على الشاشة الرئيسية</span></button>
+   <div class="meta"><span>iOS 15+</span><span>•</span><span>بدون متجر تطبيقات</span></div></div>
+ </div></div></section>
+
+<section id="guide" class="guide"><div class="wrap"><div class="sec-h"><div class="orn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.500 6.500L21 5l-2.500 6.500L24 12l-5.500.5L21 19l-6.500-2.500L12 23l-2.500-6.500L3 19l2.500-6.500L0 12l5.500-.5L3 5l6.500 2.500z"/></svg></div><h2>دليل الاستخدام</h2><p>ثلاث خطوات بسيطة وتصبح جاهزاً</p></div>
+ <div class="row"><div><span class="stp"><b>1</b>الخطوة الأولى</span><h3>تسجيل الدخول واستكشاف الرئيسية</h3><p>ادخل برقم حسابك وكلمة المرور التي زوّدتك بها الإدارة، وستصل من الصفحة الرئيسية إلى كل أقسام المدرسة.</p><ul><li>الدرجات والغياب والجدول</li><li>الواجبات والملازم والإعلانات</li></ul></div><div class="ph"><img src="assets/home.jpg"></div></div>
+ <div class="row"><div><span class="stp"><b>2</b>الخطوة الثانية</span><h3>كيف ترسل رسالة</h3><p>من تبويب «المحادثات» افتح كروب صفك، أو «المحادثات الخاصة» لمراسلة مدرّس أو الإدارة. اكتب رسالتك أو أرسل صورة أو رسالة صوتية.</p><ul><li>كروب لكل صف دراسي</li><li>محادثة خاصة مع المدرّسين والإدارة</li></ul></div><div class="ph"><img src="assets/dms.jpg"></div></div>
+ <div class="row"><div><span class="stp"><b>3</b>الخطوة الثالثة</span><h3>الدرجات والإشعارات</h3><p>تابع درجاتك أولاً بأول. وعند أول دخول فعّل الإشعارات لتصلك الرسائل والمكالمات والدروس المباشرة حتى لو كان التطبيق مغلقاً.</p><ul><li>إشعار فوري بكل جديد</li><li>مكالمة الدرس تبقى شغالة بالخلفية</li></ul></div><div class="ph"><img src="assets/more.jpg"></div></div>
+</div></section>
+
+<section id="thanks" class="thx"><div class="wrap"><div class="tcard"><div class="q">”</div><h2>شكر وتقدير</h2>
+ <p>إلى الإدارة المحترمة والكادر التدريسي الكريم، لأجل الدراسة الإلكترونية، نحو الأحسن والأفضل ولتطوير المدارس، إن شاء الله نحن في طريق العلم.</p>
+ <div class="cred"><div class="cr"><small>مصمّم التطبيق</small><b>كرار حيدر</b></div><div class="cr"><small>المشرف المسؤول</small><b>زين العابدين</b></div></div></div></div></section>
+
+<footer><div class="wrap"><b>ثانوية الفارابي الأهلية للبنين</b><div class="ln"></div><p>بابل · تأسست سنة 2021</p><p>© جميع الحقوق محفوظة</p></div></footer>
+
+<div class="sheet"><div class="hd"><img src="icon-192.png"><div><h5>تعليم الفارابي</h5><small>إضافة إلى الشاشة الرئيسية</small></div></div>
+ <div class="r"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7"/></svg></span>اضغط زر المشاركة في أسفل سفاري</div>
+ <div class="r"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>اختر «إضافة إلى الشاشة الرئيسية»</div>
+ <button class="btn bd" id="sheetok" style="width:100%;justify-content:center;margin-top:18px">فهمت</button></div>
+<script>
+(function(){
+var sa=(navigator.standalone===true)||matchMedia('(display-mode: standalone)').matches;
+if(sa){location.replace('app/');return}
+var ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),safari=/safari/i.test(ua)&&!/crios|fxios|edgios|opios/i.test(ua);
+var and=/android/i.test(ua);document.body.classList.add(ios?'is-ios':and?'is-and':'is-other');
+/* آخر نسخة أندرويد تلقائياً من ملف التحديث */
+fetch('https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/hala-yweuvu/alfarabi-native/apk/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+ if(j&&j.url){document.getElementById('apk').href=j.url;var v=(j.versionName||'').replace('-native','');if(v){document.getElementById('apkv').textContent='الإصدار '+v;document.getElementById('hv').textContent=v}
+ if(j.size)document.getElementById('apks').textContent=Math.round(j.size/1048576)+' ميغا'}}).catch(function(){});
+var sh=function(on){document.body.classList.toggle('sh',on)};
+document.getElementById('iosbtn').onclick=function(){
+ if(ios&&!safari){alert('افتح هذا الرابط من متصفح سفاري (Safari) ثم اضغط تثبيت');return}
+ sh(true)};
+document.getElementById('sheetok').onclick=function(){sh(false)};
+document.addEventListener('click',function(e){if(document.body.classList.contains('sh')&&!e.target.closest('.sheet')&&!e.target.closest('#iosbtn'))sh(false)});
+if(ios&&safari)setTimeout(function(){sh(true)},1500);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('app/sw.js').catch(function(){});
+})();
+</script>
+</body></html>
