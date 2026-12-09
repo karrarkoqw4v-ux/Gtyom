@@ -72,3 +72,5 @@ input:focus,select:focus{border-color:var(--acc)}
 .cb span.rd{background:#E5484D}.cb span.rd svg{transform:rotate(135deg)}.cb span.gn{background:#22C55E}.cb span.wh{background:#fff;color:#0E1B26}
 
 .msg.me{background:var(--mebub,linear-gradient(135deg,var(--a1),var(--a2)))}.msgs{background:var(--chatwall,transparent)}.msg{font-size:var(--chatfs,inherit)}
+
+.msgs{background:var(--chatwall,var(--chatbg,transparent))}.msg{color:var(--chattx,inherit);font-weight:var(--chatfw,inherit)}.msg.me{color:var(--chattx,#fff)}
