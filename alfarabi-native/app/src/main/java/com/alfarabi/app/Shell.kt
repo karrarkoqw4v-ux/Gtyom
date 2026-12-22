@@ -441,9 +441,9 @@ fun ListCard(rows: List<Row3>) {
 @Composable
 fun Avatar(img: String, name: String, size: androidx.compose.ui.unit.Dp = 44.dp, logo: Boolean = true) {
     val p = P
-    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(if (img.isEmpty() && !logo) Tints[((name.firstOrNull()?.code ?: 0) % Tints.size)].first else androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(if (img.isEmpty() && !logo) pastelOf(name) else androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
         if (img.isNotEmpty()) NetImage(img, Modifier.fillMaxSize())
         else if (logo) { val l = Store.school?.logo ?: ""; if (l.isNotEmpty()) NetImage(l, Modifier.fillMaxSize()) else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(size * .12f)) }
-        else T(name.trim().take(1), (size.value * .42f).sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White)
+        else T(name.trim().take(1), (size.value * .42f).sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color(0xFF1F1E1D))
     }
 }

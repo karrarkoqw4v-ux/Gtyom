@@ -201,7 +201,7 @@ class AppTest {
         tab("التحاضير"); shot("31_teacher_plans")
         click("تحضير جديد"); wait("المرفقات"); shot("31b_plan_form")
         Espresso_back()
-        tab("المحادثات"); wait("علي صادق"); shot("32_teacher_chats")
+        tab("المحادثات"); wait("رسالة جديدة"); shot("32_teacher_chats")
         tab("الدرجات"); wait("محمد كاظم"); shot("33_teacher_grades")
     }
 
@@ -347,7 +347,7 @@ class AppTest {
     }
 
     @Test fun studentFriendsList() {
-        host(student); click("المحادثات"); click("المحادثات الخاصة"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
+        host(student); click("المحادثات"); click("رسالة جديدة"); click("محادثة الأصدقاء"); wait("أصدقاؤك"); shot("65_friends")
     }
 
     @Test fun schoolPostBar() {
@@ -512,7 +512,7 @@ class AppTest {
     }
 
     @Test fun voiceCallScreens() {
-        host(student); click("المحادثات"); click("المحادثات الخاصة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("93_dm_header_call")
+        host(student); click("المحادثات"); click("رسالة جديدة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("93_dm_header_call")
         assertTrue(rule.onAllNodesWithContentDescription("تسجيل صوت").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("اتصال صوتي").performClick()
         wait("يرن"); shot("94_call_out")
@@ -527,11 +527,11 @@ class AppTest {
     }
 
     @Test fun chatDesignDark() {
-        host(student, dark = true); tab("المحادثات"); wait("زملاؤك"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
+        host(student, dark = true); tab("المحادثات"); wait("كروب الثالث متوسط"); click("كروب الثالث متوسط"); wait("شرح الدرس"); shot("85_chat_group_dark")
     }
 
     @Test fun chatDm() {
-        host(student); click("المحادثات"); click("المحادثات الخاصة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("86_chat_dm_empty")
+        host(student); click("المحادثات"); click("رسالة جديدة"); wait("سعد كريم جاسم"); click("سعد كريم جاسم"); wait("لا توجد رسائل بعد"); shot("86_chat_dm_empty")
     }
 
     @Test fun linksParse() {
@@ -615,6 +615,6 @@ class AppTest {
 
     @Test fun studentDirectMessages() {
         Store.refreshSchool(ctx()); host(student)
-        tab("المحادثات"); click("المحادثات الخاصة"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
+        tab("المحادثات"); click("رسالة جديدة"); wait("إدارة المدرسة"); wait("سعد كريم جاسم"); shot("39_dm_list")
     }
 }

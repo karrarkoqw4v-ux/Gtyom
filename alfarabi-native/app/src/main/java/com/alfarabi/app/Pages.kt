@@ -100,6 +100,9 @@ fun SchedulePage(a: Account, back: (() -> Unit)?) {
     }
 }
 
+/** قيمة الدرجة كرقم (يقبل الأرقام العربية) */
+fun gradeNum(v: String): Double? = v.map { ch -> if (ch in '٠'..'٩') '0' + (ch - '٠') else ch }.joinToString("").trim().toDoubleOrNull()
+
 @Composable
 fun GradesPage(a: Account, back: (() -> Unit)?) {
     val p = P; val c = LocalContext.current; val scope = rememberCoroutineScope()
@@ -108,35 +111,65 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     val list = Store.recs.filter { it.k == "g" }.filter { r ->
         if (a.role == "teacher") Match.norm(r.s("by")) == Match.norm(a.name) || (a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } && Match.subjKey(r.s("s")) == Match.subjKey(a.subject))
         else Match.same(who(a), r.s("n"))
-    }
+    }.sortedByDescending { it.ts }
     var sub by remember { mutableStateOf("") }
     val subjects = list.map { it.s("s") }.filter { it.isNotEmpty() }.distinct()
+    val good = Color(0xFF8FCB8F); val bad = Color(0xFFE5846A)
     Scroll {
-        PageHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
-        if (a.role == "teacher") { AddBtn("رصد درجات الصف كله") { sheet = true }; Chip("نشر درجة لطالب واحد", false) { form = true } }
+        BigHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
+        if (a.role == "teacher") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { PrimaryBtn("رصد درجات الصف كله") { sheet = true } }
+            Box(Modifier.weight(1f)) { ChipFill("نشر درجة لطالب واحد", false) { form = true } }
+        }
+        /* ملخص: المعدل هذا الشهر (أو العام إذا ما اكو درجات هذا الشهر) وأعلى درجة */
+        val nums = list.mapNotNull { r -> gradeNum(r.s("v"))?.let { r to it } }
+        if (a.role != "teacher" && nums.isNotEmpty()) {
+            val now = calOf(System.currentTimeMillis())
+            val month = nums.filter { val k = calOf(it.first.ts); k.get(java.util.Calendar.MONTH) == now.get(java.util.Calendar.MONTH) && k.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) }
+            val use = month.ifEmpty { nums }
+            val avg = use.map { it.second }.average()
+            val top = nums.maxByOrNull { it.second }!!
+            Glass(Modifier.fillMaxWidth(), radius = 26.dp, pad = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        T(if (month.isNotEmpty()) "معدلك هذا الشهر" else "معدلك العام", 14.sp, FontWeight.Bold, p.tx2)
+                        T(String.format(java.util.Locale.US, if (avg % 1.0 == 0.0) "%.0f" else "%.1f", avg), 40.sp, FontWeight.ExtraBold, p.acc, lh = 50.sp)
+                    }
+                    Column(Modifier.clip(RoundedCornerShape(20.dp)).background(p.field).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        T("أعلى درجة", 13.sp, FontWeight.SemiBold, p.tx2)
+                        T((top.first.s("s").ifEmpty { "مادة" }) + " " + top.first.s("v"), 15.5.sp, FontWeight.ExtraBold, good, lines = 1)
+                    }
+                }
+            }
+        }
         if (subjects.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", sub == "") { sub = "" }
             subjects.forEach { s -> Chip(s, sub == s) { sub = s } }
         }
         val shown = list.filter { sub.isEmpty() || it.s("s") == sub }
         if (shown.isEmpty()) Empty("لا توجد درجات منشورة بعد")
-        if (a.role != "teacher" && sub.isEmpty()) EvalsSection(a)
         shown.forEach { r ->
-            Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
+            val v = r.s("v"); val num = gradeNum(v)
+            val col = when { num == null -> p.acc; num >= 50 -> good; else -> bad }
+            Glass(Modifier.fillMaxWidth(), radius = 24.dp, pad = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val v = r.s("v"); val num = v.map { ch -> if (ch in '٠'..'٩') '0' + (ch - '٠') else ch }.joinToString("").toDoubleOrNull()
-                    val col = when { num == null -> p.acc; num >= 50 -> Color(0xFF3E8A5A); else -> Color(0xFFC0392B) }
-                    Box(Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(col.copy(alpha = .14f)), contentAlignment = Alignment.Center) { T(v, 20.sp, FontWeight.ExtraBold, col, lines = 1) }
-                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        T(if (a.role == "teacher") r.s("n") else r.s("s").ifEmpty { "مادة" }, 16.sp, FontWeight.ExtraBold, lines = 1)
-                        T(listOf(if (a.role == "teacher") r.s("s") else "", r.s("ex"), r.s("nt")).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { fmtDate(r.ts) }, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
-                        if (r.s("by").isNotEmpty() && a.role != "teacher") T("أ. " + r.s("by") + " · " + fmtDate(r.ts), 12.sp, FontWeight.SemiBold, p.tx3, lines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            T(if (a.role == "teacher") r.s("n") else r.s("s").ifEmpty { "مادة" }, 18.sp, FontWeight.ExtraBold, lines = 1, modifier = Modifier.weight(1f, false))
+                            if (num != null && num < 50 && a.role != "teacher") { Spacer(Modifier.width(8.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(bad.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 2.dp)) { T("تحتاج مراجعة", 12.5.sp, FontWeight.ExtraBold, bad, lines = 1) } }
+                        }
+                        val line = listOf(if (a.role == "teacher") r.s("s") else "", r.s("ex"), if (r.s("by").isNotEmpty() && a.role != "teacher") "أ. " + r.s("by") else "", r.s("nt")).filter { it.isNotEmpty() }.joinToString(" · ")
+                        if (line.isNotEmpty()) T(line, 14.sp, FontWeight.SemiBold, p.tx2, lines = 2)
+                        T(fmtDate(r.ts), 12.5.sp, FontWeight.SemiBold, p.tx3, lines = 1)
                     }
+                    Spacer(Modifier.width(12.dp))
+                    if (num != null && num <= 100) Ring((num / 100.0).toFloat(), v, 76.dp, 7.dp, col)
+                    else Box(Modifier.size(76.dp).clip(CircleShape).background(col.copy(alpha = .14f)), contentAlignment = Alignment.Center) { T(v, 20.sp, FontWeight.ExtraBold, col, lines = 1) }
                     if (a.role == "teacher" && Match.norm(r.s("by")) == Match.norm(a.name)) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
             }
         }
+        if (a.role != "teacher" && sub.isEmpty()) EvalsSection(a)
     }
     if (form) GradeForm(a, { form = false }) { form = false; tick++ }
     if (sheet) GradeSheet(a, { sheet = false }) { sheet = false; tick++ }
@@ -149,20 +182,57 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
     tick.let { }
     val list = Store.recs.filter { it.k == "a" }.filter { r ->
         if (a.role == "teacher") a.stageGrades.any { g -> Match.gradeEq(r.s("gr"), g) } else Match.same(who(a), r.s("n"))
-    }
+    }.sortedByDescending { it.ts }
     Scroll {
-        PageHead("الغيابات", if (a.role == "teacher") a.stageGrades.joinToString("، ") { gradeName(it) } else who(a), back)
-        if (a.role == "teacher") { AddBtn("تسجيل غياب الصف") { roll = true }; Chip("غياب طالب واحد", false) { form = true } }
-        if (list.isEmpty()) Empty(if (a.role == "teacher") "لا توجد غيابات مسجلة" else "لا توجد غيابات مسجلة 👏")
-        list.forEach { r ->
-            Glass(Modifier.fillMaxWidth(), pad = 14.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Badge(Ic.absent, Tints[6].first, Tints[6].second, 40.dp); Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        T(if (a.role == "teacher") r.s("n") else "غياب يوم " + r.s("d"), 16.sp, FontWeight.ExtraBold, lines = 1)
-                        T(listOf(if (a.role == "teacher") r.s("d") else "", if (r.s("by").isNotEmpty()) "سجّله: " + r.s("by") else "", fmtDate(r.ts)).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2)
+        BigHead("الغيابات", if (a.role == "teacher") a.stageGrades.joinToString("، ") { gradeName(it) } else who(a), back)
+        if (a.role == "teacher") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { PrimaryBtn("تسجيل غياب الصف") { roll = true } }
+            Box(Modifier.weight(1f)) { ChipFill("غياب طالب واحد", false) { form = true } }
+        }
+        /* العدد فوق: هذا الشهر، الكل، هذا الأسبوع */
+        val now = System.currentTimeMillis(); val nc = calOf(now)
+        val thisMonth = list.count { val k = calOf(it.ts); k.get(java.util.Calendar.MONTH) == nc.get(java.util.Calendar.MONTH) && k.get(java.util.Calendar.YEAR) == nc.get(java.util.Calendar.YEAR) }
+        val thisWeek = list.count { now - it.ts < 7L * 86_400_000L && dayKey(it.ts) <= dayKey(now) && calOf(it.ts).get(java.util.Calendar.WEEK_OF_YEAR) == nc.get(java.util.Calendar.WEEK_OF_YEAR) }
+        Glass(Modifier.fillMaxWidth(), radius = 26.dp, pad = 18.dp) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                listOf(Triple(thisMonth, "غياب هذا الشهر", p.acc), Triple(list.size, "كل الغيابات", p.tx), Triple(thisWeek, "غياب هذا الأسبوع", Color(0xFF8FCB8F))).forEachIndexed { i, (n, l, col) ->
+                    if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(p.sep))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        T(n.toString(), 34.sp, FontWeight.ExtraBold, col, lh = 44.sp)
+                        T(l, 13.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                     }
-                    if (a.role == "teacher" && Match.norm(r.s("by")) == Match.norm(a.name)) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
+                }
+            }
+        }
+        if (list.isEmpty()) Empty(if (a.role == "teacher") "لا توجد غيابات مسجلة" else "لا توجد غيابات مسجلة 👏")
+        list.groupBy { val k = calOf(it.ts); k.get(java.util.Calendar.YEAR) * 100 + k.get(java.util.Calendar.MONTH) }.forEach { (_, rs) ->
+            val k0 = calOf(rs.first().ts)
+            SecLabel(IQ_MONTHS[k0.get(java.util.Calendar.MONTH)] + " " + k0.get(java.util.Calendar.YEAR))
+            rs.forEach { r ->
+                val k = calOf(r.ts)
+                Glass(Modifier.fillMaxWidth(), radius = 24.dp, pad = 14.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(p.acc.copy(alpha = .16f)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            T(k.get(java.util.Calendar.DAY_OF_MONTH).toString(), 20.sp, FontWeight.ExtraBold, p.acc, lh = 24.sp)
+                            T(IQ_MONTHS[k.get(java.util.Calendar.MONTH)].split(" ").first(), 11.5.sp, FontWeight.Bold, p.acc, lines = 1, lh = 15.sp)
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            T(if (a.role == "teacher") r.s("n") else "غياب يوم " + r.s("d").ifEmpty { AR_DAYS[k.get(java.util.Calendar.DAY_OF_WEEK) - 1] }, 17.sp, FontWeight.ExtraBold, lines = 1)
+                            T(listOf(if (a.role == "teacher") r.s("d") else "", if (r.s("by").isNotEmpty()) "سجّله: " + r.s("by") else "").filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { fmtDate(r.ts) }, 13.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
+                        }
+                        if (a.role == "teacher" && Match.norm(r.s("by")) == Match.norm(a.name)) DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
+                    }
+                }
+            }
+        }
+        if (a.role != "teacher" && a.role != "admin") {
+            val sh = RoundedCornerShape(24.dp)
+            Row(Modifier.fillMaxWidth().clip(sh).border(1.dp, p.glb, sh).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.info, null, tint = p.tx2, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    T("إذا غيابك مسجّل بالغلط، راسل الإدارة", 14.sp, FontWeight.SemiBold, p.tx2)
+                    T("من المحادثات الخاصة", 14.sp, FontWeight.ExtraBold, p.acc, modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap { AppState.open = "nav" to "chat:" + ChatApi.dmKey(a, "admin") })
                 }
             }
         }

@@ -281,7 +281,7 @@ fun PickSheet(title: String, items: List<String>, sel: String, dismiss: () -> Un
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { dismiss() }, contentAlignment = Alignment.BottomCenter) {
                 val p = P; val sh = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-                Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3))
+                Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(sh).background(p.gl2)
                     .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(18.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(p.sep))
                     Spacer(Modifier.height(12.dp)); T(title, 20.sp, FontWeight.ExtraBold); Spacer(Modifier.height(8.dp))

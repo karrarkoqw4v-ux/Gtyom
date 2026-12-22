@@ -60,7 +60,7 @@ fun FormSheet(title: String, dismiss: () -> Unit, content: @Composable ColumnSco
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).clickable(remember { MutableInteractionSource() }, null) { dismiss() }, contentAlignment = Alignment.BottomCenter) {
                 val p = P; val sh = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
-                Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3))
+                Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).clip(sh).background(p.gl2)
                     .clickable(remember { MutableInteractionSource() }, null) {}.imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(p.sep))

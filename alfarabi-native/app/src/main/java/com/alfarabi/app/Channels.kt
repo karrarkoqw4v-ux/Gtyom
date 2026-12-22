@@ -60,6 +60,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     val noCm = ch?.s("nc") == "1"; val noRx = ch?.s("nr") == "1"; val paused = ch?.s("ps") == "1"
     val list = rememberLazyListState()
     /* تسجيل المشاهدة مثل الويب: vw/u<uid> */
+    LaunchedEffect(posts.size) { posts.maxOfOrNull { it.ts }?.let { ChatSeen.mark(c, "ch_" + id, it) } }
     LaunchedEffect(posts.size) {
         withContext(Dispatchers.IO) { posts.filter { it.o.optJSONObject("vw")?.has(key) != true }.take(15).forEach { r -> if (Store.setRec(c, r.id, "vw/$key", "1")) (r.o.optJSONObject("vw") ?: JSONObject().also { r.o.put("vw", it) }).put(key, 1) } }
     }
@@ -93,9 +94,9 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" } }
     androidx.activity.compose.BackHandler(info) { info = false }
     val d = p.dark
-    val cBg = if (d) Color(0xFF0B0F12) else Color(0xFFF1F4F5); val cBar = if (d) Color(0xFF0F1418) else Color.White
-    val cCard = if (d) Color(0xFF1B2125) else Color.White; val cLine = if (d) Color(0xFF263036) else Color(0xFFDDE3E6)
-    val cMut = if (d) Color(0xFF8A969E) else Color(0xFF667781); val cTx = if (d) Color(0xFFE9EDEF) else Color(0xFF111B21); val cAcc = Color(0xFF00A884)
+    val cBg = p.w1; val cBar = p.gl
+    val cCard = p.gl2; val cLine = p.glb
+    val cMut = p.tx2; val cTx = p.tx; val cAcc = p.acc
     val subs = ch?.o?.optJSONObject("m")?.length() ?: 0
     val subTxt = if (ch?.s("hc") != "1" || owner) cnt(subs, "مشترك", "مشتركين") else "قناة"
     fun toggleMute() { val nv = !muted; muted = nv; scope.launch { if (!withContext(Dispatchers.IO) { Store.setRec(c, id, "mu/$key", if (nv) "1" else "null") }) { muted = !nv; err = "ما انحفظ، تأكد من الإنترنت" } } }
@@ -113,25 +114,25 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
     @Composable fun IcoC(i: androidx.compose.ui.graphics.vector.ImageVector, s: Int = 22, col: Color = cTx, m: Modifier = Modifier) { Icon(i, null, tint = col, modifier = m.size(s.dp)) }
     @Composable fun Pill(m: Modifier = Modifier, on: (() -> Unit)? = null, desc: String = "", content: @Composable RowScope.() -> Unit) {
         val sh = RoundedCornerShape(50)
-        Row(m.then(if (desc.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { contentDescription = desc } else Modifier).clip(sh).background(if (d) Color(0xFF161C20) else Color(0xFFF4F6F7)).border(1.dp, cLine, sh).then(if (on != null) Modifier.tap { on() } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Row(m.then(if (desc.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { contentDescription = desc } else Modifier).clip(sh).background(cCard).border(1.dp, cLine, sh).then(if (on != null) Modifier.tap { on() } else Modifier).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
     val RXI = listOf(Ic.like to Color(0xFF4DA3FF), Ic.star to Color(0xFFFF5A6E), Ic.smile to Color(0xFFFFC857), Ic.hand to Color(0xFFFFC857))
 
     Box(Modifier.fillMaxSize().background(cBg)) {
     if (!info) Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         /* ---- الشريط العلوي ---- */
-        Row(Modifier.fillMaxWidth().background(cBar).statusBarsPadding().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).tap { back() }, contentAlignment = Alignment.Center) { IcoC(Ic.back, 24) }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).tap { info = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(ch?.s("img") ?: "", name, 40.dp); Spacer(Modifier.width(10.dp))
+        Row(Modifier.fillMaxWidth().background(cBar).statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackCircle { back() }; Spacer(Modifier.width(8.dp))
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).tap { info = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(ch?.s("img") ?: "", name, 48.dp, logo = ch != null && isSys(ch)); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { T(name, 17.sp, FontWeight.ExtraBold, cTx, lines = 1, modifier = Modifier.weight(1f, false)); if (ch != null && (isSys(ch) || ch.s("vf") == "1")) { Spacer(Modifier.width(5.dp)); VBadge(16.dp) } }
-                    T(subTxt, 12.5.sp, FontWeight.SemiBold, cMut, lines = 1)
+                    T(listOf(ch?.s("on") ?: "", subTxt).filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, cMut, lines = 1)
                 }
             }
-            if (member && !owner) Box(Modifier.size(44.dp).clip(CircleShape).tap { toggleMute() }, contentAlignment = Alignment.Center) { IcoC(Ic.bell, 22, if (muted) cMut else cTx) }
-            if (owner) Box(Modifier.size(44.dp).clip(CircleShape).tap { editing = true }, contentAlignment = Alignment.Center) { IcoC(Ic.gear, 22) }
+            if (owner) CircleBtn(Ic.gear, "إعدادات القناة") { editing = true }
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(cLine))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, contentPadding = PaddingValues(vertical = 8.dp)) {
             if (posts.isEmpty()) item("empty") {
                 if (owner) Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cCard).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -146,18 +147,17 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                 val t = r.s("t"); val im = r.s("img"); val hasImg = im.startsWith("data:image") || im.startsWith("http")
                 val nc = Store.recs.count { it.k == "cc" && it.s("cp") == r.id && it.s("ch") == id }
                 val tot = rx?.length() ?: 0; val mine = rx?.let { if (it.has(key)) it.optInt(key) else -1 } ?: -1
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cCard)) {
-                        if (hasImg) NetImage(im, Modifier.fillMaxWidth().heightIn(max = 360.dp).tap { Viewer.img = im }, crop = false, fill = true, desc = "صورة")
-                        if (t.isNotEmpty()) Box(Modifier.padding(14.dp)) { MoreText(t, 16.sp) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(cCard).border(1.dp, cLine, RoundedCornerShape(24.dp)).padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (hasImg) NetImage(im, Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(RoundedCornerShape(18.dp)).tap { Viewer.img = im }, crop = false, fill = true, desc = "صورة")
+                        if (t.isNotEmpty()) Box(Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) { MoreText(t, 16.5.sp) }
                         if (r.o.optJSONObject("md") != null) Box(Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp))) { PostMedia(JSONObject().put("md", r.o.optJSONObject("md"))) }
                         if (r.s("aud").isNotEmpty()) Box(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) { VoiceChip(r.id.toString(), r.s("aud"), false, r.o.optInt("ad")) }
                         if (r.s("q").isNotEmpty()) Column(Modifier.padding(14.dp)) { ChannelPoll(a, r, member) }
                         val lk = Links.find(t).firstOrNull()?.second
                         if (lk != null) { Box(Modifier.fillMaxWidth().height(1.dp).background(cLine)); Row(Modifier.fillMaxWidth().tap { Links.open(c, lk) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { T(lk.removePrefix("https://").removePrefix("http://"), 14.sp, FontWeight.Bold, cTx, Modifier.weight(1f), lines = 1); IcoC(Ic.link, 18, cMut) } }
-                        Row(Modifier.fillMaxWidth().background(if (d) Color(0xFF151A1E) else Color(0xFFF4F6F7)).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            T(ago(r.ts), 12.sp, FontWeight.SemiBold, cMut, Modifier.weight(1f))
-                            if (ch?.s("hv") != "1" || owner) { IcoC(Ic.eye, 14, cMut); Spacer(Modifier.width(4.dp)); T((r.o.optJSONObject("vw")?.length() ?: 0).toString(), 12.sp, FontWeight.SemiBold, cMut) }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            T(ago(r.ts) + (if (ch?.s("hv") != "1" || owner) " · " + cnt(r.o.optJSONObject("vw")?.length() ?: 0, "مشاهدة", "مشاهدات") else ""), 13.sp, FontWeight.SemiBold, cMut, Modifier.weight(1f))
                             if (owner) Box(Modifier.padding(start = 6.dp).size(28.dp).clip(CircleShape).tap { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }, contentAlignment = Alignment.Center) { IcoC(Ic.trash, 16, cMut) }
                         }
                     }
@@ -166,10 +166,10 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                         if (!noRx) Pill(on = { if (member && ch != null) pickRx = !pickRx }, desc = "تفاعل") {
                             val shown = (0 until 4).filter { i -> rx?.keys()?.asSequence()?.any { k -> rx!!.optInt(k) == i } == true }.ifEmpty { listOf(0, 1) }
                             shown.take(3).forEach { i -> IcoC(RXI[i].first, 18, RXI[i].second) }
-                            if (tot > 0) T(tot.toString(), 13.sp, FontWeight.Bold, cMut)
+                            T(if (tot > 0) "أعجبني $tot" else "أعجبني", 14.sp, FontWeight.Bold, cTx)
                         }
-                        if (!noCm || owner) Pill(on = { comments = r }) { IcoC(Ic.chat, 18, cMut); if (nc > 0) T(nc.toString(), 13.sp, FontWeight.Bold, cMut) }
-                        Pill(on = { MediaDl.share(c, (name + "\n\n" + t).trim()) }) { IcoC(Ic.share, 18, cMut) }
+                        if (!noCm || owner) Pill(on = { comments = r }) { IcoC(Ic.chat, 18, cMut); T(if (nc > 0) "تعليق $nc" else "تعليق", 14.sp, FontWeight.Bold, cTx) }
+                        Pill(on = { MediaDl.share(c, (name + "\n\n" + t).trim()) }) { IcoC(Ic.upload, 18, cMut); T("مشاركة", 14.sp, FontWeight.Bold, cTx) }
                     }
                     if (pickRx) Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(cCard).border(1.dp, cLine, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RXI.forEachIndexed { i, (ic, col) ->
@@ -195,11 +195,11 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x33D03A2E)).tap { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { IcoC(Ic.trash, 22, Color(0xFFFF6B7A)) }
-                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp)).background(if (d) Color(0xFF1F272C) else Color(0xFFF1F4F5)), contentAlignment = Alignment.Center) { T("جاري التسجيل...", 16.sp, FontWeight.ExtraBold, cTx) }
+                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(26.dp)).background(cCard), contentAlignment = Alignment.Center) { T("جاري التسجيل...", 16.sp, FontWeight.ExtraBold, cTx) }
                     Box(Modifier.size(52.dp).clip(CircleShape).background(cAcc).tap {
                         val r = Recorder.stop(true); recOn = false
                         if (r == null) err = "التسجيل قصير جداً" else publish("", aud = r.first, ad = r.second)
-                    }, contentAlignment = Alignment.Center) { IcoC(Ic.send, 24, Color.White) }
+                    }, contentAlignment = Alignment.Center) { IcoC(Ic.send, 24, p.onAcc) }
                 }
             } else Column(Modifier.fillMaxWidth().background(cBg)) {
                 if (img.isNotEmpty() || md != null) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +216,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                             if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
                             else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
                         } else publish(text.trim(), img, md)
-                    }, contentAlignment = Alignment.Center) { IcoC(if (empty) Ic.mic else Ic.send, 24, Color.White) }
+                    }, contentAlignment = Alignment.Center) { IcoC(if (empty) Ic.mic else Ic.send, 24, p.onAcc) }
                     val sh = RoundedCornerShape(26.dp)
                     Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(sh).background(cCard).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
@@ -228,9 +228,13 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                     }
                 }
             }
-        } else if (!owner) Row(Modifier.fillMaxWidth().background(cBar).padding(14.dp), horizontalArrangement = Arrangement.Center) {
-            if (!member) Pill(on = { join() }) { IcoC(Ic.plus, 18, cAcc); T("انضمام للقناة", 14.sp, FontWeight.Bold, cTx) }
-            else Pill(on = { toggleMute() }) { IcoC(Ic.bell, 18, cAcc); T(if (muted) "إلغاء كتم الإشعارات" else "كتم الإشعارات", 14.sp, FontWeight.Bold, cTx) }
+        } else if (!owner) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+            val sh = RoundedCornerShape(50)
+            Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(sh).background(if (member) cCard else cAcc).border(1.dp, if (member) cLine else Color.Transparent, sh).tap { if (!member) join() else toggleMute() },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                IcoC(if (member) Ic.bell else Ic.plus, 20, if (member) cAcc else p.onAcc); Spacer(Modifier.width(10.dp))
+                T(if (!member) "انضمام للقناة" else if (muted) "إلغاء كتم إشعارات القناة" else "كتم إشعارات القناة", 16.sp, FontWeight.ExtraBold, if (member) cTx else p.onAcc)
+            }
         }
     } else Column(Modifier.fillMaxSize().navigationBarsPadding().verticalScroll(rememberScrollState())) {
         /* ---- صفحة معلومات القناة ---- */
@@ -243,7 +247,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             @Composable fun Act(t: String, i: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean = false, click: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(92.dp)) {
-                    Box(Modifier.size(width = 82.dp, height = 52.dp).clip(RoundedCornerShape(26.dp)).background(if (on) cAcc.copy(alpha = .22f) else if (d) Color(0xFF1F272C) else Color(0xFFEEF1F2)).tap { click() }, contentAlignment = Alignment.Center) { IcoC(i, 24, if (on) cAcc else cTx) }
+                    Box(Modifier.size(width = 82.dp, height = 52.dp).clip(RoundedCornerShape(26.dp)).background(if (on) cAcc.copy(alpha = .22f) else cCard).tap { click() }, contentAlignment = Alignment.Center) { IcoC(i, 24, if (on) cAcc else cTx) }
                     Spacer(Modifier.height(6.dp)); T(t, 13.sp, FontWeight.Bold, cTx, lines = 1)
                 }
             }

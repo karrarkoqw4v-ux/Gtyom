@@ -152,10 +152,52 @@ object ChatApi {
 
 class RoomItem(val key: String, val title: String, val sub: String, val tint: Int)
 
+/** المدرّسين اللي يقدر يراسلهم المستخدم (لغير الإدارة) */
+fun dmPeople(c: Context, a: Account): List<JSONObject> {
+    val all = Net.obj(Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22teacher%22") ?: Net.get(c, "accounts"))
+    val g = if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade
+    return all?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }?.filter {
+        it.optString("role") == "teacher" && !it.optBoolean("kicked") && (it.opt("createdAt")?.toString() ?: "") != a.uid &&
+            (a.role == "teacher" || it.optString("grade").isEmpty() || teacherGrades(it).any { tg -> tg.contains(g) })
+    } ?: emptyList()
+}
+
+/** غرف المراسلة المتاحة لغير الإدارة: الإدارة + الدعم + المدرّسين (المفتاح، الاسم، الوصف، رقم الحساب) */
+fun dmCands(a: Account, people: List<JSONObject>?): List<Triple<String, String, String>> = buildList {
+    add(Triple(ChatApi.dmKey(a, "admin"), "إدارة المدرسة", "مراسلة خاصة مع الإدارة"))
+    add(Triple("dsup_" + a.uid, "الدعم", "مشكلة بالتطبيق أو بحسابك"))
+    people?.sortedBy { it.optString("name") }?.forEach { t ->
+        val other = t.opt("createdAt")?.toString() ?: t.optString("name")
+        add(Triple(ChatApi.dmKey(a, other), t.optString("name"), listOf(t.optString("subject"), gradeName(t.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ")))
+    }
+}
+
+/** آخر رسائل كل غرفة (طلبات متوازية خفيفة) */
+suspend fun loadLasts(c: Context, keys: List<String>, n: Int): Map<String, List<Msg>> {
+    val out = HashMap<String, List<Msg>>()
+    keys.chunked(8).forEach { part ->
+        kotlinx.coroutines.coroutineScope {
+            part.map { k -> async { val m = try { ChatApi.load(c, k, n) } catch (_: Throwable) { null }; if (!m.isNullOrEmpty()) synchronized(out) { out[k] = m } } }.forEach { it.join() }
+        }
+    }
+    return out
+}
+
+/** اسم الطرف الثاني لمحادثة خاصة عند الإدارة */
+fun adminDmTitle(k: String, people: List<JSONObject>?): Pair<String, String> {
+    val other = if (k.startsWith("dsup_")) k.removePrefix("dsup_") else k.removePrefix("d").split("~").firstOrNull { it != "admin" } ?: ""
+    val acc = people?.firstOrNull { (it.opt("createdAt")?.toString() ?: "") == other }
+    val nm = (acc?.optString("name")?.ifEmpty { null } ?: "مستخدم") + (if (k.startsWith("dsup_")) " · الدعم" else "")
+    val sub = acc?.let { x -> listOf(when (x.optString("role")) { "student" -> "طالب"; "teacher" -> "مدرّس"; "parent" -> "ولي أمر"; else -> "" }, gradeName(x.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ") } ?: ""
+    return nm to sub
+}
+
+class CEntry(val key: String, val title: String, val kind: Int, val img: String, val logo: Boolean, val route: Route, val ts: Long, val prev: String, val unread: Int, val uid: String = "")
+
 @Composable
 fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     Stage.v.let { }
-    val ctx = LocalContext.current
+    val ctx = LocalContext.current; val p = P
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { if (withContext(Dispatchers.IO) { Store.refreshRecs(ctx) }) tick++; delay(8000) } }
     tick.let { }
@@ -167,91 +209,131 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             else -> if (a.grade.isNotEmpty()) add(RoomItem(a.grade, ChatApi.roomName(a.grade), if (a.role == "teacher") "كروب طلابك" else "زملاؤك ومدرّسو الصف", 0))
         }
     }
-    Scroll {
-        PageHead("المحادثات", "", back)
-        val chs = channelsFor(a)
-        var f by remember { mutableIntStateOf(0) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("الكل", "الكروبات", "القنوات", "الخاص").forEachIndexed { i, l -> if (i != 2 || chs.isNotEmpty()) Chip(l, f == i) { f = i } }
+    /* آخر الرسائل بكل كروب ومحادثة خاصة: للمعاينة والوقت وعدد الجديدة */
+    var lasts by remember { mutableStateOf<Map<String, List<Msg>>>(emptyMap()) }
+    var dms by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(life) { val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refresh++ }; life.lifecycle.addObserver(o); onDispose { life.lifecycle.removeObserver(o) } }
+    LaunchedEffect(refresh) {
+        while (true) {
+            withContext(Dispatchers.IO) {
+                val g = loadLasts(ctx, rooms.map { it.key }, 15)
+                lasts = lasts + g
+                if (a.role == "admin") {
+                    val keys = ChatApi.adminDms(ctx).map { it.removePrefix("g") }
+                    val ppl = if (keys.isEmpty()) null else accountsAll(ctx)
+                    dms = keys.map { k -> val t = adminDmTitle(k, ppl); Triple(k, t.first, t.second) }
+                    lasts = lasts + loadLasts(ctx, keys, 15)
+                } else {
+                    val cands = dmCands(a, try { dmPeople(ctx, a) } catch (_: Throwable) { null })
+                    val one = loadLasts(ctx, cands.map { it.first }, 1)
+                    val talked = cands.filter { one.containsKey(it.first) }
+                    dms = talked
+                    lasts = lasts + loadLasts(ctx, talked.map { it.first }, 15)
+                }
+            }
+            delay(15000)
         }
-        if (f == 0 || f == 1) { SecLabel("الكروبات")
-        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
+    }
+    val chs = channelsFor(a)
+    var f by remember { mutableIntStateOf(0) }
+    var q by remember { mutableStateOf("") }; var search by remember { mutableStateOf(false) }
+    fun unreadOf(k: String, l: List<Msg>?): Int = if (l == null) 0 else ChatSeen.unread(ctx, k, l, a.uid)
+    val entries = buildList {
+        rooms.forEach { r -> val l = lasts[r.key]; val m = l?.lastOrNull()
+            add(CEntry(r.key, r.title, 1, ChatApi.groupImg(r.key), true, Route("room", r.key, r.title), m?.ts ?: 0L,
+                m?.let { (if (it.uid == a.uid) "أنت: " else it.name.split(" ").take(2).joinToString(" ") + ": ") + ChatApi.preview(it) } ?: r.sub, unreadOf(r.key, l))) }
+        chs.forEach { ch ->
+            val posts = Store.recs.filter { it.k == "cp" && it.s("ch") == ch.id }
+            val lp = posts.maxByOrNull { it.ts }
+            val sk = "ch_" + ch.id
+            val un = if (lp == null) 0 else if (!ChatSeen.has(ctx, sk)) { ChatSeen.mark(ctx, sk, lp.ts); 0 } else posts.count { it.ts > ChatSeen.get(ctx, sk) }
+            add(CEntry(sk, ch.s("cn"), 2, ch.s("img"), false, Route("chan", ch.id, ch.s("cn")), lp?.ts ?: ch.ts,
+                lp?.let { it.s("t").ifEmpty { if (it.s("q").isNotEmpty()) "استفتاء: " + it.s("q") else if (it.s("img").isNotEmpty()) "صورة" else "منشور" } } ?: listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), un))
         }
-        if (chs.isNotEmpty() && (f == 0 || f == 2)) {
-            SecLabel("القنوات")
-            ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
+        dms.forEach { d -> val l = lasts[d.first]; val m = l?.lastOrNull()
+            add(CEntry(d.first, d.second, 3, "", d.first.contains("admin") && a.role != "admin", Route("room", d.first, d.second), m?.ts ?: 0L,
+                m?.let { (if (it.uid == a.uid) "أنت: " else "") + ChatApi.preview(it) } ?: d.third, unreadOf(d.first, l), uid = m?.let { if (it.uid != a.uid) it.uid else "" } ?: "")) }
+    }.filter { e -> (f == 0 || e.kind == f) && (q.isBlank() || e.title.contains(q.trim()) || e.prev.contains(q.trim())) }
+        .sortedByDescending { it.ts }
+    Box(Modifier.fillMaxSize()) {
+        Scroll {
+            BigHead("المحادثات", back = back, action = { CircleBtn(Ic.search, "بحث") { search = !search; if (!search) q = "" } })
+            if (search) SearchBar(q, { q = it }, "ابحث بالمحادثات")
+            SegTabs(listOf("الكل", "الكروبات", "القنوات", "الخاص"), f) { f = it }
+            Column {
+                entries.forEachIndexed { i, e ->
+                    ChatListRow(e.title, e.prev, shortWhen(if (e.kind == 2 || lasts.containsKey(e.key)) e.ts else 0L), e.unread, avatar = {
+                        if (e.kind == 3 && e.uid.isNotEmpty()) Box(Modifier.size(56.dp)) { UserAvatar(e.uid, e.title, 56.dp); KindAvatarBadge(Ic.lock) }
+                        else KindAvatar(e.img, e.title, when (e.kind) { 1 -> Ic.users; 2 -> Ic.mega; else -> Ic.lock }, 56.dp, logo = e.logo)
+                    }, divider = i < entries.lastIndex) { nav.go(e.route) }
+                }
+                if (entries.isEmpty()) Empty(if (q.isNotBlank()) "ما لكيت محادثة بهذا الاسم" else if (f == 3) "ما راسلت أحد بعد. اضغط «رسالة جديدة» وابدأ" else "لا توجد محادثات")
+            }
+            Spacer(Modifier.height(60.dp))
         }
-        if (f == 0 || f == 3) SecLabel("الخاص")
-        if (f == 0 || f == 3) ListCard(listOf(Row3("المحادثات الخاصة", Ic.chat, 5, if (a.role == "admin") "الأشخاص اللي راسلتهم" else if (a.role == "teacher") "المدرّسين والإدارة والدعم" else "مدرّسو صفك والإدارة والدعم") { nav.go(Route("dms")) }))
+        FabPill("رسالة جديدة", Ic.edit, Modifier.align(Alignment.BottomEnd).padding(start = 18.dp, end = 18.dp, bottom = if (back == null) 96.dp else 24.dp).navigationBarsPadding()) { nav.go(Route("dms")) }
+    }
+}
+
+/** علامة النوع الصغيرة فوق صورة شخص */
+@Composable
+fun BoxScope.KindAvatarBadge(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val p = P
+    Box(Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(22.dp).clip(CircleShape).background(p.w1).padding(2.dp).clip(CircleShape).background(p.gl2), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = p.tx, modifier = Modifier.size(12.dp))
     }
 }
 
 @Composable
 fun PrivateChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
-    val c = LocalContext.current
+    val c = LocalContext.current; val p = P
     var people by remember { mutableStateOf<List<JSONObject>?>(null) }
-    var dms by remember { mutableStateOf<List<String>>(emptyList()) }
+    var adms by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            if (a.role == "admin") { dms = ChatApi.adminDms(c); people = accountsAll(c) ?: emptyList() }
-            else {
-                val all = Net.obj(Net.get(c, "accounts", "?orderBy=%22role%22&equalTo=%22teacher%22") ?: Net.get(c, "accounts"))
-                people = all?.let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }?.filter {
-                    it.optString("role") == "teacher" && !it.optBoolean("kicked") && (it.opt("createdAt")?.toString() ?: "") != a.uid &&
-                        (a.role == "teacher" || it.optString("grade").isEmpty() || teacherGrades(it).any { tg -> tg.contains(if (a.role == "parent") (Store.school?.students?.firstOrNull { s -> Match.sameStudentName(s.name, a.child) }?.grade ?: a.grade) else a.grade) })
-                } ?: emptyList()
-            }
+            if (a.role == "admin") { adms = ChatApi.adminDms(c).map { it.removePrefix("g") }; people = accountsAll(c) ?: emptyList() }
+            else people = try { dmPeople(c, a) } catch (_: Throwable) { emptyList() }
         }
     }
-    /* غرف المراسلة المتاحة لغير الإدارة: الإدارة + الدعم + المدرّسين */
-    val cands = remember(people) { buildList {
-        add(Triple(ChatApi.dmKey(a, "admin"), "إدارة المدرسة", "مراسلة خاصة مع الإدارة"))
-        add(Triple("dsup_" + a.uid, "الدعم", "مشكلة بالتطبيق أو بحسابك"))
-        people?.sortedBy { it.optString("name") }?.forEach { t ->
-            val other = t.opt("createdAt")?.toString() ?: t.optString("name")
-            add(Triple(ChatApi.dmKey(a, other), t.optString("name"), listOf(t.optString("subject"), gradeName(t.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ")))
-        }
-    } }
-    /* آخر رسالة لكل شخص راسلته (فحص موازي خفيف: رسالة وحدة لكل غرفة) */
-    var talked by remember { mutableStateOf<Map<String, Msg>?>(null) }
-    LaunchedEffect(people) {
-        if (a.role == "admin" || people == null) return@LaunchedEffect
-        talked = withContext(Dispatchers.IO) {
-            val out = HashMap<String, Msg>()
-            cands.chunked(8).forEach { part ->
-                kotlinx.coroutines.coroutineScope {
-                    part.map { k -> async { val m = try { ChatApi.load(c, k.first, 1)?.lastOrNull() } catch (_: Throwable) { null }; if (m != null) synchronized(out) { out[k.first] = m } } }.forEach { it.join() }
-                }
-            }
-            out.toMap()
+    val cands = remember(people, adms) { if (a.role == "admin") adms.map { k -> val t = adminDmTitle(k, people); Triple(k, t.first, t.second) } else dmCands(a, people) }
+    /* آخر الرسائل لكل محادثة (حتى نعرف منو راسلته، والوقت وعدد الجديدة) */
+    var talked by remember { mutableStateOf<Map<String, List<Msg>>?>(null) }
+    LaunchedEffect(cands) {
+        if (people == null) return@LaunchedEffect
+        talked = withContext(Dispatchers.IO) { val one = loadLasts(c, cands.map { it.first }, 1); loadLasts(c, cands.filter { one.containsKey(it.first) }.map { it.first }, 15) }
+    }
+    var q by remember { mutableStateOf("") }
+    fun hit(t: Triple<String, String, String>) = q.isBlank() || t.second.contains(q.trim()) || t.third.contains(q.trim())
+    @Composable fun av(k: Triple<String, String, String>, i: Int, uid: String) {
+        when {
+            k.first.startsWith("dsup_") && a.role != "admin" -> Badge(Ic.help, Color.Unspecified, Color.Unspecified, 52.dp)
+            k.first.contains("admin") && a.role != "admin" -> Badge(Ic.shield, Color.Unspecified, Color.Unspecified, 52.dp)
+            uid.isNotEmpty() -> UserAvatar(uid, k.second, 52.dp)
+            else -> Avatar("", k.second, 52.dp, logo = false)
         }
     }
     Scroll {
-        PageHead("المحادثات الخاصة", "", back)
-        if (a.role == "admin") {
-            val p = people
-            if (p == null) Empty("جاري التحميل...")
-            else if (dms.isEmpty()) Empty("لا توجد محادثات خاصة. تقدر تراسل أي شخص من «حسابات المستخدمين»")
-            else ListCard(dms.mapIndexed { i, k ->
-                val other = if (k.startsWith("dsup_")) k.removePrefix("dsup_") else k.removePrefix("d").split("~").firstOrNull { it != "admin" } ?: ""
-                val acc = p.firstOrNull { (it.opt("createdAt")?.toString() ?: "") == other }
-                val nm = (acc?.optString("name") ?: "مستخدم") + (if (k.startsWith("dsup_")) " · الدعم" else "")
-                Row3(nm, Ic.user, i + 2, acc?.let { x -> listOf(x.optString("role").let { r -> when (r) { "student" -> "طالب"; "teacher" -> "مدرّس"; "parent" -> "ولي أمر"; else -> "" } }, gradeName(x.optString("grade"))).filter { it.isNotEmpty() }.joinToString(" · ") } ?: "") { nav.go(Route("room", k, nm)) }
-            })
-        } else {
-            val tk = talked
-            val mine = cands.filter { tk?.containsKey(it.first) == true }.sortedByDescending { tk!![it.first]!!.ts }
-            T("محادثاتك", 19.sp, FontWeight.ExtraBold)
-            if (tk == null) Empty("جاري تحميل محادثاتك...")
-            else if (mine.isEmpty()) Empty("ما راسلت أحد بعد. اختر شخصاً من القائمة تحت لبدء محادثة")
-            else ListCard(mine.mapIndexed { i, k -> val m = tk[k.first]!!
-                Row3(k.second, if (k.first.startsWith("dsup_")) Ic.info else Ic.user, i, (if (m.uid == a.uid) "أنت: " else "") + ChatApi.preview(m), trailing = { T(fmtTime(m.ts), 12.sp, FontWeight.Bold, P.tx3) }) { nav.go(Route("room", k.first, k.second)) } })
-            T(if (a.role == "teacher") "مراسلة جديدة · المدرّسين والإدارة" else "مراسلة جديدة · المدرّسين والإدارة", 19.sp, FontWeight.ExtraBold)
-            val rows = cands.mapIndexed { i, k -> Row3(k.second, when { k.first.startsWith("dsup_") -> Ic.info; i == 0 -> Ic.shield; else -> Ic.teacher }, i, k.third) { nav.go(Route("room", k.first, k.second)) } }.toMutableList()
-            if (a.role == "student") rows.add(0, Row3("محادثة الأصدقاء", Ic.users, 4, "طلاب " + gradeName(a.grade)) { nav.go(Route("friends")) })
-            val p = people
+        BigHead("المحادثات الخاصة", if (a.role == "admin") "الأشخاص اللي راسلوا الإدارة أو الدعم" else "راسل مدرّسك أو الإدارة أو الدعم مباشرة", back)
+        SearchBar(q, { q = it }, "ابحث عن شخص")
+        val tk = talked
+        val mine = cands.filter { tk?.containsKey(it.first) == true && hit(it) }.sortedByDescending { tk!![it.first]!!.last().ts }
+        SecLabel("محادثاتك")
+        if (people == null || tk == null) Empty("جاري تحميل محادثاتك...")
+        else if (mine.isEmpty()) Empty(if (q.isNotBlank()) "ما لكيت أحد بهذا الاسم" else if (a.role == "admin") "لا توجد محادثات خاصة. تقدر تراسل أي شخص من «حسابات المستخدمين»" else "ما راسلت أحد بعد. اختر شخصاً من تحت وابدأ")
+        else Glass(Modifier.fillMaxWidth(), pad = 8.dp) {
+            mine.forEachIndexed { i, k -> val l = tk[k.first]!!; val m = l.last()
+                ChatListRow(k.second, (if (m.uid == a.uid) "أنت: " else "") + ChatApi.preview(m), shortWhen(m.ts), ChatSeen.unread(c, k.first, l, a.uid),
+                    avatar = { av(k, i, l.lastOrNull { it.uid != a.uid }?.uid ?: "") }, divider = i < mine.lastIndex) { nav.go(Route("room", k.first, k.second)) }
+            }
+        }
+        if (a.role != "admin") {
+            SecLabel("ابدأ محادثة جديدة")
+            val rows = cands.filter { hit(it) }.mapIndexed { i, k -> Row3(k.second, when { k.first.startsWith("dsup_") -> Ic.help; i == 0 -> Ic.shield; else -> Ic.teacher }, i, k.third) { nav.go(Route("room", k.first, k.second)) } }.toMutableList()
+            if (a.role == "student" && (q.isBlank() || "محادثة الأصدقاء".contains(q.trim()))) rows.add(minOf(2, rows.size), Row3("محادثة الأصدقاء", Ic.users, 4, "طلاب " + gradeName(a.grade)) { nav.go(Route("friends")) })
             ListCard(rows)
-            if (p == null) Empty("جاري تحميل المدرّسين...")
+            if (people == null) Empty("جاري تحميل المدرّسين...")
         }
     }
 }
@@ -345,6 +427,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     LaunchedEffect(atBottom) { if (atBottom) seen = count }
     val unread = (count - seen).coerceAtLeast(0)
     val canPoll = a.role == "teacher" || a.role == "admin"
+    LaunchedEffect(msgs) { msgs?.maxOfOrNull { it.ts }?.let { ChatSeen.mark(c, room, it) } }
     val chatSt = remember(room) { ChatStyle.load(c, room) }
     val dm = room.startsWith("d")
     /* البصمة: بالخاص للجميع، وبالكروبات للإدارة والمدرسين فقط */
@@ -354,20 +437,21 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     fun openInfo() { if (!dm) AppState.open = "nav" to "ginfo:$room" else if (other.isNotEmpty() && other != "admin") AppState.open = "nav" to "user:$other\u0001$title" }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         /* ---- الرأس: صورة + اسم + عدد الأعضاء، والضغط يفتح معلومات الكروب ---- */
-        Row(Modifier.fillMaxWidth().background(if (p.dark) Color(0xF2201B18) else Color(0xF7FFFCF7)).padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).tap { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(24.dp)) }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).tap { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 42.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 42.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم" || other == "admin")
-                Spacer(Modifier.width(10.dp))
+        Row(Modifier.fillMaxWidth().background(p.gl).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackCircle { back() }
+            Spacer(Modifier.width(8.dp))
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).tap { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 48.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 48.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم" || other == "admin")
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    T(title, 16.5.sp, FontWeight.ExtraBold, lines = 1)
+                    T(title, 18.sp, FontWeight.ExtraBold, lines = 1)
                     T(if (dm) (if (room.startsWith("dsup_")) "فريق الدعم · يرد بأقرب وقت" else "محادثة خاصة") else if (msgs == null) "جاري التحميل..." else "${GroupMeta.members(room).takeIf { it > 0 }?.let { cnt(it, "عضو", "أعضاء") } ?: cnt(msgs?.map { it.uid }?.distinct()?.size ?: 0, "مشارك", "مشاركين")} · اضغط لمعلومات الكروب",
                         12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                 }
             }
-            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).tap { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
-            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).tap { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = p.acc, modifier = Modifier.size(22.dp)) }
-            if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).tap { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
+            if (Call.canCall(room, a) && other.isNotEmpty()) { Spacer(Modifier.width(6.dp)); CircleBtn(Ic.phone, "اتصال صوتي", tinted = true) { Call.start(c, room, title, other) } }
+            if (GCall.canStart(room, a)) { Spacer(Modifier.width(6.dp)); CircleBtn(Ic.video, "بدء درس مباشر", tinted = true) { GCall.start(c, a, room) } }
+            if (!dm) { Spacer(Modifier.width(6.dp)); CircleBtn(Ic.info, "معلومات الكروب") { openInfo() } }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         LiveBanner(a, room)
@@ -375,10 +459,10 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
           CompositionLocalProvider(LocalChatSt provides chatSt) {
             val m = shown
             if (m == null || m.isEmpty()) Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Column(Modifier.clip(RoundedCornerShape(24.dp)).background(p.gl2).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (m != null && err.isEmpty()) { if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 64.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 64.dp, logo = true); Spacer(Modifier.height(10.dp)) }
-                    T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد" }, 15.sp, FontWeight.ExtraBold, align = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (m != null && err.isEmpty()) T("أرسل أول رسالة وابدأ المحادثة", 13.5.sp, FontWeight.SemiBold, p.tx2)
+                Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (m != null && err.isEmpty()) { if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 96.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 96.dp, logo = !dm || other == "admin"); Spacer(Modifier.height(16.dp)) }
+                    T(err.ifEmpty { if (m == null) "جاري التحميل..." else "لا توجد رسائل بعد" }, 19.sp, FontWeight.ExtraBold, align = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (m != null && err.isEmpty()) T("أرسل أول رسالة وابدأ المحادثة", 14.5.sp, FontWeight.SemiBold, p.tx2, align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             } else LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 12.dp)) {
                 itemsIndexed(m, key = { _, x -> x.id.toString() + x.ts }) { i, msg ->
@@ -404,7 +488,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             }
             /* زر النزول لآخر رسالة مع عدد الرسائل الجديدة */
             if (!atBottom && count > 0) Box(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                Box(Modifier.size(46.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(if (p.dark) Color(0xFF2A2420) else Color.White).tap { scope.launch { list.animateScrollToItem(count - 1) } }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(p.gl2).tap { scope.launch { list.animateScrollToItem(count - 1) } }, contentAlignment = Alignment.Center) {
                     Icon(Ic.down2, "آخر رسالة", tint = p.tx, modifier = Modifier.size(24.dp))
                 }
                 if (unread > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp).clip(RoundedCornerShape(50)).background(p.accB).padding(horizontal = 7.dp, vertical = 1.dp)) { T(if (unread > 99) "99+" else "$unread", 11.sp, FontWeight.ExtraBold, Color.White) }
@@ -429,14 +513,14 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 T("● جاري التسجيل  ${recSecs / 60}:${"%02d".format(java.util.Locale.US, recSecs % 60)}", 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B))
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).tap {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(p.acc).tap {
                 val r = Recorder.stop(true); recOn = false; val rp = replyTo
                 if (r == null) err = "التسجيل قصير جداً" else scope.launch { err = "جاري إرسال الرسالة الصوتية..."; replyTo = null; added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", aud = r.first, ad = r.second, rp = rp) }) }
-            }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
-        } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+            }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = p.onAcc, modifier = Modifier.size(22.dp)) }
+        } else Row(Modifier.fillMaxWidth().background(p.gl).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
             /* ---- شريط الكتابة: حقل دائري فيه زر المرفقات، وزر إرسال/مايك ---- */
             val sh = RoundedCornerShape(26.dp)
-            Row(Modifier.weight(1f).heightIn(min = 52.dp).shadow(3.dp, sh).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color.White).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).heightIn(min = 56.dp).clip(sh).background(p.gl2).border(1.dp, p.glb, sh).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) T("اكتب رسالة...", 15.sp, FontWeight.SemiBold, p.tx3)
                     BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(p.acc),
@@ -446,7 +530,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 if (text.isEmpty() && !rules.noImg) Box(Modifier.size(44.dp).clip(CircleShape).tap { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
             }
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).tap {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(p.acc).tap {
                 val t = text.trim()
                 if (t.isEmpty()) {
                     if (!canVoice) return@tap
@@ -459,7 +543,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     val sent = withContext(Dispatchers.IO) { ChatApi.send(c, room, a, t, rp = rp) }
                     if (sent == null) { text = t; replyTo = rp; err = "ما انرسلت الرسالة، حاول مرة ثانية" } else added(sent)
                 }
-            }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank() && canVoice) Ic.mic else Ic.send, if (text.isBlank() && canVoice) "تسجيل صوت" else "إرسال", tint = if (text.isBlank() && !canVoice) Color(0x99FFFFFF) else Color.White, modifier = Modifier.size(22.dp)) }
+            }, contentAlignment = Alignment.Center) { Icon(if (text.isBlank() && canVoice) Ic.mic else Ic.send, if (text.isBlank() && canVoice) "تسجيل صوت" else "إرسال", tint = if (text.isBlank() && !canVoice) p.onAcc.copy(alpha = .6f) else p.onAcc, modifier = Modifier.size(24.dp)) }
         }
     }
     if (capImg.isNotEmpty()) FormSheet("إرسال صورة", { capImg = "" }) {
@@ -524,7 +608,7 @@ fun DateChip(ts: Long) {
     val p = P; val now = System.currentTimeMillis()
     val l = when (dayKey(ts)) { dayKey(now) -> "اليوم"; dayKey(now - 86_400_000L) -> "أمس"; else -> fmtDayMonth(ts) }
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.clip(RoundedCornerShape(50)).background(if (p.dark) Color(0xCC2A2420) else Color(0xE6FFFFFF)).padding(horizontal = 14.dp, vertical = 4.dp)) { T(l, 12.5.sp, FontWeight.ExtraBold, p.tx2) }
+        Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 4.dp)) { T(l, 13.sp, FontWeight.ExtraBold, p.tx2) }
     }
 }
 
@@ -535,16 +619,16 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
            onReply: (() -> Unit)? = null, onJump: (Long) -> Unit = {}, onUser: (String, String) -> Unit = { _, _ -> }, onLong: () -> Unit = {}) {
     val p = P; val st = LocalChatSt.current
     if (m.call.isNotEmpty()) { CallLog(m, me); return }
-    val big = 20.dp; val small = 6.dp; val tail = 3.dp
+    val big = 22.dp; val small = 8.dp; val tail = 6.dp
     /* RTL: start = يمين. رسائلي على اليمين وذيلها تحت يمين */
     val sh = if (me) RoundedCornerShape(topStart = if (first) big else small, topEnd = big, bottomEnd = big, bottomStart = if (last) tail else small)
              else RoundedCornerShape(topStart = big, topEnd = if (first) big else small, bottomEnd = if (last) tail else small, bottomStart = big)
     val bubC = if (me && st.bub != 0L) Color(st.bub) else null
     val lightBub = bubC != null && (bubC.red * .3f + bubC.green * .59f + bubC.blue * .11f) > .6f
     val onMe = me && !lightBub
-    val fg = if (st.tx != 0L) Color(st.tx) else if (me) (if (lightBub) Color(0xFF16213A) else Color.White) else p.tx
-    val sub = if (onMe) Color(0xD9FFFFFF) else p.tx3
-    val otherBg = if (p.dark) Color(0xFF2A2420) else Color.White
+    val fg = if (st.tx != 0L) Color(st.tx) else if (me) (if (lightBub) Color(0xFF16213A) else p.onAcc) else p.tx
+    val sub = if (onMe) p.onAcc.copy(alpha = .72f) else p.tx3
+    val otherBg = p.gl2
     var dx by remember(m.id) { mutableFloatStateOf(0f) }
     val dens = androidx.compose.ui.platform.LocalDensity.current
     val lim = with(dens) { 72.dp.toPx() }
@@ -556,19 +640,19 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             Icon(Ic.reply, null, tint = p.acc, modifier = Modifier.size(18.dp))
         }
     Row(Modifier.fillMaxWidth().graphicsLayer(translationX = dx), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.widthIn(min = 64.dp, max = 300.dp).shadow(if (me) 0.dp else 1.dp, sh, clip = false).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
-            .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 4.dp)) {
+        Column(Modifier.widthIn(min = 64.dp, max = 300.dp).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
+            .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.acc) else Modifier.background(otherBg).border(1.dp, p.glb, sh)).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 6.dp)) {
             if (!me && group && first) Row(Modifier.tap { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
                 T(m.name, 14.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
                 if (m.role == "admin" || (m.role == "teacher" && isVer(m.name))) { Spacer(Modifier.width(4.dp)); VBadge(14.dp) }
                 if (m.role == "teacher" || m.role == "admin") { Spacer(Modifier.width(6.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(nameColor(m.uid).copy(alpha = .14f)).padding(horizontal = 7.dp)) { T(if (m.role == "admin") "الإدارة" else "مدرّس", 10.5.sp, FontWeight.ExtraBold, nameColor(m.uid)) } }
             }
             if (m.rpId != 0L && !m.deleted) {
-                Row(Modifier.padding(top = 3.dp, bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .09f)).tap { onJump(m.rpId) }.height(IntrinsicSize.Min)) {
-                    Box(Modifier.width(3.dp).fillMaxHeight().background(if (onMe) Color.White else p.acc))
+                Row(Modifier.padding(top = 3.dp, bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(if (onMe) p.onAcc.copy(alpha = .14f) else p.acc.copy(alpha = .09f)).tap { onJump(m.rpId) }.height(IntrinsicSize.Min)) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(if (onMe) p.onAcc else p.acc))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        T(m.rpN, 13.5.sp, FontWeight.ExtraBold, if (onMe) Color.White else p.acc, lines = 1)
-                        T(m.rpT, 13.5.sp, FontWeight.SemiBold, if (onMe) Color(0xDDFFFFFF) else p.tx2, lines = 1)
+                        T(m.rpN, 13.5.sp, FontWeight.ExtraBold, if (onMe) p.onAcc else p.acc, lines = 1)
+                        T(m.rpT, 13.5.sp, FontWeight.SemiBold, if (onMe) p.onAcc.copy(alpha = .85f) else p.tx2, lines = 1)
                     }
                 }
             }
@@ -582,8 +666,8 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 T("سؤال · " + cnt(tot, "صوت", "أصوات") + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, sub)
                 m.opts.forEachIndexed { i, t ->
                     val n = votes.values.count { it == i }; val pc = if (tot > 0) n * 100 / tot else 0
-                    Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.tap { onVote(i) } else Modifier)) {
-                        Box(Modifier.matchParentSize()) { if (pc > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(pc / 100f).background(if (onMe) Color(0x33FFFFFF) else p.acc.copy(alpha = .18f))) }
+                    Box(Modifier.padding(top = 8.dp).widthIn(min = 230.dp).clip(RoundedCornerShape(50)).background(if (onMe) p.onAcc.copy(alpha = .12f) else p.field).then(if (onVote != null) Modifier.tap { onVote(i) } else Modifier)) {
+                        Box(Modifier.matchParentSize()) { if (pc > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(pc / 100f).background(if (onMe) p.onAcc.copy(alpha = .2f) else p.acc.copy(alpha = .18f))) }
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             T((if (mine == i) "✓ " else "") + t, 15.5.sp, FontWeight.Bold, fg, Modifier.weight(1f)); T("$n ($pc%)", 12.5.sp, FontWeight.Bold, sub)
                         }
@@ -593,7 +677,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             }
             if (m.pfU.isNotEmpty()) {
                 /* بطاقة حساب مُشارك: تنضغط وتفتح ملف الشخص */
-                Row(Modifier.padding(top = 4.dp, bottom = 2.dp).widthIn(min = 210.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .08f)).tap { onUser(m.pfU, m.pfN) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = 4.dp, bottom = 2.dp).widthIn(min = 210.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) p.onAcc.copy(alpha = .14f) else p.acc.copy(alpha = .08f)).tap { onUser(m.pfU, m.pfN) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     UserAvatar(m.pfU, m.pfN, 44.dp); Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f, fill = false)) {
                         T(m.pfN, 15.sp, FontWeight.ExtraBold, fg, lines = 1)
@@ -609,7 +693,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
             }
             if (!m.deleted && m.text.isNotEmpty() && m.pfU.isEmpty()) TextWithMeta({ cb -> LinkText(m.text, (st.fs + 1).sp, if (st.bold) FontWeight.ExtraBold else FontWeight.Normal, fg, big = true,
-                link = if (onMe) Color.White else Color(0xFF1F7AE0), onLong = onLong, lh = 1.4f, onLayout = cb) }, meta)
+                link = if (onMe) p.onAcc else p.acc, onLong = onLong, lh = 1.4f, onLayout = cb) }, meta)
             else Box(Modifier.align(Alignment.End)) { meta() }
         }
         if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) Box(Modifier.clip(CircleShape).tap { onUser(m.uid, m.name) }) { UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") } else Spacer(Modifier.width(34.dp)) }
