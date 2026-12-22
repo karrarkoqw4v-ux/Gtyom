@@ -414,11 +414,7 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T(name, 24.sp, FontWeight.ExtraBold, lines = 2, align = TextAlign.Center, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(6.dp)); VBadge(22.dp)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                T("${s?.students?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.students?.size ?: 0) in 3..10) "طلاب" else "طالب") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
-                T("${s?.teachers?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.teachers?.size ?: 0) in 3..10) "مدرّسين" else "مدرّس") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
-                T("${posts.size}", 15.sp, FontWeight.ExtraBold); T(" " + (if (posts.size in 3..10) "منشورات" else "منشور"), 15.sp, FontWeight.SemiBold, p.tx2)
-            }
+            T(cnt(s?.students?.size ?: 0, "طالب", "طلاب") + " · " + cnt(s?.teachers?.size ?: 0, "مدرّس", "مدرّسين") + " · " + cnt(posts.size, "منشور", "منشورات"), 14.5.sp, FontWeight.SemiBold, p.tx2, align = TextAlign.Center)
             
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

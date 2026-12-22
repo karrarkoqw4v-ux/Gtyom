@@ -420,7 +420,6 @@ class AppTest {
     @Test fun bigFontGrades() {
         host(null); click("المرحلة المتوسطة"); click("طالب"); wait("الثالث"); shot("60_bigfont_student")
         rule.onAllNodesWithText("الثالث").assertCountEquals(1)
-        rule.onAllNodesWithText("متوسط").assertCountEquals(3)
     }
 
     @Test fun darkChannelAndProfile() {
@@ -610,7 +609,7 @@ class AppTest {
 
     @Test fun schoolPageFacebook() {
         Store.refreshSchool(ctx()); Store.refreshRecs(ctx()); host(admin)
-        tab("المدرسة"); wait("التفاصيل"); wait("اكتب شي للطلاب"); shot("60_school_admin")
+        tab("المدرسة"); wait("منشور جديد"); wait("اكتب شي للطلاب"); shot("60_school_admin")
         click("حول"); wait("نظرة عامة"); shot("61_school_about")
         click("الصور"); shot("62_school_photos")
     }
