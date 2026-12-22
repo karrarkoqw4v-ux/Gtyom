@@ -49,8 +49,8 @@ object Store {
     fun logout(c: Context) = prefs(c).edit().remove("acc").apply()
 
     var dark: Boolean = false
-    fun loadTheme(c: Context) { dark = prefs(c).getBoolean("dark", false) }
-    fun setDark(c: Context, v: Boolean) { dark = v; prefs(c).edit().putBoolean("dark", v).apply() }
+    fun loadTheme(c: Context) { dark = prefs(c).getBoolean("dark2", true) }   // التصميم الجديد داكن افتراضياً، ويتغير من الإعدادات
+    fun setDark(c: Context, v: Boolean) { dark = v; prefs(c).edit().putBoolean("dark2", v).apply() }
 
     // ===== بيانات المدرسة =====
     @Volatile var school: School? = null

@@ -190,25 +190,25 @@ fun Scroll(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
-    val p = P; val sh = RoundedCornerShape(30.dp)
-    /* تلاشي ناعم خلف الشريط (تحته بالترتيب) حتى ما تبين الكتابة من ورا الشريط؛ الشريط نفسه فوقه وبنفس شكله */
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().height(104.dp)
-        .background(Brush.verticalGradient(listOf(Color.Transparent, p.w1.copy(alpha = .9f), p.w1))))
-    Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 68.dp)
-        .shadow(18.dp, sh, spotColor = Color(0x33000000)).clip(sh).background(if (p.dark) Color(0xFF2A2420) else Color(0xFFFFFAF3)).border(1.dp, p.glb, sh)
-        .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        tabs.forEachIndexed { i, t ->
-            val on = i == sel
-            val src = remember { MutableInteractionSource() }
-            val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .88f)
-            val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
-            Column(Modifier.weight(1f).padding(vertical = 8.dp).clickable(src, null) { if (!on) hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onSel(i) },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(Modifier.size(width = 54.dp, height = 32.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(RoundedCornerShape(16.dp))
-                    .then(if (on) Modifier.background(p.accB) else if (pressed) Modifier.background(p.sep) else Modifier), contentAlignment = Alignment.Center) {
-                    Icon(t.icon, t.label, tint = if (on) Color.White else p.tx2, modifier = Modifier.size(21.dp))
+    val p = P
+    /* شريط سفلي ثابت بأسلوب Duet: خط رفيع بالأعلى، أيقونة وتحتها الاسم، والمختار داخل كبسولة */
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(if (p.dark) Color(0xFF262624) else Color(0xFFFFFFFF))) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.glb))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 68.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            tabs.forEachIndexed { i, t ->
+                val on = i == sel
+                val src = remember { MutableInteractionSource() }
+                val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .88f)
+                val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
+                Column(Modifier.weight(1f).padding(vertical = 8.dp).clickable(src, null) { if (!on) hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onSel(i) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Box(Modifier.size(width = 56.dp, height = 32.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(RoundedCornerShape(16.dp))
+                        .then(if (on) Modifier.background(p.acc.copy(alpha = if (p.dark) .18f else .14f)) else if (pressed) Modifier.background(p.sep) else Modifier), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, t.label, tint = if (on) p.acc else p.tx2, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1, align = TextAlign.Center)
                 }
-                T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1, align = TextAlign.Center)
             }
         }
     }
@@ -225,22 +225,18 @@ fun greet(): String { val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); 
 fun Home(a: Account, nav: Nav) {
     val p = P
     val grade = a.grade
+    var week by remember { mutableStateOf(false) }
     Scroll {
+        // ترويسة بأسلوب Duet: ترحيب كبير + زر الإشعارات
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(p.accB).tap { nav.go(Route("account")) }, contentAlignment = Alignment.Center) {
-                T(a.first.take(1), 19.sp, FontWeight.ExtraBold, Color.White)
+            Column(Modifier.weight(1f)) {
+                T(greet().trimEnd('،', ','), 14.sp, FontWeight.SemiBold, p.tx2)
+                T("أهلاً، " + a.first, 28.sp, FontWeight.ExtraBold, lh = 38.sp)
+                if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 13.sp, FontWeight.SemiBold, p.tx2)
             }
-            Spacer(Modifier.weight(1f))
             Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).tap { nav.go(Route("anns")) }, contentAlignment = Alignment.Center) {
-                Icon(Ic.bell, "الإعلانات", tint = p.tx, modifier = Modifier.size(22.dp))
+                Icon(Ic.bell, "الإشعارات", tint = p.tx, modifier = Modifier.size(22.dp))
             }
-        }
-        Column {
-            T(greet(), 32.sp, FontWeight.ExtraBold, lh = 42.sp)
-            T(a.first, 32.sp, FontWeight.ExtraBold, p.acc, lh = 42.sp)
-            T(todayName() + " · " + a.roleName + (if (grade.isNotEmpty()) " · " + gradeName(grade) else "") + (if (a.role == "teacher" && a.subject.isNotEmpty()) " · " + a.subject else ""),
-                15.sp, FontWeight.SemiBold, p.tx2)
-            if (a.role == "parent" && a.child.isNotEmpty()) T("ولي أمر الطالب: " + a.child, 14.sp, FontWeight.SemiBold, p.tx2)
         }
         Remote.banner?.let { (bt, bd) -> Glass(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -260,28 +256,104 @@ fun Home(a: Account, nav: Nav) {
                 }
             }
         }
-        TodayCard(grade, nav)
-        val tiles = when (a.role) {
-            "teacher" -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("التحاضير", Ic.clip, "plans"), Triple("الدرجات", Ic.star, "grades"),
-                Triple("الغيابات", Ic.absent, "absence"), Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
-            else -> listOf(Triple("الجدول", Ic.cal, "sched"), Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"),
-                Triple("الإعلانات", Ic.mega, "anns"), Triple("المحادثات", Ic.chat, "chats"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school")) + (if (a.role == "student") listOf(Triple("الدراسة الإلكترونية", Ic.cap, "elearn")) else emptyList())
+        // اليوم / هذا الأسبوع
+        DaySwitch(week) { week = it }
+        // أزرار سريعة دائرية (بدون تكرار أزرار الشريط السفلي)
+        val quick = when (a.role) {
+            "teacher" -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
+            else -> listOf(Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
+        }.filter { it.third !in Remote.hide }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            quick.forEach { q -> RoundAction(q.first, q.second, Modifier.weight(1f)) { nav.go(Route(q.third)) } }
         }
-        tiles.filter { it.third !in Remote.hide }.chunked(2).forEachIndexed { ri, row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEachIndexed { ci, t ->
-                    val ti = Tints[(ri * 2 + ci) % Tints.size]
-                    Glass(Modifier.weight(1f).fillMaxHeight().heightIn(min = 118.dp), pad = 14.dp, onClick = { nav.go(Route(t.third)) }) {
-                        Badge(t.second, ti.first, ti.second, 44.dp); Spacer(Modifier.height(14.dp)); T(t.first, 16.sp, FontWeight.ExtraBold)
-                    }
-                }
+        T("حصص اليوم", 17.sp, FontWeight.ExtraBold)
+        if (week) WeekList(grade, nav) else TodayList(grade, nav)
+        val anns = annsFor(a)
+        AnnRow(anns.firstOrNull()?.title ?: "") { nav.go(Route("anns")) }
+    }
+}
+
+/** مفتاح اليوم / هذا الأسبوع */
+@Composable
+fun DaySwitch(week: Boolean, onSel: (Boolean) -> Unit) {
+    val p = P; val sh = RoundedCornerShape(50)
+    Row(Modifier.fillMaxWidth().height(46.dp).clip(sh).background(p.gl).border(1.dp, p.glb, sh).padding(4.dp)) {
+        listOf(false to "اليوم", true to "هذا الأسبوع").forEach { (w, lab) ->
+            val on = week == w
+            Box(Modifier.weight(1f).fillMaxHeight().clip(sh).then(if (on) Modifier.background(p.field) else Modifier).tap { onSel(w) }, contentAlignment = Alignment.Center) {
+                T(lab, 14.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.tx else p.tx2)
             }
         }
-        val anns = annsFor(a)
-        if (anns.isNotEmpty()) {
-            T("آخر الإعلانات", 19.sp, FontWeight.ExtraBold)
-            anns.take(2).forEach { AnnCard(it) }
+    }
+}
+
+/** زر دائري مع اسمه تحته، ينضغط بنعومة */
+@Composable
+fun RoundAction(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = P
+    val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .9f)
+    val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
+    LaunchedEffect(pressed) { if (pressed) hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+    Column(modifier.clickable(src, null) { onClick() }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(60.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(CircleShape).background(if (pressed) p.field else p.gl).border(1.dp, p.glb, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = p.acc, modifier = Modifier.size(26.dp))
         }
+        Spacer(Modifier.height(8.dp))
+        T(label, 12.sp, FontWeight.Bold, p.tx2, lines = 1, align = TextAlign.Center)
+    }
+}
+
+/** صف حصة واحدة */
+@Composable
+fun LessonRow(n: Int, name: String, first: Boolean, onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(18.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(sh).background(if (first) p.field else p.gl).border(1.dp, if (first) p.acc else p.glb, sh).tap { onClick() }.padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        T(name, 16.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f), lines = 1)
+        if (first) Box(Modifier.clip(RoundedCornerShape(50)).background(p.acc).padding(horizontal = 10.dp, vertical = 2.dp)) { T("الأولى", 11.5.sp, FontWeight.ExtraBold, if (p.dark) Color(0xFF1F1E1D) else Color.White) }
+        Spacer(Modifier.width(10.dp))
+        T("الحصة $n", 13.sp, FontWeight.Bold, p.tx2)
+    }
+}
+
+@Composable
+fun TodayList(grade: String, nav: Nav) {
+    val p = P; val day = todayName()
+    val lessons = Store.school?.schedule?.get(grade)?.get(day)?.filter { it.isNotBlank() } ?: emptyList()
+    val hol = Store.school?.days?.get(day)
+    if (hol?.first == "holiday") Empty("عطلة" + (if (hol.second.isNotEmpty()) " — " + hol.second else ""))
+    else if (lessons.isEmpty()) Empty(if (day == "الجمعة" || day == "السبت") "عطلة نهاية الأسبوع" else "لا يوجد جدول منشور لهذا اليوم")
+    else lessons.forEachIndexed { i, s -> LessonRow(i + 1, s, i == 0) { nav.go(Route("sched")) } }
+}
+
+@Composable
+fun WeekList(grade: String, nav: Nav) {
+    val p = P; val today = todayName(); val sh = RoundedCornerShape(18.dp)
+    listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس").forEach { d ->
+        val ls = Store.school?.schedule?.get(grade)?.get(d)?.filter { it.isNotBlank() } ?: emptyList()
+        val on = d == today
+        Column(Modifier.fillMaxWidth().clip(sh).background(if (on) p.field else p.gl).border(1.dp, if (on) p.acc else p.glb, sh).tap { nav.go(Route("sched")) }.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(d, 16.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                T(if (ls.isEmpty()) "—" else "${ls.size} حصص", 13.sp, FontWeight.Bold, p.tx2)
+            }
+            if (ls.isNotEmpty()) T(ls.joinToString(" · "), 13.sp, FontWeight.SemiBold, p.tx2, lines = 2)
+        }
+    }
+}
+
+/** صف الإعلانات: آخر إعلان بسطر واحد */
+@Composable
+fun AnnRow(last: String, onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(50)
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(sh).background(p.gl).border(1.dp, p.glb, sh).tap { onClick() }.padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.mega, null, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            T("الإعلانات", 14.5.sp, FontWeight.ExtraBold)
+            if (last.isNotBlank()) T(last, 12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
+        }
+        Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(20.dp))
     }
 }
 

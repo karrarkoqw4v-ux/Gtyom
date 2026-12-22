@@ -55,10 +55,10 @@ val LightPal = Pal(
     Color(0x8CFFFCF7), Color(0xB8FFFCF7), Color(0xD9FFFFFF), Color(0xFF2B2420), Color(0xAD2B2420), Color(0x732B2420),
     Color(0x1A2B2420), Color(0xFFC9633F), Color(0xFFE07F58), Color(0xFFC4573A), Color(0xC7FFFCF7), Color(0xB3FFFCF7), false
 )
-val DarkPal = Pal(
-    Color(0xFF1D1A17), Color(0xFF7A3A22), Color(0xFF4A2C1D), Color(0xFF3B3226),
-    Color(0x17FFF5EB), Color(0x26FFF5EB), Color(0x33FFEBDC), Color(0xFFF6EFE6), Color(0xB8F6EFE6), Color(0x73F6EFE6),
-    Color(0x24FFF0E1), Color(0xFFEE8F68), Color(0xFFE8845C), Color(0xFFC4573A), Color(0x1AFFF5EB), Color(0x24FFF5EB), true
+val DarkPal = Pal(   // داكن بأسلوب Claude Duet: خلفية مسطحة، أسطح رمادية دافئة، لون طيني
+    Color(0xFF1F1E1D), Color(0xFF1F1E1D), Color(0xFF1F1E1D), Color(0xFF1F1E1D),
+    Color(0xFF262624), Color(0xFF2B2A28), Color(0xFF3A3936), Color(0xFFF5F4EE), Color(0xFFA6A39A), Color(0xFF85827A),
+    Color(0x1FFFFFFF), Color(0xFFE08A68), Color(0xFFE08A68), Color(0xFFD97757), Color(0xFF30302E), Color(0xFF262624), true
 )
 
 val LocalPal = staticCompositionLocalOf { LightPal }
