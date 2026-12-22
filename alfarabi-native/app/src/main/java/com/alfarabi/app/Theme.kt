@@ -135,7 +135,7 @@ fun pressScale(pressed: Boolean, to: Float = .96f): Float =
 
 /** بطاقة زجاجية */
 @Composable
-fun Glass(modifier: Modifier = Modifier, radius: Dp = 26.dp, pad: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Glass(modifier: Modifier = Modifier, radius: Dp = 22.dp, pad: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val p = P; val sh = RoundedCornerShape(radius)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState()
     val sc = pressScale(pressed && onClick != null, .975f)
@@ -162,14 +162,17 @@ private fun iconTint(i: ImageVector): Pair<Color, Color>? = when (i) {
     else -> null
 }
 
-/** أيقونة كبيرة وواضحة داخل مربع ملوّن بلون الأيقونة */
+/** أيقونة داخل دائرة بلون التطبيق الخفيف (أسلوب Claude Duet) */
 @Composable
 fun Badge(icon: ImageVector, c1: Color, c2: Color, size: Dp = 46.dp) {
-    val (a, b) = iconTint(icon) ?: (c1 to c2)
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * .30f)).background(Brush.linearGradient(listOf(a, b))), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * .66f))
+    val p = P
+    Box(Modifier.size(size).clip(CircleShape).background(p.acc.copy(alpha = if (p.dark) .16f else .13f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = p.acc, modifier = Modifier.size(size * .54f))
     }
 }
+
+/** لون الكتابة فوق لون التطبيق */
+val Pal.onAcc: Color get() = if (dark) Color(0xFF1F1E1D) else Color.White
 
 val Tints = listOf(
     Color(0xFFF2672F) to Color(0xFFD4450F), Color(0xFF3B82F6) to Color(0xFF1D4ED8), Color(0xFF16B364) to Color(0xFF0B8A47),
@@ -180,16 +183,16 @@ val Tints = listOf(
 /** زر أساسي بلون التراكوتا */
 @Composable
 fun PrimaryBtn(text: String, modifier: Modifier = Modifier, busy: Boolean = false, onClick: () -> Unit) {
-    val p = P; val sh = RoundedCornerShape(22.dp)
+    val p = P; val sh = RoundedCornerShape(50)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState()
     val sc = pressScale(pressed && !busy)
     val hap = LocalHapticFeedback.current
     LaunchedEffect(pressed) { if (pressed && !busy) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     Box(modifier.fillMaxWidth().heightIn(min = 56.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (busy) .7f else 1f }
-        .shadow(if (pressed) 4.dp else 12.dp, sh, spotColor = Color(0x55C4573A)).clip(sh).background(p.accB)
+        .clip(sh).background(p.acc)
         .drawWithContent { drawContent(); if (pressed) drawRect(Color(0x1A000000)) }
         .clickable(src, null, enabled = !busy) { onClick() }, contentAlignment = Alignment.Center) {
-        T(if (busy) "جاري التحقق..." else text, 17.sp, FontWeight.Bold, Color.White, Modifier.padding(vertical = 10.dp), TextAlign.Center)
+        T(if (busy) "جاري التحقق..." else text, 16.5.sp, FontWeight.ExtraBold, p.onAcc, Modifier.padding(vertical = 10.dp), TextAlign.Center)
     }
 }
 
@@ -205,15 +208,21 @@ fun BackCircle(onClick: () -> Unit) {
     }
 }
 
-/** ترويسة الصفحة: زر رجوع + عنوان كبير */
+/** ترويسة الصفحة: زر الرجوع والعنوان بنفس السطر، وتحتها سطر صغير */
 @Composable
 fun PageHead(title: String, sub: String = "", onBack: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp)) {
-        if (onBack != null) { BackCircle(onBack); Spacer(Modifier.height(14.dp)) }
-        T(title, 30.sp, FontWeight.ExtraBold, lh = 40.sp)
-        if (sub.isNotEmpty()) T(sub, 15.sp, FontWeight.SemiBold, P.tx2)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) { BackCircle(onBack); Spacer(Modifier.width(12.dp)) }
+            T(title, 25.sp, FontWeight.ExtraBold, lh = 34.sp, modifier = Modifier.weight(1f))
+        }
+        if (sub.isNotEmpty()) { Spacer(Modifier.height(4.dp)); T(sub, 14.sp, FontWeight.SemiBold, P.tx2) }
     }
 }
+
+/** عنوان قسم صغير فوق مجموعة أزرار */
+@Composable
+fun SecLabel(text: String) { T(text, 14.sp, FontWeight.ExtraBold, P.tx2, Modifier.padding(top = 6.dp, start = 4.dp)) }
 
 @Composable
 fun Empty(text: String) {
@@ -233,11 +242,11 @@ fun LoadFail(retry: () -> Unit) {
 fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(50)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .94f)
-    Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.heightIn(min = 40.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh))
+    Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.heightIn(min = 40.dp).clip(sh).then(if (on) Modifier.background(p.acc) else Modifier.background(p.gl).border(1.dp, p.glb, sh))
         .drawWithContent { drawContent(); if (pressed) drawRect(if (p.dark) Color(0x17FFFFFF) else Color(0x122B2420)) }
         .clickable(src, null) { onClick() }
         .padding(horizontal = 18.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-        T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx, lines = 1)
+        T(text, 14.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.onAcc else p.tx, lines = 1)
     }
 }
 

@@ -74,10 +74,10 @@ fun GradePick(sel: String, grades: List<String> = MID, onPick: (String) -> Unit)
 
 @Composable
 fun ChipFill(text: String, on: Boolean, onClick: () -> Unit) {
-    val p = P; val sh = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.field).border(1.dp, p.glb, sh))
+    val p = P; val sh = RoundedCornerShape(50)
+    Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(sh).then(if (on) Modifier.background(p.acc) else Modifier.background(p.gl).border(1.dp, p.glb, sh))
         .tap { onClick() }.padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-        T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx, align = TextAlign.Center, lh = 20.sp)
+        T(text, 14.sp, FontWeight.Bold, if (on) p.onAcc else p.tx, align = TextAlign.Center, lh = 20.sp)
     }
 }
 

@@ -446,21 +446,28 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
     var ask by remember { mutableStateOf(false) }
     Scroll {
         PageHead("الإعدادات", "", back)
-        ListCard(listOf(
-            Row3("الملف الشخصي", Ic.user, 1, a.name) { nav.go(Route("account")) },
-            Row3("الإعدادات والخصوصية", Ic.lock, 2, "") { nav.go(Route("priv")) },
-            Row3("الأجهزة المسجلة", Ic.phone, 4, "") { nav.go(Route("devices")) },
-            Row3("صلاحيات التطبيق", Ic.shield, 0, "الإشعارات والعمل بالخلفية") { nav.go(Route("appperm")) },
-            Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) }
-        ))
+        // الحساب بالأعلى
+        ListCard(listOf(Row3(a.name, Ic.user, 1, "الملف الشخصي") { nav.go(Route("account")) }))
+        SecLabel("المظهر")
         ListCard(buildList {
+            add(Row3("الوضع الداكن", Ic.moon, 3, if (dark) "مفعّل" else "متوقف", trailing = { Toggle(dark) { onDark(it) } }) { onDark(!dark) })
             add(Row3("إعدادات المحادثة", Ic.chat, 5, "الألوان، الخط، الخلفية") { nav.go(Route("cset")) })
             if (a.role == "teacher") add(Row3("الصفوف الإضافية", Ic.school, 6, a.o.optString("xg").split(",").filter { it.isNotBlank() && it != a.grade }.joinToString(" + ") { gradeName(it) }) { nav.go(Route("xgr")) })
         })
+        SecLabel("الإشعارات والأمان")
+        ListCard(listOf(
+            Row3("صلاحيات التطبيق", Ic.shield, 0, "الإشعارات والعمل بالخلفية") { nav.go(Route("appperm")) },
+            Row3("الإعدادات والخصوصية", Ic.lock, 2, "") { nav.go(Route("priv")) },
+            Row3("الأجهزة المسجلة", Ic.phone, 4, "") { nav.go(Route("devices")) }
+        ))
         if (a.role != "admin") BioRow(a)
+        SecLabel("المساعدة")
         UpdateCard()
-        ListCard(listOf(Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية " + appVersion(LocalContext.current), onClick = null)))
-        ListCard(listOf(Row3("تسجيل الخروج", Ic.out, 6) { ask = true }))
+        ListCard(listOf(
+            Row3("الدعم", Ic.phone, 6, "مشكلة بالتطبيق أو بحسابك") { nav.go(Route("support")) },
+            Row3("عن التطبيق", Ic.info, 5, "ثانوية الفارابي · نسخة أصلية " + appVersion(LocalContext.current), onClick = null)
+        ))
+        LogoutBtn { ask = true }
         if (ask) Glass(Modifier.fillMaxWidth()) {
             T("متأكد تريد تسجيل الخروج؟", 17.sp, FontWeight.ExtraBold); Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -468,6 +475,15 @@ fun SettingsPage(a: Account, dark: Boolean, onDark: (Boolean) -> Unit, onLogout:
                 Box(Modifier.weight(1f)) { ChipFill("إلغاء", false) { ask = false } }
             }
         }
+    }
+}
+
+/** زر تسجيل الخروج: كبسولة بحد أحمر خفيف */
+@Composable
+fun LogoutBtn(onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(50); val red = if (p.dark) Color(0xFFF08F7A) else Color(0xFFC0392B)
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(sh).background(p.gl).border(1.dp, red.copy(alpha = .45f), sh).tap { onClick() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.out, null, tint = red, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); T("تسجيل الخروج", 15.sp, FontWeight.ExtraBold, red)
     }
 }
 
@@ -489,9 +505,9 @@ fun BioRow(a: Account) {
 @Composable
 fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val p = P
-    Box(Modifier.size(width = 52.dp, height = 30.dp).clip(RoundedCornerShape(50)).then(if (on) Modifier.background(p.accB) else Modifier.background(p.sep)).tap { onChange(!on) }.padding(3.dp),
+    Box(Modifier.size(width = 52.dp, height = 30.dp).clip(RoundedCornerShape(50)).then(if (on) Modifier.background(p.acc) else Modifier.background(p.field).border(1.dp, p.glb, RoundedCornerShape(50))).tap { onChange(!on) }.padding(3.dp),
         contentAlignment = if (on) Alignment.CenterStart else Alignment.CenterEnd) {
-        Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
+        Box(Modifier.size(24.dp).clip(CircleShape).background(if (on) p.onAcc else p.tx2))
     }
 }
 

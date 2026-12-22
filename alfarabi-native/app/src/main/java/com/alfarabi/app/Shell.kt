@@ -399,30 +399,27 @@ fun MorePage(a: Account, nav: Nav, back: (() -> Unit)? = null) {
             if (a.role == "teacher") { add(Triple("الدرجات", Ic.star, "grades")); add(Triple("التحاضير", Ic.clip, "plans")); add(Triple("تقييم الطلاب", Ic.badge, "evals")); add(Triple("إنشاء قناة مادة", Ic.channel, "mkch")); add(Triple("بلاغات الطلبة", Ic.shield, "reports")) } else { add(Triple("تفاصيل الطالب", Ic.user, "kid")); if (a.role == "parent") add(Triple(if (Ctl.SOON) "تحكم الدراسي (قريباً)" else "تحكم الدراسي", Ic.lock, "ctl")); add(Triple("التحاضير", Ic.clip, "plans")) }
             add(Triple("الإعلانات", Ic.mega, "anns")); add(Triple("الملازم", Ic.file, "handouts")); add(Triple("الأسئلة الوزارية", Ic.book, "ministry")); add(Triple("صفحة المدرسة", Ic.school, "school"))
         }
-        ButtonList(items.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
-        T("أخرى", 17.sp, FontWeight.ExtraBold, P.tx2)
-        ButtonList(buildList { if (a.role != "admin") add(Row3("أدوات مفيدة للطلبة", Ic.book, 4, "المترجم") { nav.go(Route("tools")) }); add(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }); add(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }) })
+        // ترتيب بأقسام: الدراسة، متابعتي، المدرسة
+        val study = setOf("sched", "plans", "handouts", "ministry", "elearn", "grades", "evals", "mkch")
+        val school = setOf("anns", "school")
+        val groups = listOf(
+            (if (a.role == "teacher" || a.role == "admin") "صفي والدراسة" else "الدراسة") to items.filter { it.third in study },
+            (if (a.role == "admin") "الإدارة والتواصل" else "متابعتي") to items.filter { it.third !in study && it.third !in school },
+            "المدرسة" to items.filter { it.third in school })
+        groups.filter { it.second.isNotEmpty() }.forEach { (title, list) ->
+            SecLabel(title)
+            ListCard(list.mapIndexed { i, t -> Row3(t.first, t.second, i) { nav.go(Route(t.third)) } })
+        }
+        SecLabel("أخرى")
+        ListCard(buildList { if (a.role != "admin") add(Row3("أدوات مفيدة للطلبة", Ic.book, 4, "المترجم") { nav.go(Route("tools")) }); add(Row3("الدعم", Ic.phone, 6) { nav.go(Route("support")) }); add(Row3("الإعدادات", Ic.gear, 7) { nav.go(Route("settings")) }) })
     }
 }
 
 class Row3(val title: String, val icon: ImageVector, val tint: Int, val sub: String = "", val trailing: (@Composable () -> Unit)? = null, val img: String? = null, val onClick: (() -> Unit)?)
 
-/** أزرار منفصلة بينها فراغ (كل زر بطاقة) */
+/** قائمة أزرار: صارت مجموعة وحدة مرتبة بخطوط فاصلة (أسلوب Duet) */
 @Composable
-fun ButtonList(rows: List<Row3>) {
-    val p = P
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { r ->
-            Glass(Modifier.fillMaxWidth(), pad = 6.dp, onClick = r.onClick) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val t = Tints[r.tint % Tints.size]; if (r.img != null) Avatar(r.img, r.title, 46.dp) else Badge(r.icon, t.first, t.second, 44.dp); Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) { T(r.title, 16.5.sp, FontWeight.ExtraBold, lines = 2); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }
-                    if (r.trailing != null) r.trailing.invoke() else if (r.onClick != null) Icon(Ic.chev, null, tint = p.tx3, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
-    }
-}
+fun ButtonList(rows: List<Row3>) { ListCard(rows) }
 
 @Composable
 fun ListCard(rows: List<Row3>) {
