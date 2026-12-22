@@ -13,6 +13,7 @@ android {
     defaultConfig {
         applicationId = "com.alfarabi.school"
         if (!official) applicationIdSuffix = ".n"
+        manifestPlaceholders["appLabel"] = if (official) "@string/app_name" else "الفارابي تجريبي"
         minSdk = 26
         buildConfigField("boolean", "OFFICIAL", if (official) "true" else "false")
         targetSdk = 34
