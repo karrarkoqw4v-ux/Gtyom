@@ -266,19 +266,20 @@ fun StudyScanner(grade: String, mode: String, back: () -> Unit) {
                     val k = size.width / fb.width
                     lines.forEachIndexed { i, l ->
                         val on = sel.contains(i)
-                        drawRoundRect(if (on) androidx.compose.ui.graphics.Color(0x3300A86B) else androidx.compose.ui.graphics.Color(0x22FFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f))
-                        drawRoundRect(if (on) androidx.compose.ui.graphics.Color(0xFF00A86B) else androidx.compose.ui.graphics.Color(0xFFFFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f), style = Stroke(width = if (on) 4f else 2f))
+                        drawRoundRect(if (on) p.acc.copy(alpha = .22f) else androidx.compose.ui.graphics.Color(0x22FFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f))
+                        drawRoundRect(if (on) p.acc else androidx.compose.ui.graphics.Color(0xFFFFFFFF), androidx.compose.ui.geometry.Offset(l.r.left * k - 4, l.r.top * k - 3), androidx.compose.ui.geometry.Size(l.r.width() * k + 8, l.r.height() * k + 6), androidx.compose.ui.geometry.CornerRadius(8f), style = Stroke(width = if (on) 4f else 2f))
                     }
                     drawLasso(pts)
                 }
             }
             if (busy.isNotEmpty()) T(busy, 15.sp, FontWeight.Bold, p.acc)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { ChipFill("تحديد الكل", false) { sel.clear(); sel.addAll(lines.indices) } }
-                Box(Modifier.weight(1f)) { ChipFill("مسح", false) { sel.clear() } }
-                Box(Modifier.weight(1f)) { ChipFill("تصوير جديد", false) { restart(); gal = null } }
+            T(if (sel.isEmpty()) "اضغط على الأسطر أو ارسم حولها حتى تحددها" else cnt(sel.size, "سطر محدد", "أسطر محددة"), 14.sp, FontWeight.SemiBold, p.tx2, modifier = Modifier.fillMaxWidth(), align = androidx.compose.ui.text.style.TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                SmallChip("تحديد الكل", false) { sel.clear(); sel.addAll(lines.indices) }
+                SmallChip("مسح التحديد", false) { sel.clear() }
+                SmallChip("تصوير جديد", false) { restart(); gal = null }
             }
-            PrimaryBtn("تم") { finishSel() }
+            PrimaryBtn(if (sel.isEmpty()) "تم" else "تم · استخراج النص") { finishSel() }
             Msg(msg)
             return@Scroll
         }

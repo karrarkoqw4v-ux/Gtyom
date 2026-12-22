@@ -291,36 +291,36 @@ fun AdminPeople(a: Account, teachers: Boolean, back: () -> Unit) {
     val all = if (teachers) s?.teachers?.filter { Match.gradeEq(it.grade, g) || it.grade == g }?.map { P2(it.name, it.accountId, "", it.subject, it.stopped) }
               else s?.students?.filter { Match.gradeEq(it.grade, g) || it.grade == g }?.map { P2(it.name, it.accountId, it.password, "", it.stopped) }
     val list = (all ?: emptyList()).filter { q.isBlank() || Match.norm(it.name).contains(Match.norm(q)) || it.id.contains(q.trim().uppercase()) }.sortedBy { it.name }
-    Scroll {
-        PageHead(if (teachers) "المدرّسين" else "الطلاب", gradeName(g), back)
-        StageChips(a, g) { g = it }
-        AddBtn(if (teachers) "إضافة مدرّس" else "إضافة طالب") { adding = true; edit = null }
-        Field(q, { q = it }, "ابحث بالاسم أو المعرّف", Ic.user)
-        Msg(msg, ok = msg.startsWith("تم"))
-        T("العدد: ${list.size}", 14.sp, FontWeight.Bold, P.tx2)
-        if (list.isEmpty()) Empty(if (teachers) "لا يوجد مدرّسين بهذا الصف" else "لا يوجد طلاب بهذا الصف")
-        list.forEach { x ->
-            Glass(Modifier.fillMaxWidth(), pad = 12.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).tap { edit = JSONObject().put("name", x.name).put("accountId", x.id).put("password", x.pw).put("subject", x.sub); adding = true }) {
-                        T(x.name + (if (x.stopped) "  ⛔" else ""), 16.sp, FontWeight.ExtraBold)
-                        T(listOf(if (teachers) x.sub else "", "المعرّف: " + x.id, if (!teachers) "كلمة السر: " + x.pw else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, P.tx2)
-                    }
-                    DelIcon {
-                        scope.launch {
+    fun del(x: P2) {
+        scope.launch {
                             val e = withContext(Dispatchers.IO) { AdminApi.editList(c, if (teachers) "school/teachers" else "school/students") { l -> l.removeAll { it.optString("accountId").uppercase() == x.id.uppercase() && Match.norm(it.optString("name")) == Match.norm(x.name) }; null } }
                             msg = e ?: "تم الحذف"; tick++
                         }
-                    }
+    }
+    Box(Modifier.fillMaxSize()) {
+    Scroll {
+        BigHead(if (teachers) "المدرّسين" else "الطلاب", gradeName(g) + " · العدد: ${list.size}", back)
+        SearchBar(q, { q = it }, "ابحث بالاسم أو المعرّف")
+        StageChips(a, g) { g = it }
+        Msg(msg, ok = msg.startsWith("تم"))
+        if (list.isEmpty()) Empty(if (teachers) "لا يوجد مدرّسين بهذا الصف" else "لا يوجد طلاب بهذا الصف")
+        else Glass(Modifier.fillMaxWidth(), pad = 8.dp) {
+            list.forEachIndexed { i, x ->
+                ChatListRow(x.name + (if (x.stopped) "  ⛔" else ""), listOf(if (teachers) x.sub else "", "المعرّف: " + x.id).filter { it.isNotEmpty() }.joinToString(" · "), "", 0,
+                    avatar = { Avatar("", x.name, 52.dp, logo = false) }, divider = i < list.lastIndex) {
+                    edit = JSONObject().put("name", x.name).put("accountId", x.id).put("password", x.pw).put("subject", x.sub); adding = true
                 }
             }
         }
+        Spacer(Modifier.height(60.dp))
     }
-    if (adding) PersonForm(teachers, g, edit, { adding = false }) { m -> adding = false; msg = m; tick++ }
+    FabPill(if (teachers) "إضافة مدرّس" else "إضافة طالب", Ic.plus, Modifier.align(Alignment.BottomEnd).padding(18.dp).navigationBarsPadding()) { adding = true; edit = null }
+    }
+    if (adding) PersonForm(teachers, g, edit, { adding = false }, onDelete = { val e = edit; adding = false; if (e != null) list.firstOrNull { it.id == e.optString("accountId") }?.let { del(it) } }) { m -> adding = false; msg = m; tick++ }
 }
 
 @Composable
-private fun PersonForm(teachers: Boolean, g: String, old: JSONObject?, dismiss: () -> Unit, done: (String) -> Unit) {
+private fun PersonForm(teachers: Boolean, g: String, old: JSONObject?, dismiss: () -> Unit, onDelete: () -> Unit = {}, done: (String) -> Unit) {
     val c = LocalContext.current; val scope = rememberCoroutineScope()
     val oldId = old?.optString("accountId") ?: ""
     var name by remember { mutableStateOf(old?.optString("name") ?: "") }
@@ -361,6 +361,11 @@ private fun PersonForm(teachers: Boolean, g: String, old: JSONObject?, dismiss: 
                 busy = false
                 if (e != null) msg = e else done((if (old != null) "تم حفظ التعديل: " else "تمت الإضافة: ") + n + " · المعرّف " + id + (if (!teachers) " · كلمة السر " + pw else ""))
             }
+        }
+        if (old != null) {
+            var sure by remember { mutableStateOf(false) }
+            T(if (sure) "متأكد؟ اضغط مرة ثانية للحذف" else if (teachers) "حذف المدرّس" else "حذف الطالب", 15.sp, FontWeight.ExtraBold, Color(0xFFE5846A),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).tap { if (sure) onDelete() else sure = true }.padding(12.dp), androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
     if (pick) PickSheet("مواد " + gradeName(g), subjectsFor(g), sub, { pick = false }) { sub = it; pick = false }

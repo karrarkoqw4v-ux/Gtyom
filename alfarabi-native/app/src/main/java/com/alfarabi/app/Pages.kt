@@ -117,10 +117,7 @@ fun GradesPage(a: Account, back: (() -> Unit)?) {
     val good = Color(0xFF8FCB8F); val bad = Color(0xFFE5846A)
     Scroll {
         BigHead("الدرجات", if (a.role == "teacher") "درجات مادتك · " + a.subject else "درجات " + who(a), back)
-        if (a.role == "teacher") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { PrimaryBtn("رصد درجات الصف كله") { sheet = true } }
-            Box(Modifier.weight(1f)) { ChipFill("نشر درجة لطالب واحد", false) { form = true } }
-        }
+        if (a.role == "teacher") { AddBtn("رصد درجات الصف كله") { sheet = true }; Chip("نشر درجة لطالب واحد", false) { form = true } }
         /* ملخص: المعدل هذا الشهر (أو العام إذا ما اكو درجات هذا الشهر) وأعلى درجة */
         val nums = list.mapNotNull { r -> gradeNum(r.s("v"))?.let { r to it } }
         if (a.role != "teacher" && nums.isNotEmpty()) {
@@ -185,10 +182,7 @@ fun AbsencePage(a: Account, back: (() -> Unit)?) {
     }.sortedByDescending { it.ts }
     Scroll {
         BigHead("الغيابات", if (a.role == "teacher") a.stageGrades.joinToString("، ") { gradeName(it) } else who(a), back)
-        if (a.role == "teacher") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { PrimaryBtn("تسجيل غياب الصف") { roll = true } }
-            Box(Modifier.weight(1f)) { ChipFill("غياب طالب واحد", false) { form = true } }
-        }
+        if (a.role == "teacher") { AddBtn("تسجيل غياب الصف") { roll = true }; Chip("غياب طالب واحد", false) { form = true } }
         /* العدد فوق: هذا الشهر، الكل، هذا الأسبوع */
         val now = System.currentTimeMillis(); val nc = calOf(now)
         val thisMonth = list.count { val k = calOf(it.ts); k.get(java.util.Calendar.MONTH) == nc.get(java.util.Calendar.MONTH) && k.get(java.util.Calendar.YEAR) == nc.get(java.util.Calendar.YEAR) }
@@ -335,7 +329,7 @@ fun AnnsPage(a: Account, back: (() -> Unit)?) {
 @Composable
 fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
     val p = P; val s = Store.school; val c = LocalContext.current
-    val fb = if (p.dark) Color(0xFF2D88FF) else Color(0xFF0866FF)
+    val fb = p.acc
     val gray = p.field
     var cm by remember { mutableStateOf<Rec?>(null) }
     var tick by remember { mutableIntStateOf(0) }; tick.let { }
@@ -354,12 +348,12 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
         if (!s?.logo.isNullOrEmpty()) NetImage(s!!.logo, Modifier.fillMaxSize())
         else Image(painterResource(R.drawable.school_logo), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
     }
-    @Composable fun Sep() = Box(Modifier.fillMaxWidth().height(8.dp).background(if (p.dark) Color.Black.copy(alpha = .35f) else Color(0x0F000000)))
+    @Composable fun Sep() = Spacer(Modifier.height(6.dp))
     @Composable fun Btn(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector, main: Boolean, m: Modifier, on: () -> Unit) =
-        Row(m.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (main) fb else gray).tap { on() }.padding(horizontal = 10.dp),
+        Row(m.height(56.dp).clip(RoundedCornerShape(50)).background(if (main) fb else p.gl2).border(1.dp, if (main) Color.Transparent else p.glb, RoundedCornerShape(50)).tap { on() }.padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(ic, null, tint = if (main) Color.White else p.tx, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-            T(t, 15.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
+            if (!main) { Icon(ic, null, tint = p.tx, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)) }
+            T(t, 17.sp, FontWeight.ExtraBold, if (main) p.onAcc else p.tx, lines = 1)
         }
     @Composable fun Info(ic: androidx.compose.ui.graphics.vector.ImageVector, t: String, sub: String = "", on: (() -> Unit)? = null) =
         Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.tap { on() } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -392,7 +386,7 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
         (if (full) links else links.take(1)).forEach { l -> Info(Ic.link, l.first.ifBlank { l.second }, if (l.first.isBlank()) "" else l.second) { Links.open(c, l.second) } }
         if (!full) {
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(gray).tap { tab = "a" }, contentAlignment = Alignment.Center) { T("عرض المزيد عن المدرسة", 15.sp, FontWeight.ExtraBold, p.tx, lines = 1) }
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(gray).tap { tab = "a" }, contentAlignment = Alignment.Center) { T("عرض المزيد عن المدرسة", 15.sp, FontWeight.ExtraBold, p.tx, lines = 1) }
         }
     }
     @Composable fun PostList(list: List<Rec>, empty: String) {
@@ -402,48 +396,43 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
         /* الغلاف والصورة الشخصية */
         Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(200.dp).background(p.accB)) {
+            Box(Modifier.fillMaxWidth().height(190.dp).background(p.acc.copy(alpha = if (p.dark) .18f else .22f))) {
                 if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxSize().tap { Viewer.img = s.cover }, desc = "الغلاف")
                 else {
-                    Box(Modifier.size(190.dp).offset((-50).dp, 60.dp).clip(CircleShape).background(Color.White.copy(alpha = .13f)).align(Alignment.BottomStart))
-                    Box(Modifier.size(110.dp).offset(30.dp, (-20).dp).clip(CircleShape).background(Color.White.copy(alpha = .11f)).align(Alignment.TopEnd))
-                    Icon(Ic.school, null, tint = Color.White.copy(alpha = .22f), modifier = Modifier.size(96.dp).align(Alignment.Center))
+
                 }
-                if (back != null) Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = .35f)).tap { back() }, contentAlignment = Alignment.Center) {
-                    Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(21.dp))
+                if (back != null) Box(Modifier.statusBarsPadding().padding(14.dp).size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = .3f)).tap { back() }, contentAlignment = Alignment.Center) {
+                    Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(22.dp))
                 }
             }
-            Box(Modifier.padding(top = 128.dp, start = 14.dp).size(140.dp).clip(CircleShape).background(p.w1).padding(4.dp)) {
-                Logo(Modifier.fillMaxSize().border(1.dp, p.sep, CircleShape))
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 124.dp).size(128.dp).clip(CircleShape).background(p.w1).padding(4.dp)) {
+                Logo(Modifier.fillMaxSize().border(1.dp, p.glb, CircleShape))
             }
         }
         /* الاسم والإحصاءات والأزرار */
-        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T(name, 25.sp, FontWeight.ExtraBold, lines = 2, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(6.dp)); VBadge(22.dp)
+                T(name, 24.sp, FontWeight.ExtraBold, lines = 2, align = TextAlign.Center, modifier = Modifier.weight(1f, false)); Spacer(Modifier.width(6.dp)); VBadge(22.dp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T("${s?.students?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.students?.size ?: 0) in 3..10) "طلاب" else "طالب") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
                 T("${s?.teachers?.size ?: 0}", 15.sp, FontWeight.ExtraBold); T(" " + (if ((s?.teachers?.size ?: 0) in 3..10) "مدرّسين" else "مدرّس") + "  ·  ", 15.sp, FontWeight.SemiBold, p.tx2)
                 T("${posts.size}", 15.sp, FontWeight.ExtraBold); T(" " + (if (posts.size in 3..10) "منشورات" else "منشور"), 15.sp, FontWeight.SemiBold, p.tx2)
             }
-            if (!s?.bio.isNullOrBlank()) LinkText(s!!.bio.lines().first().take(140), 15.sp, FontWeight.SemiBold, p.tx, Modifier.fillMaxWidth())
+            
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (admin) Btn("منشور جديد", Ic.plus, true, Modifier.weight(1f)) { Composer.start { tick++ } }
                 else if (phones.isNotEmpty()) Btn("اتصال", Ic.phone, true, Modifier.weight(1f)) { dial(phones[0]) }
                 else Btn("حول المدرسة", Ic.info, true, Modifier.weight(1f)) { tab = "a" }
-                Btn("مشاركة", Ic.share, false, Modifier.weight(1f)) { MediaDl.share(c, (name + "\n" + (s?.bio ?: "")).trim()) }
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(gray).tap { tab = "a" }, contentAlignment = Alignment.Center) { Icon(Ic.info, "حول", tint = p.tx, modifier = Modifier.size(19.dp)) }
+                CircleBtn(Ic.upload, "مشاركة", size = 56.dp) { MediaDl.share(c, (name + "\n" + (s?.bio ?: "")).trim()) }
+                CircleBtn(Ic.info, "حول", size = 56.dp) { tab = "a" }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         /* التبويبات (حبوب مثل فيسبوك) */
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("p" to "المنشورات", "a" to "حول", "i" to "الصور", "v" to "الفيديوهات").forEach { (k, l) ->
-                Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(if (tab == k) fb.copy(alpha = .13f) else Color.Transparent).tap { tab = k }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    T(l, 15.sp, FontWeight.ExtraBold, if (tab == k) fb else p.tx2, lines = 1)
-                }
+                Chip(l, tab == k) { tab = k }
             }
         }
         Sep()
@@ -458,9 +447,7 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
             }
             "v" -> { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) { Head("الفيديوهات") }; PostList(vids, "لا توجد فيديوهات بعد") }
             else -> {
-                Details(false)
-                if (imgs.isNotEmpty()) { Sep(); Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Head("الصور", "عرض الكل") { tab = "i" }; Grid(imgs, 6) } }
-                Sep()
+
                 if (admin) {
                     Row(Modifier.fillMaxWidth().tap { Composer.start { tick++ } }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Logo(Modifier.size(42.dp).border(1.dp, p.sep, CircleShape)); Spacer(Modifier.width(10.dp))
@@ -471,7 +458,6 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
                     }
                     Sep()
                 }
-                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) { Head("المنشورات") }
                 PostList(posts, "لا توجد منشورات بعد")
             }
         }

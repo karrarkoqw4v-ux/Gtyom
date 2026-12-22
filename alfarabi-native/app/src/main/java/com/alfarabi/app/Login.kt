@@ -56,17 +56,12 @@ fun Field(value: String, onChange: (String) -> Unit, hint: String, icon: ImageVe
 @Composable
 fun GradePick(sel: String, grades: List<String> = MID, onPick: (String) -> Unit) {
     val p = P
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        T("الصف", 14.sp, FontWeight.Bold, p.tx2)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            grades.forEach { g ->
-                val on = sel == g; val sh = RoundedCornerShape(18.dp)
-                val parts = gradeName(g).split(" ", limit = 2)
-                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.field).border(1.dp, p.glb, sh))
-                    .tap { onPick(g) }.padding(vertical = 8.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    T(parts[0], 16.sp, FontWeight.ExtraBold, if (on) Color.White else p.tx, align = TextAlign.Center, lh = 22.sp)
-                    if (parts.size > 1) T(parts[1], 12.sp, FontWeight.SemiBold, if (on) Color(0xE6FFFFFF) else p.tx2, align = TextAlign.Center, lh = 16.sp)
-                }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        grades.forEach { g ->
+            val on = sel == g; val sh = RoundedCornerShape(50)
+            Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(sh).then(if (on) Modifier.background(p.acc) else Modifier.background(p.gl2).border(1.dp, p.glb, sh))
+                .tap { onPick(g) }.padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
+                T(gradeName(g).split(" ", limit = 2)[0], 14.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.onAcc else p.tx, align = TextAlign.Center, lines = 1)
             }
         }
     }

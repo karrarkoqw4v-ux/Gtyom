@@ -29,7 +29,7 @@ object Notifier {
     const val CH_MSG = "af_msg2"
     const val CH_CALL = "af_call"
     const val CH_SCHOOL = "af_school2"
-    const val CH_KEEP = "af_keep2"
+    const val CH_KEEP = "af_keep3"
     const val ID_KEEP = 7
     const val ID_SUMMARY = 9
     const val ID_CALL = 8
@@ -49,7 +49,7 @@ object Notifier {
     fun init(c: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val m = nm(c)
-        try { m.deleteNotificationChannel("af_keep") } catch (_: Throwable) {}
+        try { m.deleteNotificationChannel("af_keep"); m.deleteNotificationChannel("af_keep2") } catch (_: Throwable) {}
         // قنوات جديدة بصوت وأولوية عالية (القنوات القديمة كانت بدون صوت صريح ولا يمكن تعديلها بعد إنشائها)
         try { m.deleteNotificationChannel("af_msg"); m.deleteNotificationChannel("af_school") } catch (_: Throwable) {}
         val snd = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -72,8 +72,8 @@ object Notifier {
             setSound(snd, aa); enableLights(true)
         })
         m.createNotificationChannel(NotificationChannel(CH_UPD, "تحديثات التطبيق", NotificationManager.IMPORTANCE_HIGH).apply { description = "إشعار عند توفر نسخة جديدة"; setSound(snd, aa) })
-        m.createNotificationChannel(NotificationChannel(CH_KEEP, "خدمة الخلفية", NotificationManager.IMPORTANCE_NONE).apply {
-            description = "يبقي التطبيق متصلاً لاستقبال الإشعارات"; setShowBadge(false)
+        m.createNotificationChannel(NotificationChannel(CH_KEEP, "خدمة الخلفية", NotificationManager.IMPORTANCE_MIN).apply {
+            description = "يبقي التطبيق متصلاً لاستقبال الإشعارات (مخفي من الشريط العلوي)"; setShowBadge(false); setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_SECRET
         })
     }
 
@@ -366,6 +366,8 @@ object Notifier {
             .setContentText("")
             .setOngoing(true)
             .setShowWhen(false)
+            .setPriority(Notification.PRIORITY_MIN)
+            .setVisibility(Notification.VISIBILITY_SECRET)
             .setContentIntent(openApp(c, "keep", ""))
             .build()
     }

@@ -28,10 +28,31 @@ fun ELearnPage(a: Account, nav: Nav, back: () -> Unit) {
     val p = P
     val grades = when (a.role) { "student" -> listOfNotNull(a.grade.takeIf { it.isNotEmpty() }); else -> a.stageGrades }
     Scroll {
-        PageHead("الدراسة الإلكترونية", "حصص ومحادثات الدراسة عن بعد", back)
+        BigHead("الدراسة الإلكترونية", "حصص ومحادثات الدراسة عن بعد", back)
         if (grades.isEmpty()) Empty("ما انحدد صفك بعد")
-        ListCard(grades.mapIndexed { i, g -> val room = "e$g"
-            Row3(ChatApi.roomName(room), Ic.cap, i + 2, if (a.role == "student") "كروب صفك" else "كروب " + gradeName(g), img = ChatApi.groupImg(room)) { nav.go(Route("room", room, ChatApi.roomName(room))) } })
+        grades.forEach { g -> val room = "e$g"
+            Glass(Modifier.fillMaxWidth(), radius = 28.dp, pad = 20.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val gi = ChatApi.groupImg(room)
+                    if (gi.isNotEmpty()) Avatar(gi, gradeName(g), 56.dp) else Badge(Ic.video, Color.Unspecified, Color.Unspecified, 56.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        T("صف " + gradeName(g), 19.sp, FontWeight.ExtraBold, lines = 1)
+                        T((if (a.role == "student") "كروب صفك" else "كروب صف") + " · الدراسة عن بعد", 14.sp, FontWeight.SemiBold, p.tx2, lines = 1)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                T(if (a.role == "student") "ادخل للصف حتى تتابع الحصص والمحادثة" else "ادخل للصف حتى تتابع طلابك وتبدأ الحصص", 14.5.sp, FontWeight.SemiBold, p.tx2)
+                Spacer(Modifier.height(14.dp))
+                PrimaryBtn("دخول الصف") { nav.go(Route("room", room, ChatApi.roomName(room))) }
+            }
+        }
+        SecLabel("روابط مفيدة")
+        ListCard(listOf(
+            Row3("الملازم", Ic.file, 0, "ملازم وأسئلة صفك") { nav.go(Route("handouts")) },
+            Row3("التحاضير", Ic.clip, 1, "دروس اليوم من مدرّسيك") { nav.go(Route("plans")) },
+            Row3("الأسئلة الوزارية", Ic.help, 2, "أسئلة السنوات السابقة") { nav.go(Route("ministry")) }
+        ))
     }
 }
 

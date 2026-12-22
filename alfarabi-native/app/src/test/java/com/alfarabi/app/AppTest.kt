@@ -308,7 +308,7 @@ class AppTest {
 
     @Test fun elearnStudentAndModeration() {
         host(student); wait("الدراسة الإلكترونية"); click("الدراسة الإلكترونية"); wait("كروب صفك"); shot("95_elearn_page")
-        click("الدراسة الإلكترونية · الثالث متوسط"); wait("اكتب"); shot("96_elearn_room")
+        click("دخول الصف"); wait("اكتب"); shot("96_elearn_room")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("سؤال بالدراسة الإلكترونية")
         rule.onNodeWithContentDescription("إرسال").performClick()
         rule.waitUntil(20000) { puts.any { it.first.startsWith("chat/ge3/m") } }
@@ -388,9 +388,23 @@ class AppTest {
         rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/nc" && it.second == "\"1\"" } }
     }
 
+    @Test fun duetDarkStudent() {
+        host(student, dark = true); tab("الدرجات"); wait("92"); shot("d2_grades_dark")
+        tab("المزيد"); click("الغيابات"); wait("غياب يوم"); shot("d3_absence_dark")
+        tab("المزيد"); click("صفحة المدرسة"); wait("طالب ·"); shot("d4_school_dark")
+    }
+
+    @Test fun duetDarkDms() {
+        host(student, dark = true); click("المحادثات"); click("رسالة جديدة"); wait("سعد كريم جاسم"); shot("d1_dm_list_dark")
+    }
+
+    @Test fun duetDarkElearn() {
+        host(student, dark = true); wait("الدراسة الإلكترونية"); click("الدراسة الإلكترونية"); wait("كروب صفك"); shot("d5_elearn_dark")
+    }
+
     @Test fun channelStudentMute() {
         host(student); click("المحادثات"); click("قناة الرياضيات"); wait("واجب اليوم"); shot("25f_channel_student")
-        click("كتم الإشعارات")
+        click("كتم إشعارات القناة")
         rule.waitUntil(20000) { puts.toList().any { it.first == "records/r6/mu/u111" } }
     }
 

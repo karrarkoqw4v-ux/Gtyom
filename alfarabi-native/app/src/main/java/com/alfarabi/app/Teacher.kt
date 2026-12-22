@@ -36,9 +36,18 @@ import org.json.JSONObject
 /** زر «نشر جديد» أعلى صفحات المدرّس */
 @Composable
 fun AddBtn(text: String, onClick: () -> Unit) {
-    val p = P; val sh = RoundedCornerShape(22.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 0.dp).clip(sh).background(p.accB).tap { onClick() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Icon(Ic.plus, null, tint = Color.White, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)); T(text, 16.sp, FontWeight.ExtraBold, Color.White)
+    val p = P; val sh = RoundedCornerShape(50)
+    Row(Modifier.heightIn(min = 46.dp).clip(sh).background(p.acc).tap { onClick() }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Icon(Ic.plus, null, tint = p.onAcc, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)); T(text, 14.5.sp, FontWeight.ExtraBold, p.onAcc, lines = 1)
+    }
+}
+
+/** خيار صغير (للنماذج: الصف، المدة) */
+@Composable
+fun SmallChip(text: String, on: Boolean, onClick: () -> Unit) {
+    val p = P; val sh = RoundedCornerShape(50)
+    Box(Modifier.heightIn(min = 34.dp).clip(sh).then(if (on) Modifier.background(p.acc) else Modifier.background(p.gl).border(1.dp, p.glb, sh)).tap { onClick() }.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+        T(text, 13.5.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.onAcc else p.tx, lines = 1, lh = 18.sp)
     }
 }
 
@@ -162,14 +171,14 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
     FormSheet(if (old != null) "تعديل التحضير" else "تحضير جديد", dismiss) {
         Field(t, { t = it }, "عنوان الموضوع", Ic.clip)
         Area(d, { d = it }, "اكتب الموضوع كاملاً: ما سيقرؤه الطلاب والتفاصيل...")
-        T("الصف", 15.sp, FontWeight.ExtraBold)
-        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> Chip(gradeName(x), g == x) { g = x } } }
-        T("المرفقات", 15.sp, FontWeight.ExtraBold)
+        T("الصف", 13.5.sp, FontWeight.Bold, P.tx2)
+        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { grades.forEach { x -> SmallChip(gradeName(x), g == x) { g = x } } }
+        T("المرفقات", 13.5.sp, FontWeight.Bold, P.tx2)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable fun Att(l: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
-                val s2 = RoundedCornerShape(16.dp)
-                Row(m.height(52.dp).clip(s2).background(P.gl2).border(1.dp, P.glb, s2).tap { if (!upBusy) on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ic, null, tint = P.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); T(l, 14.5.sp, FontWeight.ExtraBold, lines = 1)
+                val s2 = RoundedCornerShape(50)
+                Row(m.height(42.dp).clip(s2).background(P.gl2).border(1.dp, P.glb, s2).tap { if (!upBusy) on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ic, null, tint = P.acc, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); T(l, 13.sp, FontWeight.Bold, lines = 1)
                 }
             }
             Att("صورة", Ic.image, Modifier.weight(1f)) { imgPick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }
@@ -182,8 +191,8 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
         mds.toList().forEachIndexed { k, m -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = P.acc, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(10.dp))
             T(m.optString("n"), 14.sp, FontWeight.Bold, lines = 1, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.tap { mds.removeAt(k) }.padding(8.dp)) } }
-        T("مدة النشر", 15.sp, FontWeight.ExtraBold)
-        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
+        T("مدة النشر", 13.5.sp, FontWeight.Bold, P.tx2)
+        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> SmallChip(l, h == k) { h = k } } }
         Msg(msg)
         PrimaryBtn(if (old != null) "حفظ التعديل" else "نشر التحضير", busy = busy) {
             if (upBusy) { msg = "انتظر لحد ما يخلص رفع المرفق"; return@PrimaryBtn }
