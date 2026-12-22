@@ -169,13 +169,20 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
     }
     Scroll {
         PageHead("المحادثات", "", back)
-        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
         val chs = channelsFor(a)
-        if (chs.isNotEmpty()) {
-            T("القنوات", 19.sp, FontWeight.ExtraBold)
+        var f by remember { mutableIntStateOf(0) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("الكل", "الكروبات", "القنوات", "الخاص").forEachIndexed { i, l -> if (i != 2 || chs.isNotEmpty()) Chip(l, f == i) { f = i } }
+        }
+        if (f == 0 || f == 1) { SecLabel("الكروبات")
+        ListCard(rooms.map { r -> Row3(r.title, Ic.users, r.tint, r.sub, img = ChatApi.groupImg(r.key)) { nav.go(Route("room", r.key, r.title)) } })
+        }
+        if (chs.isNotEmpty() && (f == 0 || f == 2)) {
+            SecLabel("القنوات")
             ListCard(chs.mapIndexed { i, ch -> Row3(ch.s("cn"), Ic.channel, i + 1, listOf(ch.s("on"), ch.s("sj")).filter { it.isNotEmpty() }.joinToString(" · "), img = ch.s("img")) { nav.go(Route("chan", ch.id, ch.s("cn"))) } })
         }
-        ListCard(listOf(Row3("المحادثات الخاصة", Ic.chat, 5, if (a.role == "admin") "الأشخاص اللي راسلتهم" else if (a.role == "teacher") "المدرّسين والإدارة والدعم" else "مدرّسو صفك والإدارة والدعم") { nav.go(Route("dms")) }))
+        if (f == 0 || f == 3) SecLabel("الخاص")
+        if (f == 0 || f == 3) ListCard(listOf(Row3("المحادثات الخاصة", Ic.chat, 5, if (a.role == "admin") "الأشخاص اللي راسلتهم" else if (a.role == "teacher") "المدرّسين والإدارة والدعم" else "مدرّسو صفك والإدارة والدعم") { nav.go(Route("dms")) }))
     }
 }
 
