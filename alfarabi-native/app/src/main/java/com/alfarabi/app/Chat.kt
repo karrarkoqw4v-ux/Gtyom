@@ -442,10 +442,10 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).tap {
                 val t = text.trim()
                 if (t.isEmpty()) {
-                    if (!canVoice) return@clickable
+                    if (!canVoice) return@tap
                     if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
                     else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
-                    return@clickable
+                    return@tap
                 }
                 text = ""; val rp = replyTo; replyTo = null
                 scope.launch {

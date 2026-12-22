@@ -211,7 +211,7 @@ fun ChannelPage(a: Account, id: String, title: String, back: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val empty = text.isBlank() && img.isEmpty() && md == null
                     Box(Modifier.size(52.dp).clip(CircleShape).background(cAcc).tap {
-                        if (upBusy) return@clickable
+                        if (upBusy) return@tap
                         if (empty) {
                             if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { recOn = Recorder.start(c); if (!recOn) err = "تعذّر تشغيل المايكروفون" }
                             else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
@@ -368,7 +368,7 @@ fun ChannelEdit(ch: Rec, a: Account, done: () -> Unit, deleted: () -> Unit) {
         }
         T(if (sure) "متأكد؟ اضغط مرة ثانية للحذف نهائياً" else "حذف القناة", 15.sp, FontWeight.ExtraBold, Color(0xFFD03A2E),
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).tap {
-                if (!sure) { sure = true; return@clickable }
+                if (!sure) { sure = true; return@tap }
                 scope.launch { if (withContext(Dispatchers.IO) { Store.delRec(c, ch.id) }) deleted() else msg = "ما انحذفت" }
             }.padding(12.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
     }
