@@ -175,7 +175,7 @@ fun HandoutsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
                                 val r = h.rates
                                 T(listOf(if (h.pages > 0) "${h.pages} صفحة" else "", if (r.isNotEmpty()) "★ " + String.format(Locale.US, "%.1f", r.average()) else "").filter { it.isNotEmpty() }.joinToString(" · "), 12.sp, FontWeight.Bold, P.acc)
                                 if (Handouts.canEdit(a, h)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(50)).clickable { editing = h; form = true }, contentAlignment = Alignment.Center) { Icon(Ic.edit, "تعديل", tint = P.tx2, modifier = Modifier.size(19.dp)) }
+                                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(50)).tap { editing = h; form = true }, contentAlignment = Alignment.Center) { Icon(Ic.edit, "تعديل", tint = P.tx2, modifier = Modifier.size(19.dp)) }
                                     DelIcon { scope.launch { val ok = withContext(Dispatchers.IO) { Handouts.delete(c, h) }; msg = if (ok) "تم حذف الملزمة" else "تعذّر الحذف"; tick++ } }
                                 }
                             }
@@ -249,7 +249,7 @@ fun HandoutView(a: Account, id: String, title: String, back: () -> Unit) {
         if (a.role == "student" || a.role == "parent") h?.let { x ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 T("قيّم الملزمة:", 14.sp, FontWeight.Bold, P.tx2); Spacer(Modifier.width(6.dp))
-                (1..5).forEach { n -> T(if (n <= mine) "★" else "☆", 26.sp, FontWeight.Bold, P.acc, Modifier.clickable { mine = n; scope.launch { withContext(Dispatchers.IO) { Handouts.rate(c, x, a.uid, n) } } }.padding(horizontal = 2.dp)) }
+                (1..5).forEach { n -> T(if (n <= mine) "★" else "☆", 26.sp, FontWeight.Bold, P.acc, Modifier.tap { mine = n; scope.launch { withContext(Dispatchers.IO) { Handouts.rate(c, x, a.uid, n) } } }.padding(horizontal = 2.dp)) }
             }
         }
         when {

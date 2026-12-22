@@ -72,7 +72,7 @@ fun MinistryView(key: String, title: String, back: () -> Unit) {
         pages.forEachIndexed { i, d ->
             Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
                 if (d.isNullOrEmpty()) T("تعذّر تحميل الصفحة ${i + 1}", 14.sp, FontWeight.SemiBold, P.tx2, Modifier.padding(16.dp))
-                else NetImage(d, Modifier.fillMaxWidth().clickable { Viewer.img = d }, crop = false, desc = "صورة")
+                else NetImage(d, Modifier.fillMaxWidth().tap { Viewer.img = d }, crop = false, desc = "صورة")
             }
         }
         if (n > 0 && pages.size < n) Empty("جاري تحميل الصفحات ${pages.size + 1} من $n...")
@@ -118,7 +118,7 @@ object Voice {
 @Composable
 fun VoiceChip(id: String, data: String, me: Boolean, secs: Int) {
     val c = LocalContext.current; val on = Voice.playing == id
-    Row(Modifier.clip(RoundedCornerShape(50)).background(if (me) Color(0x33FFFFFF) else P.field).clickable { Voice.toggle(c, id, data) }.padding(horizontal = 12.dp, vertical = 6.dp),
+    Row(Modifier.clip(RoundedCornerShape(50)).background(if (me) Color(0x33FFFFFF) else P.field).tap { Voice.toggle(c, id, data) }.padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(if (me) Color.White else P.acc), contentAlignment = Alignment.Center) {
             T(if (on) "■" else "▶", 12.sp, FontWeight.ExtraBold, if (me) P.acc else Color.White)

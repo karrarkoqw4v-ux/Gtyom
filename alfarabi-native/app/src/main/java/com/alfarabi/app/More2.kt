@@ -44,7 +44,7 @@ fun EvalsPage(a: Account, back: () -> Unit) {
                 SelectField(st.ifEmpty { "اختر الطالب" }, st.isNotEmpty(), Ic.user) { pick = true }
                 T("مستوى الطالب", 15.sp, FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LV.forEach { (n, l) -> Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (lv == n) l.second else l.second.copy(alpha = .13f)).clickable { lv = n }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    LV.forEach { (n, l) -> Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (lv == n) l.second else l.second.copy(alpha = .13f)).tap { lv = n }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                         T(l.first, 12.5.sp, FontWeight.ExtraBold, if (lv == n) Color.White else l.second, lines = 1) } }
                 }
                 Field(nt, { nt = it }, "ملاحظة (اختياري)", Ic.info)
@@ -145,7 +145,7 @@ fun MakeChannelPage(a: Account, nav: Nav, back: () -> Unit) {
         Glass(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.clickable { pick() }) { Avatar(img, cn, 64.dp, logo = img.isEmpty()) }
+                    Box(Modifier.tap { pick() }) { Avatar(img, cn, 64.dp, logo = img.isEmpty()) }
                     Spacer(Modifier.width(12.dp)); T("اضغط على الصورة لاختيار صورة القناة", 13.5.sp, FontWeight.SemiBold, P.tx2)
                 }
                 Field(cn, { cn = it.take(40) }, "اسم القناة", Ic.channel)
@@ -222,7 +222,7 @@ fun ProfilePhoto(a: Account) {
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.clickable(enabled = a.role != "admin" && !busy) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(ph, a.name, 96.dp, logo = a.role == "admin") }
+        Box(Modifier.tap(enabled = a.role != "admin" && !busy) { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(ph, a.name, 96.dp, logo = a.role == "admin") }
         if (a.role != "admin") T(if (busy) "جاري رفع الصورة…" else "اضغط على الصورة لتغييرها", 12.5.sp, FontWeight.SemiBold, P.tx2)
         if (msg.isNotEmpty()) Msg(msg)
     }

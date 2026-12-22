@@ -133,9 +133,9 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
     val posts = all.filter { !it.deleted && (it.role == "teacher" || it.role == "admin") && (it.text.length > 1 || it.poll || it.img.isNotEmpty()) }.reversed()
     var tab by remember { mutableStateOf("m") }
     Scroll {
-        Row { BackCircle(back); Spacer(Modifier.weight(1f)); if (a.role == "admin") { Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).clickable { nav.go(Route("gmem", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("إدارة الأعضاء", 14.sp, FontWeight.ExtraBold, p.acc) }; Spacer(Modifier.width(8.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).clickable { nav.go(Route("gedit", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("تعديل", 14.sp, FontWeight.ExtraBold, p.acc) } } }
+        Row { BackCircle(back); Spacer(Modifier.weight(1f)); if (a.role == "admin") { Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).tap { nav.go(Route("gmem", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("إدارة الأعضاء", 14.sp, FontWeight.ExtraBold, p.acc) }; Spacer(Modifier.width(8.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).tap { nav.go(Route("gedit", g, name)) }.padding(horizontal = 16.dp, vertical = 9.dp)) { T("تعديل", 14.sp, FontWeight.ExtraBold, p.acc) } } }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(118.dp).shadow(14.dp, CircleShape).clip(CircleShape).clickable(enabled = img.isNotEmpty()) { Viewer.img = img }) { Avatar(img, name, 118.dp) }
+            Box(Modifier.size(118.dp).shadow(14.dp, CircleShape).clip(CircleShape).tap(enabled = img.isNotEmpty()) { Viewer.img = img }) { Avatar(img, name, 118.dp) }
             Spacer(Modifier.height(12.dp))
             T(name, 24.sp, FontWeight.ExtraBold, align = TextAlign.Center)
             T("كروب · " + cnt(GroupMeta.members(g), "عضو", "أعضاء"), 14.sp, FontWeight.SemiBold, p.tx2)
@@ -154,7 +154,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
             glinks.mapIndexed { i, (t, u) -> Row3(t.ifBlank { u }, Ic.link, i + 3, u, trailing = { Icon(Ic.share, null, tint = p.tx3, modifier = Modifier.size(18.dp)) }) { Links.open(c, u) } })
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.gl2).padding(4.dp)) {
             listOf("m" to "الوسائط (${media.size})", "l" to "الروابط (${chatLinks.size + glinks.size})", "p" to "المنشورات (${posts.size})").forEach { (k, l) ->
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).then(if (tab == k) Modifier.background(p.accB) else Modifier).clickable { tab = k }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).then(if (tab == k) Modifier.background(p.accB) else Modifier).tap { tab = k }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     T(l, 13.sp, FontWeight.ExtraBold, if (tab == k) Color.White else p.tx2, lines = 1)
                 }
             }
@@ -163,7 +163,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
             msgs == null -> Empty("جاري التحميل...")
             tab == "m" -> if (media.isEmpty()) Empty("لا توجد صور بالكروب بعد") else media.take(90).chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    row.forEach { m -> NetImage(m.img, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).clickable { Viewer.img = m.img }, desc = "صورة") }
+                    row.forEach { m -> NetImage(m.img, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).tap { Viewer.img = m.img }, desc = "صورة") }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -176,7 +176,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
                         UserAvatar(m.uid, m.name, 38.dp, admin = m.role == "admin"); Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) { T(m.name + roleTag(m.role), 14.5.sp, FontWeight.ExtraBold, lines = 1); T(ago(m.ts), 12.sp, FontWeight.SemiBold, p.tx3) }
                     }
-                    if (m.img.isNotEmpty()) { Spacer(Modifier.height(8.dp)); NetImage(m.img, Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة") }
+                    if (m.img.isNotEmpty()) { Spacer(Modifier.height(8.dp)); NetImage(m.img, Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)).tap { Viewer.img = m.img }, crop = false, desc = "صورة") }
                     if (m.poll) T("📊 " + m.q, 15.sp, FontWeight.ExtraBold)
                     if (m.text.isNotEmpty()) { Spacer(Modifier.height(6.dp)); LinkText(m.text, 15.sp) }
                 }
@@ -188,7 +188,7 @@ fun GroupInfoPage(a: Account, g: String, nav: Nav, back: () -> Unit) {
 @Composable
 private fun QuickAct(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     val p = P
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(18.dp)).clickable { onClick() }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(18.dp)).tap { onClick() }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, label, tint = p.acc, modifier = Modifier.size(22.dp)); Spacer(Modifier.height(4.dp)); T(label, 13.sp, FontWeight.ExtraBold)
     }
 }
@@ -212,7 +212,7 @@ fun GroupEditPage(g: String, back: () -> Unit) {
         PageHead("تعديل الكروب", gradeName(g).ifEmpty { name }, back)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(contentAlignment = Alignment.BottomEnd) {
-                Box(Modifier.size(112.dp).clip(CircleShape).clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(img, name, 112.dp) }
+                Box(Modifier.size(112.dp).clip(CircleShape).tap { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Avatar(img, name, 112.dp) }
                 Box(Modifier.size(36.dp).clip(CircleShape).background(p.accB).border(3.dp, p.gl, CircleShape), contentAlignment = Alignment.Center) { Icon(Ic.image, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
             }
             T("اضغط على الصورة حتى تغيّرها", 13.sp, FontWeight.SemiBold, p.tx3)
@@ -348,7 +348,7 @@ fun UserProfilePage(a: Account, uid: String, name0: String, nav: Nav, back: () -
 @Composable
 private fun ProfAct(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(20.dp)
-    Column(modifier.fillMaxHeight().clip(sh).then(if (main) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).clickable { onClick() }.padding(vertical = 14.dp),
+    Column(modifier.fillMaxHeight().clip(sh).then(if (main) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).tap { onClick() }.padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(icon, label, tint = if (main) Color.White else p.acc, modifier = Modifier.size(24.dp)); Spacer(Modifier.height(6.dp))
         T(label, 14.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)

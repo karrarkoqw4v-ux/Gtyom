@@ -37,7 +37,7 @@ import org.json.JSONObject
 @Composable
 fun AddBtn(text: String, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(22.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 0.dp).clip(sh).background(p.accB).clickable { onClick() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 0.dp).clip(sh).background(p.accB).tap { onClick() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         Icon(Ic.plus, null, tint = Color.White, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)); T(text, 16.sp, FontWeight.ExtraBold, Color.White)
     }
 }
@@ -46,10 +46,10 @@ fun AddBtn(text: String, onClick: () -> Unit) {
 @Composable
 fun DelIcon(onDel: () -> Unit) {
     var ask by remember { mutableStateOf(false) }
-    if (!ask) Box(Modifier.size(36.dp).clip(CircleShape).clickable { ask = true }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "حذف", tint = P.tx3, modifier = Modifier.size(19.dp)) }
+    if (!ask) Box(Modifier.size(36.dp).clip(CircleShape).tap { ask = true }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "حذف", tint = P.tx3, modifier = Modifier.size(19.dp)) }
     else Row(verticalAlignment = Alignment.CenterVertically) {
-        T("حذف؟", 13.sp, FontWeight.ExtraBold, Color(0xFFC0392B), Modifier.clickable { ask = false; onDel() }.padding(6.dp))
-        T("لا", 13.sp, FontWeight.Bold, P.tx2, Modifier.clickable { ask = false }.padding(6.dp))
+        T("حذف؟", 13.sp, FontWeight.ExtraBold, Color(0xFFC0392B), Modifier.tap { ask = false; onDel() }.padding(6.dp))
+        T("لا", 13.sp, FontWeight.Bold, P.tx2, Modifier.tap { ask = false }.padding(6.dp))
     }
 }
 
@@ -168,7 +168,7 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable fun Att(l: String, ic: androidx.compose.ui.graphics.vector.ImageVector, m: Modifier, on: () -> Unit) {
                 val s2 = RoundedCornerShape(16.dp)
-                Row(m.height(52.dp).clip(s2).background(P.gl2).border(1.dp, P.glb, s2).clickable { if (!upBusy) on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Row(m.height(52.dp).clip(s2).background(P.gl2).border(1.dp, P.glb, s2).tap { if (!upBusy) on() }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Icon(ic, null, tint = P.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); T(l, 14.5.sp, FontWeight.ExtraBold, lines = 1)
                 }
             }
@@ -178,10 +178,10 @@ fun PlanForm(a: Account, old: Rec?, dismiss: () -> Unit, done: () -> Unit) {
         }
         imgs.toList().forEachIndexed { k, d -> Row(verticalAlignment = Alignment.CenterVertically) {
             NetImage(d, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)), crop = true, desc = "صورة"); Spacer(Modifier.width(10.dp))
-            T("صورة مرفقة", 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { imgs.removeAt(k) }.padding(8.dp)) } }
+            T("صورة مرفقة", 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.tap { imgs.removeAt(k) }.padding(8.dp)) } }
         mds.toList().forEachIndexed { k, m -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (m.optString("k") == "vid") Ic.video else Ic.file, null, tint = P.acc, modifier = Modifier.size(28.dp)); Spacer(Modifier.width(10.dp))
-            T(m.optString("n"), 14.sp, FontWeight.Bold, lines = 1, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { mds.removeAt(k) }.padding(8.dp)) } }
+            T(m.optString("n"), 14.sp, FontWeight.Bold, lines = 1, modifier = Modifier.weight(1f)); T("إزالة", 13.5.sp, FontWeight.ExtraBold, P.acc, Modifier.tap { mds.removeAt(k) }.padding(8.dp)) } }
         T("مدة النشر", 15.sp, FontWeight.ExtraBold)
         @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(24 to "24 ساعة", 48 to "48 ساعة", 72 to "72 ساعة", 168 to "أسبوع").forEach { (k, l) -> Chip(l, h == k) { h = k } } }
         Msg(msg)

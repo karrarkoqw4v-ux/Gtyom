@@ -137,7 +137,7 @@ private val GRAD = Brush.linearGradient(listOf(Color(0xFF0AA6F5), Color(0xFF3F6F
 @Composable
 private fun TopBar(left: String, title: String, onLeft: () -> Unit, right: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).clickable { onLeft() }, contentAlignment = Alignment.Center) { T(left, 18.sp, FontWeight.ExtraBold, Color.White) }
+        Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).tap { onLeft() }, contentAlignment = Alignment.Center) { T(left, 18.sp, FontWeight.ExtraBold, Color.White) }
         T(title, 17.sp, FontWeight.ExtraBold, Color.White, Modifier.weight(1f), TextAlign.Center)
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { right?.invoke() }
     }
@@ -145,7 +145,7 @@ private fun TopBar(left: String, title: String, onLeft: () -> Unit, right: (@Com
 
 @Composable
 private fun PubBtn(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(52.dp).clip(RoundedCornerShape(16.dp)).background(if (enabled) GRAD else SolidColor(DK3)).clickable(enabled) { onClick() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(52.dp).clip(RoundedCornerShape(16.dp)).background(if (enabled) GRAD else SolidColor(DK3)).tap(enabled) { onClick() }, contentAlignment = Alignment.Center) {
         T(text, 17.sp, FontWeight.ExtraBold, if (enabled) Color.White else Color(0x88FFFFFF))
     }
 }
@@ -202,13 +202,13 @@ fun ComposerOverlay(a: Account) {
     var drafts by remember { mutableStateOf<List<JSONObject>?>(null) }
     var gear by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(DK).statusBarsPadding().navigationBarsPadding().imePadding().clickable(enabled = false) {}) {
+    Box(Modifier.fillMaxSize().background(DK).statusBarsPadding().navigationBarsPadding().imePadding().tap(enabled = false) {}) {
         when (Composer.step) {
             "pick" -> Column(Modifier.fillMaxSize()) {
-                TopBar("✕", "منشور جديد", { Composer.close() }) { Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).clickable { gear = true }, contentAlignment = Alignment.Center) { T("⚙", 18.sp, FontWeight.Bold, Color.White) } }
+                TopBar("✕", "منشور جديد", { Composer.close() }) { Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).tap { gear = true }, contentAlignment = Alignment.Center) { T("⚙", 18.sp, FontWeight.Bold, Color.White) } }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(Triple("📷", "الكاميرا", listOf(Color(0xFF0AA6F5), Color(0xFF3F6FD6))), Triple("Aa", "منشور نصي", listOf(Color(0xFFA24BFF), Color(0xFFFF4B9A))), Triple("🗂", "المسودات", listOf(Color(0xFFFF9A3C), Color(0xFFFF5E62)))).forEach { (ic, l, g) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(DK2).clickable {
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(DK2).tap {
                             when (l) {
                                 "الكاميرا" -> try { cam.launch(androidx.core.content.FileProvider.getUriForFile(c, c.packageName + ".fp", camFile)) } catch (_: Throwable) { toast("تعذّر فتح الكاميرا") }
                                 "منشور نصي" -> Composer.step = "text"
@@ -222,7 +222,7 @@ fun ComposerOverlay(a: Account) {
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     T("المعرض", 16.sp, FontWeight.ExtraBold, Color.White, Modifier.weight(1f))
-                    if (Composer.items.isNotEmpty()) T("إزالة الكل", 13.sp, FontWeight.Bold, Color(0xFFFF6B6B), Modifier.clickable { Composer.items.clear() })
+                    if (Composer.items.isNotEmpty()) T("إزالة الكل", 13.sp, FontWeight.Bold, Color(0xFFFF6B6B), Modifier.tap { Composer.items.clear() })
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
                     val cells = listOf<CItem?>(null) + Composer.items
@@ -230,10 +230,10 @@ fun ComposerOverlay(a: Account) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             row.forEachIndexed { j, it ->
                                 val idx = r * 3 + j - 1
-                                if (it == null) Box(Modifier.weight(1f).aspectRatio(1f).background(DK2).clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, contentAlignment = Alignment.Center) {
+                                if (it == null) Box(Modifier.weight(1f).aspectRatio(1f).background(DK2).tap { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }, contentAlignment = Alignment.Center) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) { T("＋", 34.sp, FontWeight.Bold, Color.White); T("إضافة صور/فيديو", 11.5.sp, FontWeight.Bold, Color(0xAAFFFFFF)) }
                                 }
-                                else Box(Modifier.weight(1f).aspectRatio(1f).clickable { Composer.items.removeAt(idx) }) {
+                                else Box(Modifier.weight(1f).aspectRatio(1f).tap { Composer.items.removeAt(idx) }) {
                                     Thumb(it, Modifier.fillMaxSize())
                                     Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color(0xFF0AA6F5)).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) { T("${idx + 1}", 12.sp, FontWeight.ExtraBold, Color.White) }
                                 }
@@ -244,13 +244,13 @@ fun ComposerOverlay(a: Account) {
                 }
                 Row(Modifier.fillMaxWidth().background(DK2).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     T(if (Composer.items.isNotEmpty()) "تم تحديد ${Composer.items.size} (اضغط للإزالة)" else "الفيديو حتى دقيقة واحدة", 13.sp, FontWeight.SemiBold, Color(0xBBFFFFFF), Modifier.weight(1f))
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (Composer.items.isNotEmpty()) GRAD else SolidColor(DK3)).clickable(Composer.items.isNotEmpty()) { Composer.cur = 0; Composer.step = "edit" }.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (Composer.items.isNotEmpty()) GRAD else SolidColor(DK3)).tap(Composer.items.isNotEmpty()) { Composer.cur = 0; Composer.step = "edit" }.padding(horizontal = 20.dp, vertical = 10.dp)) {
                         T("التالي ‹", 15.sp, FontWeight.ExtraBold, Color.White)
                     }
                 }
             }
             "edit" -> Column(Modifier.fillMaxSize()) {
-                TopBar("›", "تجهيز المنشور", { Composer.step = "pick" }) { Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).clickable { toast(Composer.saveDraft(c)) }, contentAlignment = Alignment.Center) { T("💾", 16.sp, FontWeight.Bold, Color.White) } }
+                TopBar("›", "تجهيز المنشور", { Composer.step = "pick" }) { Box(Modifier.size(40.dp).clip(CircleShape).background(DK2).tap { toast(Composer.saveDraft(c)) }, contentAlignment = Alignment.Center) { T("💾", 16.sp, FontWeight.Bold, Color.White) } }
                 val m = Composer.items.getOrNull(Composer.cur)
                 Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
                     if (m != null) {
@@ -260,12 +260,12 @@ fun ComposerOverlay(a: Account) {
                     }
                 }
                 if (Composer.items.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Composer.items.forEachIndexed { i, x -> Thumb(x, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(if (i == Composer.cur) 2.dp else 0.dp, Color(0xFF0AA6F5), RoundedCornerShape(10.dp)).clickable { Composer.cur = i }) }
+                    Composer.items.forEachIndexed { i, x -> Thumb(x, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(if (i == Composer.cur) 2.dp else 0.dp, Color(0xFF0AA6F5), RoundedCornerShape(10.dp)).tap { Composer.cur = i }) }
                 }
                 if (m != null && m.t == "i") {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FILN.forEachIndexed { i, n ->
-                            Column(Modifier.clickable { Composer.items[Composer.cur] = CItem(m.t, m.d, i, m.dur) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.tap { Composer.items[Composer.cur] = CItem(m.t, m.d, i, m.dur) }, horizontalAlignment = Alignment.CenterHorizontally) {
                                 val tb = remember(m.d, i) { CImg.preview(m.d, i, 160) }
                                 Box(Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)).border(if (m.f == i) 2.dp else 0.dp, Color(0xFF0AA6F5), RoundedCornerShape(12.dp))) { if (tb != null) Image(tb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                                 T(n, 11.5.sp, FontWeight.Bold, if (m.f == i) Color(0xFF59C3FF) else Color(0xCCFFFFFF))
@@ -274,7 +274,7 @@ fun ComposerOverlay(a: Account) {
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf("⟳" to "تدوير", "🗑" to "حذف").forEach { (ic, l) ->
-                            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(DK2).clickable {
+                            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(DK2).tap {
                                 if (l == "تدوير") scope.launch { withContext(Dispatchers.IO) { CImg.rotate(m.d) }?.let { Composer.items[Composer.cur] = CItem("i", it, m.f) } }
                                 else { Composer.items.removeAt(Composer.cur); Composer.cur = 0; if (Composer.items.isEmpty()) Composer.step = "pick" }
                             }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { T(ic, 16.sp, FontWeight.Bold, Color.White); Spacer(Modifier.width(6.dp)); T(l, 14.sp, FontWeight.Bold, Color.White) }
@@ -293,7 +293,7 @@ fun ComposerOverlay(a: Account) {
                         BasicTextField(Composer.desc, { Composer.desc = it.take(600) }, Modifier.fillMaxWidth(), cursorBrush = SolidColor(Color(0xFF0AA6F5)), textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.White))
                     }
                     T("${Composer.desc.length}/600", 12.sp, FontWeight.Bold, Color(0x99FFFFFF), Modifier.fillMaxWidth().padding(top = 4.dp), TextAlign.End)
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(DK2).clickable { Composer.pin = !Composer.pin }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(DK2).tap { Composer.pin = !Composer.pin }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         T("📌 تثبيت المنشور بأعلى الصفحة", 15.sp, FontWeight.Bold, Color.White, Modifier.weight(1f)); Toggle(Composer.pin) { Composer.pin = it }
                     }
                 }
@@ -310,16 +310,16 @@ fun ComposerOverlay(a: Account) {
                                 textAlign = when (Composer.ta) { "right" -> TextAlign.Right; "left" -> TextAlign.Left; else -> TextAlign.Center }))
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TBG.forEachIndexed { i, b -> Box(Modifier.size(34.dp).clip(CircleShape).background(Brush.linearGradient(b.first)).border(if (i == Composer.tb) 3.dp else 1.dp, if (i == Composer.tb) Color.White else Color(0x44FFFFFF), CircleShape).clickable { Composer.tb = i }) }
+                        TBG.forEachIndexed { i, b -> Box(Modifier.size(34.dp).clip(CircleShape).background(Brush.linearGradient(b.first)).border(if (i == Composer.tb) 3.dp else 1.dp, if (i == Composer.tb) Color.White else Color(0x44FFFFFF), CircleShape).tap { Composer.tb = i }) }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listOf(0 to "عادي", 1 to "ثخين").forEach { (i, l) -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (Composer.tf == i) Color.White else DK2).clickable { Composer.tf = i }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(l, 14.sp, if (i == 1) FontWeight.ExtraBold else FontWeight.Medium, if (Composer.tf == i) DK else Color.White) } }
+                        listOf(0 to "عادي", 1 to "ثخين").forEach { (i, l) -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (Composer.tf == i) Color.White else DK2).tap { Composer.tf = i }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(l, 14.sp, if (i == 1) FontWeight.ExtraBold else FontWeight.Medium, if (Composer.tf == i) DK else Color.White) } }
                         Spacer(Modifier.weight(1f))
-                        listOf("right" to "⇥", "center" to "≡", "left" to "⇤").forEach { (k, l) -> Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (Composer.ta == k) Color.White else DK2).clickable { Composer.ta = k }, contentAlignment = Alignment.Center) { T(l, 16.sp, FontWeight.ExtraBold, if (Composer.ta == k) DK else Color.White) } }
+                        listOf("right" to "⇥", "center" to "≡", "left" to "⇤").forEach { (k, l) -> Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (Composer.ta == k) Color.White else DK2).tap { Composer.ta = k }, contentAlignment = Alignment.Center) { T(l, 16.sp, FontWeight.ExtraBold, if (Composer.ta == k) DK else Color.White) } }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val sz = listOf(20, 24, 28, 34, 40)
-                        listOf("A−" to -1, "A+" to 1).forEach { (l, d) -> Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(DK2).clickable { val i = (sz.indexOf(Composer.ts).coerceAtLeast(0) + d).coerceIn(0, sz.lastIndex); Composer.ts = sz[i] }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) { T(l, 16.sp, FontWeight.ExtraBold, Color.White) } }
+                        listOf("A−" to -1, "A+" to 1).forEach { (l, d) -> Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(DK2).tap { val i = (sz.indexOf(Composer.ts).coerceAtLeast(0) + d).coerceIn(0, sz.lastIndex); Composer.ts = sz[i] }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) { T(l, 16.sp, FontWeight.ExtraBold, Color.White) } }
                     }
                     PubBtn("نشر", Composer.tt.isNotBlank()) {
                         publish(c, scope, JSONObject().put("f", Composer.tf).put("b", Composer.tb).put("a", Composer.ta).put("s", Composer.ts))
@@ -328,27 +328,27 @@ fun ComposerOverlay(a: Account) {
             }
         }
         // قائمة الإعدادات (⚙)
-        if (gear) Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { gear = false }, contentAlignment = Alignment.BottomCenter) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(DK2).clickable(enabled = false) {}.padding(18.dp)) {
+        if (gear) Box(Modifier.fillMaxSize().background(Color(0x88000000)).tap { gear = false }, contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(DK2).tap(enabled = false) {}.padding(18.dp)) {
                 T("إعدادات المنشور", 17.sp, FontWeight.ExtraBold, Color.White); Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DK3).clickable { Composer.pin = !Composer.pin }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { T("📌 تثبيت المنشور", 15.sp, FontWeight.Bold, Color.White, Modifier.weight(1f)); Toggle(Composer.pin) { Composer.pin = it } }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DK3).tap { Composer.pin = !Composer.pin }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { T("📌 تثبيت المنشور", 15.sp, FontWeight.Bold, Color.White, Modifier.weight(1f)); Toggle(Composer.pin) { Composer.pin = it } }
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DK3).clickable { gear = false; toast(Composer.saveDraft(c)) }.padding(14.dp)) { T("💾 حفظ كمسودة", 15.sp, FontWeight.Bold, Color.White) }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DK3).tap { gear = false; toast(Composer.saveDraft(c)) }.padding(14.dp)) { T("💾 حفظ كمسودة", 15.sp, FontWeight.Bold, Color.White) }
             }
         }
         // المسودات
         drafts?.let { ds ->
-            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { drafts = null }, contentAlignment = Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(DK2).clickable(enabled = false) {}.padding(18.dp).verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).tap { drafts = null }, contentAlignment = Alignment.BottomCenter) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(DK2).tap(enabled = false) {}.padding(18.dp).verticalScroll(rememberScrollState())) {
                     T("المسودات", 17.sp, FontWeight.ExtraBold, Color.White); Spacer(Modifier.height(10.dp))
                     if (ds.isEmpty()) T("لا توجد مسودات محفوظة", 14.sp, FontWeight.SemiBold, Color(0xAAFFFFFF))
                     ds.forEach { d ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(DK3).clickable { Composer.loadDraft(d); drafts = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(DK3).tap { Composer.loadDraft(d); drafts = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             val first = d.optJSONArray("items")?.optJSONObject(0)
                             if (first != null) Thumb(CItem("i", first.optString("d"), first.optInt("f")), Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) { T(d.optString("desc").ifEmpty { "بدون وصف" }, 14.5.sp, FontWeight.Bold, Color.White, lines = 1); T("${d.optJSONArray("items")?.length() ?: 0} صورة · " + ago(d.optLong("id")), 12.sp, FontWeight.SemiBold, Color(0x99FFFFFF)) }
-                            T("حذف", 13.sp, FontWeight.Bold, Color(0xFFFF6B6B), Modifier.clickable { Composer.delDraft(c, d.optLong("id")); drafts = Composer.drafts(c) }.padding(8.dp))
+                            T("حذف", 13.sp, FontWeight.Bold, Color(0xFFFF6B6B), Modifier.tap { Composer.delDraft(c, d.optLong("id")); drafts = Composer.drafts(c) }.padding(8.dp))
                         }
                     }
                 }
@@ -357,7 +357,7 @@ fun ComposerOverlay(a: Account) {
         // شريط تقدّم النشر
         Composer.pub?.let { v ->
             val shown by animateFloatAsState(v, tween(500), label = "pub")
-            Box(Modifier.fillMaxSize().background(Color(0xCC000000)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color(0xCC000000)).tap(enabled = false) {}, contentAlignment = Alignment.Center) {
                 Column(Modifier.padding(30.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(DK2).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     T(if (v >= 1f) "✅" else "📤", 40.sp, FontWeight.Bold)
                     T(Composer.pubT, 18.sp, FontWeight.ExtraBold, Color.White); Spacer(Modifier.height(14.dp))

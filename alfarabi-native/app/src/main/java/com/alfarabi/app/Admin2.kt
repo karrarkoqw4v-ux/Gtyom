@@ -36,7 +36,7 @@ fun AdminPosts(a: Account, back: () -> Unit) {
     Scroll {
         PageHead("منشورات المدرسة", "تظهر بصفحة المدرسة لكل المستخدمين", back)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0AA6F5), androidx.compose.ui.graphics.Color(0xFF3F6FD6))))
-            .clickable { Composer.start { tick++ } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            .tap { Composer.start { tick++ } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0x33FFFFFF)), contentAlignment = Alignment.Center) { T("＋", 26.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) { T("منشور جديد", 18.sp, FontWeight.ExtraBold, androidx.compose.ui.graphics.Color.White); T("صور، فيديو، أو منشور نصي ملوّن", 13.sp, FontWeight.SemiBold, androidx.compose.ui.graphics.Color(0xDDFFFFFF)) }
@@ -52,7 +52,7 @@ fun AdminPosts(a: Account, back: () -> Unit) {
                         T((if (pinned) "📌 " else "") + r.s("t").ifEmpty { "منشور صور" }, 15.sp, FontWeight.Bold, lines = 2)
                         T(ago(r.ts) + " · " + (r.o.optJSONObject("likes")?.length() ?: 0) + " إعجاب · " + (r.o.optJSONArray("media")?.length() ?: 0) + " وسائط", 12.5.sp, FontWeight.SemiBold, p.tx2)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(p.field).clickable {
+                    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(p.field).tap {
                         scope.launch { val ok = withContext(Dispatchers.IO) { Store.addRec(c, JSONObject(r.o.toString()).put("pin", if (pinned) 0 else 1)) }; msg = if (ok) "تم" else "ما انحفظ"; tick++ }
                     }.padding(horizontal = 10.dp, vertical = 6.dp)) { T(if (pinned) "إلغاء التثبيت" else "تثبيت", 12.5.sp, FontWeight.Bold, p.acc) }
                     DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
@@ -127,7 +127,7 @@ fun AdminChannels(a: Account, nav: Nav, back: () -> Unit) {
                 }
                 if (!isSys(ch)) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     @Composable fun Act(t: String, col: androidx.compose.ui.graphics.Color, m: Modifier, on: () -> Unit) =
-                        T(t, 13.5.sp, FontWeight.ExtraBold, col, m.clip(RoundedCornerShape(50)).background(p.gl2).clickable { on() }.padding(vertical = 8.dp), lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center)
+                        T(t, 13.5.sp, FontWeight.ExtraBold, col, m.clip(RoundedCornerShape(50)).background(p.gl2).tap { on() }.padding(vertical = 8.dp), lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center)
                     Act(if (ch.s("vf") == "1") "إلغاء التوثيق" else "توثيق ✔", p.tx, Modifier.weight(1f)) { flip(ch, "vf") }
                     Act(if (ch.s("ps") == "1") "تشغيل" else "إيقاف مؤقت", p.tx, Modifier.weight(1f)) { flip(ch, "ps") }
                     Act(if (sure == ch.id) "متأكد؟" else "حذف", androidx.compose.ui.graphics.Color(0xFFD03A2E), Modifier.weight(0.8f)) {

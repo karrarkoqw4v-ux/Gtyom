@@ -79,7 +79,7 @@ private fun TileView(t: Tile, modifier: Modifier, small: Boolean = false) {
 private fun RoundBtn(icon: ImageVector, label: String, bg: Color, tint: Color = Color.White, badge: Int = 0, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(bg).clickable { onClick() }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp)) }
+            Box(Modifier.size(52.dp).clip(CircleShape).background(bg).tap { onClick() }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp)) }
             if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(RED), contentAlignment = Alignment.Center) { T(if (badge > 9) "9+" else "$badge", 10.sp, FontWeight.ExtraBold, Color.White) }
         }
         Spacer(Modifier.height(3.dp)); T(label, 10.sp, FontWeight.Bold, Color(0xCCFFFFFF), lines = 1)
@@ -119,9 +119,9 @@ fun GroupLive(a: Account) {
                     T(mm + " · " + tiles.size + " مشارك", 11.sp, FontWeight.SemiBold, Color(0x99FFFFFF))
                 }
                 Icon(Ic.wifi, null, tint = GREEN, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(10.dp))
-                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { GCall.min = true }, contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(20.dp)) }
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).tap { GCall.min = true }, contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { gallery = !gallery }, contentAlignment = Alignment.Center) { Icon(if (gallery) Ic.user else Ic.grid, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x22FFFFFF)).tap { gallery = !gallery }, contentAlignment = Alignment.Center) { Icon(if (gallery) Ic.user else Ic.grid, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             }
             if (GRtc.error.isNotEmpty()) T(GRtc.error, 12.sp, FontWeight.Bold, Color(0xFFFF8A80), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp), align = TextAlign.Center)
             /* المنصة */
@@ -160,13 +160,13 @@ fun GroupLive(a: Account) {
                 RoundBtn(Ic.phone, "خروج", RED) { sheet = "leave" }
             }
         }
-        if (sheet.isNotEmpty()) Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { sheet = "" })
+        if (sheet.isNotEmpty()) Box(Modifier.fillMaxSize().background(Color(0x99000000)).tap { sheet = "" })
         if (sheet == "chat") ChatSheet(a) { sheet = "" }
         if (sheet == "people") PeopleSheet(tiles) { sheet = "" }
         if (sheet == "leave") Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(CARD).navigationBarsPadding().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (GCall.host) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(RED).clickable { GCall.endAll(c, a) }.padding(14.dp), contentAlignment = Alignment.Center) { T("إنهاء الدرس للجميع", 15.sp, FontWeight.ExtraBold, Color.White) }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF)).clickable { GCall.leave(c, a) }.padding(14.dp), contentAlignment = Alignment.Center) { T("مغادرة الدرس", 15.sp, FontWeight.ExtraBold, Color.White) }
-            Box(Modifier.fillMaxWidth().clickable { sheet = "" }.padding(10.dp), contentAlignment = Alignment.Center) { T("إلغاء", 14.sp, FontWeight.Bold, Color(0x99FFFFFF)) }
+            if (GCall.host) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(RED).tap { GCall.endAll(c, a) }.padding(14.dp), contentAlignment = Alignment.Center) { T("إنهاء الدرس للجميع", 15.sp, FontWeight.ExtraBold, Color.White) }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF)).tap { GCall.leave(c, a) }.padding(14.dp), contentAlignment = Alignment.Center) { T("مغادرة الدرس", 15.sp, FontWeight.ExtraBold, Color.White) }
+            Box(Modifier.fillMaxWidth().tap { sheet = "" }.padding(10.dp), contentAlignment = Alignment.Center) { T("إلغاء", 14.sp, FontWeight.Bold, Color(0x99FFFFFF)) }
         }
     }
 }
@@ -176,8 +176,8 @@ private fun BoxScope.PeopleSheet(tiles: List<Tile>, close: () -> Unit) {
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.65f).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(CARD).navigationBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             T("الحضور (" + tiles.size + ")", 17.sp, FontWeight.ExtraBold, Color.White, modifier = Modifier.weight(1f))
-            if (GCall.host) Box(Modifier.clip(RoundedCornerShape(50)).background(RED).clickable { GRtc.muteAll() }.padding(horizontal = 14.dp, vertical = 6.dp)) { T("كتم الجميع", 12.sp, FontWeight.ExtraBold, Color.White) }
-            Spacer(Modifier.width(8.dp)); Icon(Ic.x, null, tint = Color.White, modifier = Modifier.size(24.dp).clickable { close() })
+            if (GCall.host) Box(Modifier.clip(RoundedCornerShape(50)).background(RED).tap { GRtc.muteAll() }.padding(horizontal = 14.dp, vertical = 6.dp)) { T("كتم الجميع", 12.sp, FontWeight.ExtraBold, Color.White) }
+            Spacer(Modifier.width(8.dp)); Icon(Ic.x, null, tint = Color.White, modifier = Modifier.size(24.dp).tap { close() })
         }
         Spacer(Modifier.height(10.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -186,7 +186,7 @@ private fun BoxScope.PeopleSheet(tiles: List<Tile>, close: () -> Unit) {
                     Avatar("", t.name, 38.dp, logo = false); Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) { T(if (t.me) t.name + " (أنت)" else t.name, 14.sp, FontWeight.Bold, Color.White, lines = 1); if (t.teacher) T("المدرّس", 11.sp, FontWeight.SemiBold, GOLD) }
                     if (t.hand) Icon(Ic.hand, null, tint = GOLD, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
-                    Icon(if (t.muted) Ic.micOff else Ic.mic, null, tint = if (t.muted) RED else GREEN, modifier = Modifier.size(20.dp).clickable(enabled = GCall.host && !t.me && !t.muted) { GRtc.mute(t.uid) })
+                    Icon(if (t.muted) Ic.micOff else Ic.mic, null, tint = if (t.muted) RED else GREEN, modifier = Modifier.size(20.dp).tap(enabled = GCall.host && !t.me && !t.muted) { GRtc.mute(t.uid) })
                     Spacer(Modifier.width(8.dp)); Icon(Ic.video, null, tint = if (t.video) GREEN else Color(0x66FFFFFF), modifier = Modifier.size(20.dp))
                 }
             }
@@ -203,7 +203,7 @@ private fun BoxScope.ChatSheet(a: Account, close: () -> Unit) {
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.7f).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(cream).navigationBarsPadding().imePadding().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             T("محادثة الدرس", 17.sp, FontWeight.ExtraBold, ink, modifier = Modifier.weight(1f))
-            Icon(Ic.x, null, tint = ink, modifier = Modifier.size(24.dp).clickable { close() })
+            Icon(Ic.x, null, tint = ink, modifier = Modifier.size(24.dp).tap { close() })
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f), state = ls, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,7 +216,7 @@ private fun BoxScope.ChatSheet(a: Account, close: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("👍", "👏", "😂", "❤️", "🙏", "🔥").forEach { e -> Box(Modifier.clip(CircleShape).background(Color.White).clickable { GRtc.sendChat(e) }.padding(8.dp)) { T(e, 20.sp) } }
+            listOf("👍", "👏", "😂", "❤️", "🙏", "🔥").forEach { e -> Box(Modifier.clip(CircleShape).background(Color.White).tap { GRtc.sendChat(e) }.padding(8.dp)) { T(e, 20.sp) } }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 16.dp, vertical = 11.dp)) {
@@ -224,7 +224,7 @@ private fun BoxScope.ChatSheet(a: Account, close: () -> Unit) {
                 BasicTextField(text, { text = it }, textStyle = TextStyle(fontFamily = Cairo, fontSize = 14.sp, color = ink), cursorBrush = SolidColor(ink), modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(44.dp).clip(CircleShape).background(GOLD).clickable { if (text.isNotBlank()) { GRtc.sendChat(text); text = "" } }, contentAlignment = Alignment.Center) { Icon(Ic.send, null, tint = Color(0xFF3A2A00), modifier = Modifier.size(20.dp)) }
+            Box(Modifier.size(44.dp).clip(CircleShape).background(GOLD).tap { if (text.isNotBlank()) { GRtc.sendChat(text); text = "" } }, contentAlignment = Alignment.Center) { Icon(Ic.send, null, tint = Color(0xFF3A2A00), modifier = Modifier.size(20.dp)) }
         }
     }
 }
@@ -258,7 +258,7 @@ fun LiveBanner(a: Account, room: String) {
     val show = mineGroup || mineCall || (cur != null && !GCall.active)
     if (!show) return
     val txt = if (mineGroup) "الدرس المباشر جارٍ — اضغط للرجوع" else if (mineCall) "المكالمة جارية — اضغط للرجوع" else "درس مباشر جارٍ — اضغط للانضمام"
-    Row(Modifier.fillMaxWidth().background(Color(0xFF1FA878)).clickable {
+    Row(Modifier.fillMaxWidth().background(Color(0xFF1FA878)).tap {
         if (mineGroup) GCall.min = false else if (mineCall) Call.min = false
         else cur?.let { GCall.joinable(a, room, it.optString("n"), it.optString("uid"), it.optLong("cid")) }
     }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +274,7 @@ fun MinPill() {
     val g = GCall.active && GCall.min; val k = Call.active && Call.min
     if (!g && !k) return
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
-        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF1FA878)).clickable { if (g) GCall.min = false else Call.min = false }.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF1FA878)).tap { if (g) GCall.min = false else Call.min = false }.padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.phone, null, tint = Color.White, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp))
             T(if (g) "الدرس المباشر جارٍ · رجوع" else "المكالمة جارية · " + Call.peer, 13.sp, FontWeight.ExtraBold, Color.White)
         }

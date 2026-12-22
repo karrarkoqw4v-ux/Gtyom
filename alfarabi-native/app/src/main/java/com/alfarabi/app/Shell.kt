@@ -1,5 +1,7 @@
 package com.alfarabi.app
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -197,9 +199,13 @@ fun BoxScope.TabBar(tabs: List<TabDef>, sel: Int, onSel: (Int) -> Unit) {
         .padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEachIndexed { i, t ->
             val on = i == sel
-            Column(Modifier.weight(1f).padding(vertical = 8.dp).clickable(remember { MutableInteractionSource() }, null) { onSel(i) },
+            val src = remember { MutableInteractionSource() }
+            val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .88f)
+            val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
+            Column(Modifier.weight(1f).padding(vertical = 8.dp).clickable(src, null) { if (!on) hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onSel(i) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(Modifier.size(width = 46.dp, height = 30.dp).clip(RoundedCornerShape(15.dp)).then(if (on) Modifier.background(p.accB) else Modifier), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 54.dp, height = 32.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(RoundedCornerShape(16.dp))
+                    .then(if (on) Modifier.background(p.accB) else if (pressed) Modifier.background(p.sep) else Modifier), contentAlignment = Alignment.Center) {
                     Icon(t.icon, t.label, tint = if (on) Color.White else p.tx2, modifier = Modifier.size(21.dp))
                 }
                 T(t.label, 11.sp, if (on) FontWeight.ExtraBold else FontWeight.SemiBold, if (on) p.acc else p.tx2, lines = 1, align = TextAlign.Center)
@@ -221,11 +227,11 @@ fun Home(a: Account, nav: Nav) {
     val grade = a.grade
     Scroll {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(p.accB).clickable { nav.go(Route("account")) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(p.accB).tap { nav.go(Route("account")) }, contentAlignment = Alignment.Center) {
                 T(a.first.take(1), 19.sp, FontWeight.ExtraBold, Color.White)
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { nav.go(Route("anns")) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).tap { nav.go(Route("anns")) }, contentAlignment = Alignment.Center) {
                 Icon(Ic.bell, "الإعلانات", tint = p.tx, modifier = Modifier.size(22.dp))
             }
         }
@@ -350,7 +356,7 @@ fun ListCard(rows: List<Row3>) {
     val p = P
     Glass(Modifier.fillMaxWidth(), pad = 6.dp) {
         rows.forEachIndexed { i, r ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).then(if (r.onClick != null) Modifier.clickable { r.onClick.invoke() } else Modifier)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).then(if (r.onClick != null) Modifier.tap { r.onClick.invoke() } else Modifier)
                 .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val t = Tints[r.tint % Tints.size]; if (r.img != null) Avatar(r.img, r.title, 44.dp) else Badge(r.icon, t.first, t.second, 38.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { T(r.title, 16.sp, FontWeight.Bold, lines = 2); if (r.sub.isNotEmpty()) T(r.sub, 13.sp, FontWeight.SemiBold, p.tx2, lines = 2) }

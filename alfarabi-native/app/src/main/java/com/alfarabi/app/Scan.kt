@@ -150,7 +150,7 @@ fun ScanCard(back: () -> Unit, onFound: (Student) -> Unit) {
     if (!live && state != 1) PrimaryBtn("تشغيل الكاميرا") {
         if (ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) begin() else camPerm.launch(Manifest.permission.CAMERA)
     }
-    if (state != 1) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(16.dp)).clickable {
+    if (state != 1) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(16.dp)).tap {
         pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
     }.padding(14.dp), contentAlignment = Alignment.Center) { T("أو اختر صورة الباركود من الجهاز", 15.sp, FontWeight.ExtraBold, p.tx) }
 }

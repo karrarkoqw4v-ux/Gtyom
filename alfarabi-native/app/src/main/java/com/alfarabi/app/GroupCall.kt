@@ -202,7 +202,7 @@ fun GroupCallOverlay(a: Account) {
 @Composable
 private fun GBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, bg: Color, rot: Float, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp).clip(CircleShape).background(bg).clickable { onClick() }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(32.dp).rotate(rot)) }
+        Box(Modifier.size(72.dp).clip(CircleShape).background(bg).tap { onClick() }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(32.dp).rotate(rot)) }
         Spacer(Modifier.height(8.dp)); T(label, 13.sp, FontWeight.Bold, Color(0xDDFFFFFF))
     }
 }

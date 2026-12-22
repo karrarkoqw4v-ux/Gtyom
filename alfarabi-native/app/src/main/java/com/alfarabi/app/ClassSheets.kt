@@ -90,7 +90,7 @@ fun GradeSheet(a: Account, dismiss: () -> Unit, done: () -> Unit) {
 @Composable
 private fun StateBtn(t: String, on: Boolean, col: Color, onClick: () -> Unit) {
     val p = P
-    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) col else p.gl2).clickable { onClick() }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(t, 13.5.sp, FontWeight.ExtraBold, if (on) Color.White else p.tx2, lines = 1) }
+    Box(Modifier.clip(RoundedCornerShape(50)).background(if (on) col else p.gl2).tap { onClick() }.padding(horizontal = 16.dp, vertical = 8.dp)) { T(t, 13.5.sp, FontWeight.ExtraBold, if (on) Color.White else p.tx2, lines = 1) }
 }
 
 /** تسجيل غياب الصف بلمسة: الكل حاضر، تلمس الغائب فقط */
@@ -110,7 +110,7 @@ fun RollCall(a: Account, dismiss: () -> Unit, done: () -> Unit) {
             Glass(Modifier.weight(1f), 18.dp, 10.dp) { T("${names.size - absent.size}", 22.sp, FontWeight.ExtraBold, GREEN); T("حاضر", 12.5.sp, FontWeight.Bold, P.tx2) }
             Glass(Modifier.weight(1f), 18.dp, 10.dp) { T("${absent.size}", 22.sp, FontWeight.ExtraBold, RED); T("غائب", 12.5.sp, FontWeight.Bold, P.tx2) }
         }
-        Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(GREEN.copy(alpha = .14f)).clickable { absent.clear() }, contentAlignment = Alignment.Center) { T("الكل حاضر", 15.sp, FontWeight.ExtraBold, GREEN) }
+        Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(GREEN.copy(alpha = .14f)).tap { absent.clear() }, contentAlignment = Alignment.Center) { T("الكل حاضر", 15.sp, FontWeight.ExtraBold, GREEN) }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(P.field)) {
             names.forEachIndexed { i, n ->
                 val ab = n in absent

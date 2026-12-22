@@ -190,7 +190,7 @@ fun StageSwitch(a: Account) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(20.dp)).padding(4.dp)) {
         listOf("mid" to "القسم المتوسط", "prep" to "القسم الإعدادي").forEach { (k, l) ->
             Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (cur == k) Modifier.background(p.accB) else Modifier)
-                .clickable { if (cur != k) { a.o.put("stage", k); Store.saveSession(c, a); Store.prefs(c).edit().putString("stage", k).apply(); Stage.v++ } }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                .tap { if (cur != k) { a.o.put("stage", k); Store.saveSession(c, a); Store.prefs(c).edit().putString("stage", k).apply(); Stage.v++ } }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
                 T(l, 14.5.sp, FontWeight.ExtraBold, if (cur == k) Color.White else p.tx2)
             }
         }
@@ -302,7 +302,7 @@ fun AdminPeople(a: Account, teachers: Boolean, back: () -> Unit) {
         list.forEach { x ->
             Glass(Modifier.fillMaxWidth(), pad = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable { edit = JSONObject().put("name", x.name).put("accountId", x.id).put("password", x.pw).put("subject", x.sub); adding = true }) {
+                    Column(Modifier.weight(1f).tap { edit = JSONObject().put("name", x.name).put("accountId", x.id).put("password", x.pw).put("subject", x.sub); adding = true }) {
                         T(x.name + (if (x.stopped) "  ⛔" else ""), 16.sp, FontWeight.ExtraBold)
                         T(listOf(if (teachers) x.sub else "", "المعرّف: " + x.id, if (!teachers) "كلمة السر: " + x.pw else "").filter { it.isNotEmpty() }.joinToString(" · "), 13.sp, FontWeight.SemiBold, P.tx2)
                     }
@@ -394,7 +394,7 @@ fun AdminStatus(a: Account, back: () -> Unit) {
                         T(x.name, 16.sp, FontWeight.ExtraBold)
                         T((if (x.teacher) "مدرّس" else "طالب") + " · " + gradeName(x.grade) + " · " + x.id, 13.sp, FontWeight.SemiBold, P.tx2)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (active) Color(0x22C0392B) else Color(0x224F9A6A)).clickable {
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (active) Color(0x22C0392B) else Color(0x224F9A6A)).tap {
                         scope.launch {
                             val e = withContext(Dispatchers.IO) {
                                 AdminApi.editList(c, if (x.teacher) "school/teachers" else "school/students") { l ->
@@ -430,7 +430,7 @@ fun AdminSchedule(a: Account, back: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Field(v, { cells[i] = it }, "الحصة ${i + 1}", Ic.book) }
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(P.field).clickable { pickAt = i }, contentAlignment = Alignment.Center) { Icon(Ic.down, "اختيار", tint = P.acc, modifier = Modifier.size(20.dp)) }
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(P.field).tap { pickAt = i }, contentAlignment = Alignment.Center) { Icon(Ic.down, "اختيار", tint = P.acc, modifier = Modifier.size(20.dp)) }
             }
         }
         if (cells.size < 8) Chip("+ حصة إضافية", false) { cells.add("") }

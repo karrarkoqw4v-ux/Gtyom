@@ -348,8 +348,8 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         /* ---- الرأس: صورة + اسم + عدد الأعضاء، والضغط يفتح معلومات الكروب ---- */
         Row(Modifier.fillMaxWidth().background(if (p.dark) Color(0xF2201B18) else Color(0xF7FFFCF7)).padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).clickable { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(24.dp)) }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).tap { back() }, contentAlignment = Alignment.Center) { Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(24.dp)) }
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).tap { openInfo() }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (other.isNotEmpty() && other != "admin") UserAvatar(other, title, 42.dp) else Avatar(if (dm) "" else ChatApi.groupImg(room), title, 42.dp, logo = !dm || title == "إدارة المدرسة" || title == "الدعم" || other == "admin")
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -358,9 +358,9 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                         12.5.sp, FontWeight.SemiBold, p.tx2, lines = 1)
                 }
             }
-            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
-            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).clickable { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = p.acc, modifier = Modifier.size(22.dp)) }
-            if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).clickable { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
+            if (Call.canCall(room, a) && other.isNotEmpty()) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).tap { Call.start(c, room, title, other) }, contentAlignment = Alignment.Center) { Icon(Ic.phone, "اتصال صوتي", tint = p.acc, modifier = Modifier.size(22.dp)) }
+            if (GCall.canStart(room, a)) Box(Modifier.size(44.dp).clip(CircleShape).background(p.acc.copy(alpha = .12f)).tap { GCall.start(c, a, room) }, contentAlignment = Alignment.Center) { Icon(Ic.video, "بدء درس مباشر", tint = p.acc, modifier = Modifier.size(22.dp)) }
+            if (!dm) Box(Modifier.size(40.dp).clip(CircleShape).tap { openInfo() }, contentAlignment = Alignment.Center) { Icon(Ic.info, "معلومات الكروب", tint = p.tx2, modifier = Modifier.size(22.dp)) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         LiveBanner(a, room)
@@ -397,7 +397,7 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
             }
             /* زر النزول لآخر رسالة مع عدد الرسائل الجديدة */
             if (!atBottom && count > 0) Box(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                Box(Modifier.size(46.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(if (p.dark) Color(0xFF2A2420) else Color.White).clickable { scope.launch { list.animateScrollToItem(count - 1) } }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(if (p.dark) Color(0xFF2A2420) else Color.White).tap { scope.launch { list.animateScrollToItem(count - 1) } }, contentAlignment = Alignment.Center) {
                     Icon(Ic.down2, "آخر رسالة", tint = p.tx, modifier = Modifier.size(24.dp))
                 }
                 if (unread > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp).clip(RoundedCornerShape(50)).background(p.accB).padding(horizontal = 7.dp, vertical = 1.dp)) { T(if (unread > 99) "99+" else "$unread", 11.sp, FontWeight.ExtraBold, Color.White) }
@@ -412,17 +412,17 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                 Box(Modifier.width(4.dp).height(46.dp).background(p.acc))
                 Spacer(Modifier.width(10.dp)); Icon(Ic.reply, null, tint = p.acc, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f).padding(vertical = 5.dp)) { T("رد على " + (if (r.uid == a.uid) "رسالتك" else r.name), 13.sp, FontWeight.ExtraBold, p.acc, lines = 1); T(ChatApi.preview(r), 13.sp, FontWeight.SemiBold, p.tx2, lines = 1) }
-                Box(Modifier.size(34.dp).clip(CircleShape).clickable { replyTo = null }, contentAlignment = Alignment.Center) { Icon(Ic.x, "إلغاء الرد", tint = p.tx2, modifier = Modifier.size(18.dp)) }
+                Box(Modifier.size(34.dp).clip(CircleShape).tap { replyTo = null }, contentAlignment = Alignment.Center) { Icon(Ic.x, "إلغاء الرد", tint = p.tx2, modifier = Modifier.size(18.dp)) }
             }
         }
         if (rules.kicked) BanRow("تم إخراجك من هذا الكروب") else if (rules.muted) BanRow("أنت مكتوم " + Mod.until(rules)) else if (recOn) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).clickable { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
+            Box(Modifier.size(48.dp).clip(CircleShape).background(p.gl2).tap { Recorder.stop(false); recOn = false }, contentAlignment = Alignment.Center) { Icon(Ic.trash, "إلغاء", tint = Color(0xFFC0392B), modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x22C0392B)).padding(horizontal = 18.dp), contentAlignment = Alignment.CenterStart) {
                 T("● جاري التسجيل  ${recSecs / 60}:${"%02d".format(java.util.Locale.US, recSecs % 60)}", 15.sp, FontWeight.ExtraBold, Color(0xFFC0392B))
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).clickable {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(p.accB).tap {
                 val r = Recorder.stop(true); recOn = false; val rp = replyTo
                 if (r == null) err = "التسجيل قصير جداً" else scope.launch { err = "جاري إرسال الرسالة الصوتية..."; replyTo = null; added(withContext(Dispatchers.IO) { ChatApi.send(c, room, a, "", aud = r.first, ad = r.second, rp = rp) }) }
             }, contentAlignment = Alignment.Center) { Icon(Ic.send, "إرسال", tint = Color.White, modifier = Modifier.size(22.dp)) }
@@ -435,11 +435,11 @@ fun ChatRoom(a: Account, room: String, title: String, back: () -> Unit) {
                     BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), maxLines = 6, cursorBrush = SolidColor(p.acc),
                         textStyle = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = p.tx))
                 }
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { attach = true }, contentAlignment = Alignment.Center) { Icon(Ic.clip2, "مرفقات", tint = p.tx2, modifier = Modifier.size(22.dp)) }
-                if (text.isEmpty() && !rules.noImg) Box(Modifier.size(44.dp).clip(CircleShape).clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
+                Box(Modifier.size(44.dp).clip(CircleShape).tap { attach = true }, contentAlignment = Alignment.Center) { Icon(Ic.clip2, "مرفقات", tint = p.tx2, modifier = Modifier.size(22.dp)) }
+                if (text.isEmpty() && !rules.noImg) Box(Modifier.size(44.dp).clip(CircleShape).tap { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, contentAlignment = Alignment.Center) { Icon(Ic.image, "صورة", tint = p.tx2, modifier = Modifier.size(22.dp)) }
             }
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).clickable {
+            Box(Modifier.size(52.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(p.accB).tap {
                 val t = text.trim()
                 if (t.isEmpty()) {
                     if (!canVoice) return@clickable
@@ -551,13 +551,13 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
     Row(Modifier.fillMaxWidth().graphicsLayer(translationX = dx), horizontalArrangement = if (me) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Bottom) {
         Column(Modifier.widthIn(min = 64.dp, max = 300.dp).shadow(if (me) 0.dp else 1.dp, sh, clip = false).clip(sh).pointerInput(m.id) { detectTapGestures(onLongPress = { onLong() }) }
             .then(if (bubC != null) Modifier.background(bubC) else if (me) Modifier.background(p.accB) else Modifier.background(otherBg)).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 4.dp)) {
-            if (!me && group && first) Row(Modifier.clickable { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
+            if (!me && group && first) Row(Modifier.tap { onUser(m.uid, m.name) }, verticalAlignment = Alignment.CenterVertically) {
                 T(m.name, 14.5.sp, FontWeight.ExtraBold, nameColor(m.uid), lines = 1, modifier = Modifier.weight(1f, fill = false))
                 if (m.role == "admin" || (m.role == "teacher" && isVer(m.name))) { Spacer(Modifier.width(4.dp)); VBadge(14.dp) }
                 if (m.role == "teacher" || m.role == "admin") { Spacer(Modifier.width(6.dp)); Box(Modifier.clip(RoundedCornerShape(50)).background(nameColor(m.uid).copy(alpha = .14f)).padding(horizontal = 7.dp)) { T(if (m.role == "admin") "الإدارة" else "مدرّس", 10.5.sp, FontWeight.ExtraBold, nameColor(m.uid)) } }
             }
             if (m.rpId != 0L && !m.deleted) {
-                Row(Modifier.padding(top = 3.dp, bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .09f)).clickable { onJump(m.rpId) }.height(IntrinsicSize.Min)) {
+                Row(Modifier.padding(top = 3.dp, bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .09f)).tap { onJump(m.rpId) }.height(IntrinsicSize.Min)) {
                     Box(Modifier.width(3.dp).fillMaxHeight().background(if (onMe) Color.White else p.acc))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
                         T(m.rpN, 13.5.sp, FontWeight.ExtraBold, if (onMe) Color.White else p.acc, lines = 1)
@@ -566,7 +566,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 }
             }
             if (m.deleted) T("تم حذف هذه الرسالة", 15.5.sp, FontWeight.SemiBold, sub)
-            else if (m.img.isNotEmpty()) { Spacer(Modifier.height(2.dp)); NetImage(m.img, Modifier.widthIn(max = 268.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
+            else if (m.img.isNotEmpty()) { Spacer(Modifier.height(2.dp)); NetImage(m.img, Modifier.widthIn(max = 268.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).tap { Viewer.img = m.img }, crop = false, desc = "صورة"); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.md.isNotEmpty()) { Spacer(Modifier.height(2.dp)); Box(Modifier.widthIn(max = 268.dp).clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", JSONObject(m.md))) }; Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.hasAud && m.aud.isNotEmpty()) { VoiceChip(m.id.toString(), m.aud, me, m.ad); Spacer(Modifier.height(4.dp)) }
             if (!m.deleted && m.poll) {
@@ -575,7 +575,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 T("سؤال · " + cnt(tot, "صوت", "أصوات") + (if (onVote != null) " · اضغط على خيار للتصويت" else ""), 12.sp, FontWeight.SemiBold, sub)
                 m.opts.forEachIndexed { i, t ->
                     val n = votes.values.count { it == i }; val pc = if (tot > 0) n * 100 / tot else 0
-                    Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.clickable { onVote(i) } else Modifier)) {
+                    Box(Modifier.padding(top = 6.dp).widthIn(min = 220.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x22FFFFFF) else p.field).then(if (onVote != null) Modifier.tap { onVote(i) } else Modifier)) {
                         Box(Modifier.matchParentSize()) { if (pc > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(pc / 100f).background(if (onMe) Color(0x33FFFFFF) else p.acc.copy(alpha = .18f))) }
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             T((if (mine == i) "✓ " else "") + t, 15.5.sp, FontWeight.Bold, fg, Modifier.weight(1f)); T("$n ($pc%)", 12.5.sp, FontWeight.Bold, sub)
@@ -586,7 +586,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
             }
             if (m.pfU.isNotEmpty()) {
                 /* بطاقة حساب مُشارك: تنضغط وتفتح ملف الشخص */
-                Row(Modifier.padding(top = 4.dp, bottom = 2.dp).widthIn(min = 210.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .08f)).clickable { onUser(m.pfU, m.pfN) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = 4.dp, bottom = 2.dp).widthIn(min = 210.dp).clip(RoundedCornerShape(14.dp)).background(if (onMe) Color(0x26FFFFFF) else p.acc.copy(alpha = .08f)).tap { onUser(m.pfU, m.pfN) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     UserAvatar(m.pfU, m.pfN, 44.dp); Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f, fill = false)) {
                         T(m.pfN, 15.sp, FontWeight.ExtraBold, fg, lines = 1)
@@ -605,7 +605,7 @@ fun Bubble(m: Msg, me: Boolean, votes: Map<String, Int> = emptyMap(), uid: Strin
                 link = if (onMe) Color.White else Color(0xFF1F7AE0), onLong = onLong, lh = 1.4f, onLayout = cb) }, meta)
             else Box(Modifier.align(Alignment.End)) { meta() }
         }
-        if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) Box(Modifier.clip(CircleShape).clickable { onUser(m.uid, m.name) }) { UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") } else Spacer(Modifier.width(34.dp)) }
+        if (!me && group) { Spacer(Modifier.width(6.dp)); if (last) Box(Modifier.clip(CircleShape).tap { onUser(m.uid, m.name) }) { UserAvatar(m.uid, m.name, 34.dp, admin = m.role == "admin") } else Spacer(Modifier.width(34.dp)) }
     }
     }
 }
@@ -707,7 +707,7 @@ fun ReportsPage(a: Account, back: () -> Unit) {
                 if (r.s("nt").isNotEmpty()) T("ملاحظة: " + r.s("nt"), 13.sp, FontWeight.SemiBold, p.tx2)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T("من " + r.s("rn") + " · " + ago(r.ts), 12.sp, FontWeight.SemiBold, p.tx3, Modifier.weight(1f))
-                    if (r.s("st") == "new") T("تمت المراجعة ✓", 13.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { scope.launch { if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, "st", "\"done\"") }) { r.o.put("st", "done"); tick++ } } }.padding(6.dp))
+                    if (r.s("st") == "new") T("تمت المراجعة ✓", 13.sp, FontWeight.ExtraBold, p.acc, Modifier.tap { scope.launch { if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, "st", "\"done\"") }) { r.o.put("st", "done"); tick++ } } }.padding(6.dp))
                     if (a.role == "admin") DelIcon { scope.launch { withContext(Dispatchers.IO) { Store.delRec(c, r.id) }; tick++ } }
                 }
             }

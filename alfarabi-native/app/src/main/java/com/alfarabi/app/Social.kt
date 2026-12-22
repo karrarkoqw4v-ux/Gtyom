@@ -106,7 +106,7 @@ fun ViewerOverlay() {
                 setVideoPath(vd.absolutePath); setOnPreparedListener { start() }
             }
         }, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding())
-        Box(Modifier.statusBarsPadding().padding(14.dp).size(46.dp).clip(CircleShape).background(Color(0x66FFFFFF)).clickable { Viewer.img = null; Viewer.video = null }, contentAlignment = Alignment.Center) {
+        Box(Modifier.statusBarsPadding().padding(14.dp).size(46.dp).clip(CircleShape).background(Color(0x66FFFFFF)).tap { Viewer.img = null; Viewer.video = null }, contentAlignment = Alignment.Center) {
             Icon(Ic.x, "إغلاق", tint = Color.White, modifier = Modifier.size(24.dp))
         }
     }
@@ -119,7 +119,7 @@ fun PostMedia(o: JSONObject) {
     var prog by remember { mutableStateOf<Float?>(null) }; var err by remember { mutableStateOf("") }
     val img = o.optString("img", "")
     if (img.startsWith("data:image") || img.startsWith("http"))
-        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 460.dp).clickable { Viewer.img = img }, crop = false, fill = true, desc = "صورة")
+        NetImage(img, Modifier.fillMaxWidth().heightIn(max = 460.dp).tap { Viewer.img = img }, crop = false, fill = true, desc = "صورة")
     val md = o.optJSONObject("md")
     if (md != null) {
         val k = md.optString("k"); val th = md.optString("th", "")
@@ -135,19 +135,19 @@ fun PostMedia(o: JSONObject) {
         }
         var full by remember(md.optString("id")) { mutableStateOf<String?>(null) }
         if (k == "img") LaunchedEffect(md.optString("id")) { full = withContext(Dispatchers.IO) { MediaDl.get(c, md) }?.absolutePath }
-        if (k == "img" || k == "vid") Box(Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 460.dp).background(Color(0x22000000)).clickable { val f = full; if (f != null) Viewer.img = f else openMd() }, contentAlignment = Alignment.Center) {
+        if (k == "img" || k == "vid") Box(Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 460.dp).background(Color(0x22000000)).tap { val f = full; if (f != null) Viewer.img = f else openMd() }, contentAlignment = Alignment.Center) {
             val src = full ?: th
             if (src.isNotEmpty()) NetImage(src, Modifier.fillMaxWidth(), crop = false, fill = true, desc = "صورة")
             if (k == "vid") Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0x88000000)), contentAlignment = Alignment.Center) { T("▶", 26.sp, FontWeight.Bold, Color.White) }
             prog?.let { Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xAA000000)).padding(horizontal = 14.dp, vertical = 6.dp)) { T("جاري التحميل ${(it * 100).toInt()}%", 13.sp, FontWeight.Bold, Color.White) } }
-        } else Row(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(p.field).clickable { openMd() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        } else Row(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(p.field).tap { openMd() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(Ic.file, Tints[1].first, Tints[1].second, 40.dp); Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) { T(md.optString("n").ifEmpty { "ملف" }, 14.5.sp, FontWeight.Bold, lines = 1); T(prog?.let { "جاري التحميل ${(it * 100).toInt()}%" } ?: fsz(md.optString("s").toLongOrNull() ?: 0), 12.sp, FontWeight.SemiBold, p.tx2) }
         }
         if (err.isNotEmpty()) T(err, 12.5.sp, FontWeight.Bold, p.acc, Modifier.padding(horizontal = 14.dp))
     }
     val vid = o.optString("vid", "")
-    if (vid.isNotEmpty()) Box(Modifier.fillMaxWidth().height(200.dp).background(Color.Black).clickable {
+    if (vid.isNotEmpty()) Box(Modifier.fillMaxWidth().height(200.dp).background(Color.Black).tap {
         scope.launch { val f = withContext(Dispatchers.IO) { if (vid.startsWith("data:")) MediaDl.fromData(c, o.optString("id"), vid, "mp4") else null }; if (f != null) Viewer.video = f else try { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(vid))) } catch (_: Throwable) {} }
     }, contentAlignment = Alignment.Center) { Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0x88FFFFFF)), contentAlignment = Alignment.Center) { T("▶", 26.sp, FontWeight.Bold, Color.White) } }
     // منشورات صفحة المدرسة: media = [{t:'i'|'v', d}]
@@ -155,10 +155,10 @@ fun PostMedia(o: JSONObject) {
     if (media.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         media.forEachIndexed { i, m ->
             val d = m.optString("d")
-            if (m.optString("t") == "v") Box(Modifier.fillMaxWidth().height(220.dp).background(Color.Black).clickable {
+            if (m.optString("t") == "v") Box(Modifier.fillMaxWidth().height(220.dp).background(Color.Black).tap {
                 scope.launch { val f = withContext(Dispatchers.IO) { if (d.startsWith("data:")) MediaDl.fromData(c, o.optString("id") + "_$i", d, "mp4") else null }; if (f != null) Viewer.video = f else try { c.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(d))) } catch (_: Throwable) {} }
             }, contentAlignment = Alignment.Center) { Box(Modifier.size(62.dp).clip(CircleShape).background(Color(0x88FFFFFF)), contentAlignment = Alignment.Center) { T("▶", 26.sp, FontWeight.Bold, Color.White) } }
-            else NetImage(d, Modifier.fillMaxWidth().heightIn(max = 460.dp).clickable { Viewer.img = d }, crop = false, fill = true, desc = "صورة")
+            else NetImage(d, Modifier.fillMaxWidth().heightIn(max = 460.dp).tap { Viewer.img = d }, crop = false, fill = true, desc = "صورة")
         }
     }
 }
@@ -176,16 +176,16 @@ fun Reactions(set: List<String>, map: JSONObject?, uid: String, enabled: Boolean
         set.indices.filter { counts[it] > 0 }.sortedByDescending { counts[it] }.forEach { i ->
             val on = mine == i
             Row(Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(if (on) p.acc.copy(alpha = .22f) else p.field).border(1.5.dp, if (on) p.acc else Color.Transparent, RoundedCornerShape(50))
-                .then(if (enabled) Modifier.clickable { onPick(if (on) null else i) } else Modifier).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                .then(if (enabled) Modifier.tap { onPick(if (on) null else i) } else Modifier).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.Text(set[i], fontSize = 17.sp); Spacer(Modifier.width(5.dp)); T(counts[i].toString(), 14.sp, FontWeight.ExtraBold, if (on) p.acc else p.tx2)
             }
         }
-        if (enabled) Box(Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(p.field).clickable { open = !open }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        if (enabled) Box(Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(p.field).tap { open = !open }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             T(if (open) "✕" else "＋ تفاعل", 13.sp, FontWeight.ExtraBold, p.tx2)
         }
     }
     if (open && enabled) Row(Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).background(p.gl2).border(1.dp, p.glb, RoundedCornerShape(50)).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp)) {
-        set.forEachIndexed { i, e -> Box(Modifier.size(42.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { open = false; onPick(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { androidx.compose.material3.Text(e, fontSize = 23.sp) } }
+        set.forEachIndexed { i, e -> Box(Modifier.size(42.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).tap { open = false; onPick(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { androidx.compose.material3.Text(e, fontSize = 23.sp) } }
     }
 }
 
@@ -212,7 +212,7 @@ fun MoreText(t: String, size: androidx.compose.ui.unit.TextUnit = 15.sp) {
     var open by remember(t) { mutableStateOf(false) }
     val long = t.length > 260 || t.count { it == '\n' } > 6
     LinkText(if (long && !open) t.take(240).trimEnd() + "…" else t, size, FontWeight.SemiBold)
-    if (long) T(if (open) "عرض أقل" else "عرض المزيد", 14.sp, FontWeight.ExtraBold, P.acc, Modifier.clickable { open = !open }.padding(vertical = 4.dp))
+    if (long) T(if (open) "عرض أقل" else "عرض المزيد", 14.sp, FontWeight.ExtraBold, P.acc, Modifier.tap { open = !open }.padding(vertical = 4.dp))
 }
 
 fun ago(ts: Long): String {

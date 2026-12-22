@@ -58,7 +58,7 @@ fun annsFor(a: Account): List<Ann> {
 fun AnnCard(n: Ann) {
     val p = P
     Glass(Modifier.fillMaxWidth(), pad = 0.dp) {
-        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable { Viewer.img = n.image }, crop = false, desc = "صورة")
+        if (n.image.isNotEmpty()) NetImage(n.image, Modifier.fillMaxWidth().heightIn(max = 360.dp).tap { Viewer.img = n.image }, crop = false, desc = "صورة")
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Badge(Ic.mega, Tints[0].first, Tints[0].second, 34.dp); Spacer(Modifier.width(10.dp))
@@ -233,12 +233,12 @@ fun PlansPage(a: Account, back: (() -> Unit)?) {
                 }
                 if (r.s("d").isNotEmpty()) { Spacer(Modifier.height(10.dp)); MoreText(r.s("d"), 15.5.sp) }
                 val imgs = r.o.optJSONArray("imgs"); val mds = r.o.optJSONArray("mds")
-                if (imgs != null) for (k in 0 until imgs.length()) { Spacer(Modifier.height(10.dp)); NetImage(imgs.optString(k), Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).clickable { Viewer.img = imgs.optString(k) }, crop = false, fill = true, desc = "صورة") }
+                if (imgs != null) for (k in 0 until imgs.length()) { Spacer(Modifier.height(10.dp)); NetImage(imgs.optString(k), Modifier.fillMaxWidth().heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).tap { Viewer.img = imgs.optString(k) }, crop = false, fill = true, desc = "صورة") }
                 if (mds != null) for (k in 0 until mds.length()) { val m = mds.optJSONObject(k) ?: continue; Spacer(Modifier.height(10.dp)); Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))) { PostMedia(JSONObject().put("md", m)) } }
                 if (mine) {
                     Spacer(Modifier.height(8.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        T("تعديل", 13.5.sp, FontWeight.ExtraBold, p.acc, Modifier.clickable { edit = r; form = true }.padding(8.dp))
+                        T("تعديل", 13.5.sp, FontWeight.ExtraBold, p.acc, Modifier.tap { edit = r; form = true }.padding(8.dp))
                         Spacer(Modifier.weight(1f))
                         DelIcon { scope.launch { withContext(Dispatchers.IO) { Plans.delete(c, r.id) }; tick++ } }
                     }
@@ -286,13 +286,13 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
     }
     @Composable fun Sep() = Box(Modifier.fillMaxWidth().height(8.dp).background(if (p.dark) Color.Black.copy(alpha = .35f) else Color(0x0F000000)))
     @Composable fun Btn(t: String, ic: androidx.compose.ui.graphics.vector.ImageVector, main: Boolean, m: Modifier, on: () -> Unit) =
-        Row(m.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (main) fb else gray).clickable { on() }.padding(horizontal = 10.dp),
+        Row(m.height(42.dp).clip(RoundedCornerShape(10.dp)).background(if (main) fb else gray).tap { on() }.padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(ic, null, tint = if (main) Color.White else p.tx, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
             T(t, 15.sp, FontWeight.ExtraBold, if (main) Color.White else p.tx, lines = 1)
         }
     @Composable fun Info(ic: androidx.compose.ui.graphics.vector.ImageVector, t: String, sub: String = "", on: (() -> Unit)? = null) =
-        Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.clickable { on() } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.tap { on() } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(ic, null, tint = p.tx2, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 T(t, 15.sp, FontWeight.SemiBold, if (on != null && sub.isEmpty()) fb else p.tx, lines = 3)
@@ -302,14 +302,14 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
     @Composable fun Grid(list: List<String>, n: Int) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         list.take(n).chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                row.forEach { im -> NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).clickable { Viewer.img = im }, desc = "صورة") }
+                row.forEach { im -> NetImage(im, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).tap { Viewer.img = im }, desc = "صورة") }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
     @Composable fun Head(t: String, more: String = "", on: () -> Unit = {}) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         T(t, 19.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-        if (more.isNotEmpty()) T(more, 15.sp, FontWeight.SemiBold, fb, Modifier.clip(RoundedCornerShape(8.dp)).clickable { on() }.padding(6.dp))
+        if (more.isNotEmpty()) T(more, 15.sp, FontWeight.SemiBold, fb, Modifier.clip(RoundedCornerShape(8.dp)).tap { on() }.padding(6.dp))
     }
     @Composable fun Details(full: Boolean) = Column(Modifier.padding(16.dp)) {
         Head(if (full) "نظرة عامة" else "التفاصيل")
@@ -322,7 +322,7 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
         (if (full) links else links.take(1)).forEach { l -> Info(Ic.link, l.first.ifBlank { l.second }, if (l.first.isBlank()) "" else l.second) { Links.open(c, l.second) } }
         if (!full) {
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(gray).clickable { tab = "a" }, contentAlignment = Alignment.Center) { T("عرض المزيد عن المدرسة", 15.sp, FontWeight.ExtraBold, p.tx, lines = 1) }
+            Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(gray).tap { tab = "a" }, contentAlignment = Alignment.Center) { T("عرض المزيد عن المدرسة", 15.sp, FontWeight.ExtraBold, p.tx, lines = 1) }
         }
     }
     @Composable fun PostList(list: List<Rec>, empty: String) {
@@ -333,13 +333,13 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
         /* الغلاف والصورة الشخصية */
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(200.dp).background(p.accB)) {
-                if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxSize().clickable { Viewer.img = s.cover }, desc = "الغلاف")
+                if (!s?.cover.isNullOrEmpty()) NetImage(s!!.cover, Modifier.fillMaxSize().tap { Viewer.img = s.cover }, desc = "الغلاف")
                 else {
                     Box(Modifier.size(190.dp).offset((-50).dp, 60.dp).clip(CircleShape).background(Color.White.copy(alpha = .13f)).align(Alignment.BottomStart))
                     Box(Modifier.size(110.dp).offset(30.dp, (-20).dp).clip(CircleShape).background(Color.White.copy(alpha = .11f)).align(Alignment.TopEnd))
                     Icon(Ic.school, null, tint = Color.White.copy(alpha = .22f), modifier = Modifier.size(96.dp).align(Alignment.Center))
                 }
-                if (back != null) Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = .35f)).clickable { back() }, contentAlignment = Alignment.Center) {
+                if (back != null) Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color.Black.copy(alpha = .35f)).tap { back() }, contentAlignment = Alignment.Center) {
                     Icon(Ic.back, "رجوع", tint = Color.White, modifier = Modifier.size(21.dp))
                 }
             }
@@ -364,14 +364,14 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
                 else if (phones.isNotEmpty()) Btn("اتصال", Ic.phone, true, Modifier.weight(1f)) { dial(phones[0]) }
                 else Btn("حول المدرسة", Ic.info, true, Modifier.weight(1f)) { tab = "a" }
                 Btn("مشاركة", Ic.share, false, Modifier.weight(1f)) { MediaDl.share(c, (name + "\n" + (s?.bio ?: "")).trim()) }
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(gray).clickable { tab = "a" }, contentAlignment = Alignment.Center) { Icon(Ic.info, "حول", tint = p.tx, modifier = Modifier.size(19.dp)) }
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(gray).tap { tab = "a" }, contentAlignment = Alignment.Center) { Icon(Ic.info, "حول", tint = p.tx, modifier = Modifier.size(19.dp)) }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.sep))
         /* التبويبات (حبوب مثل فيسبوك) */
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("p" to "المنشورات", "a" to "حول", "i" to "الصور", "v" to "الفيديوهات").forEach { (k, l) ->
-                Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(if (tab == k) fb.copy(alpha = .13f) else Color.Transparent).clickable { tab = k }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).background(if (tab == k) fb.copy(alpha = .13f) else Color.Transparent).tap { tab = k }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                     T(l, 15.sp, FontWeight.ExtraBold, if (tab == k) fb else p.tx2, lines = 1)
                 }
             }
@@ -392,7 +392,7 @@ fun SchoolPage(back: (() -> Unit)?, admin: Boolean = false) {
                 if (imgs.isNotEmpty()) { Sep(); Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { Head("الصور", "عرض الكل") { tab = "i" }; Grid(imgs, 6) } }
                 Sep()
                 if (admin) {
-                    Row(Modifier.fillMaxWidth().clickable { Composer.start { tick++ } }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().tap { Composer.start { tick++ } }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Logo(Modifier.size(42.dp).border(1.dp, p.sep, CircleShape)); Spacer(Modifier.width(10.dp))
                         Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(50)).border(1.dp, p.sep, RoundedCornerShape(50)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                             T("اكتب شي للطلاب وأولياء الأمور...", 15.sp, FontWeight.SemiBold, p.tx2, lines = 1)
@@ -489,7 +489,7 @@ fun BioRow(a: Account) {
 @Composable
 fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val p = P
-    Box(Modifier.size(width = 52.dp, height = 30.dp).clip(RoundedCornerShape(50)).then(if (on) Modifier.background(p.accB) else Modifier.background(p.sep)).clickable { onChange(!on) }.padding(3.dp),
+    Box(Modifier.size(width = 52.dp, height = 30.dp).clip(RoundedCornerShape(50)).then(if (on) Modifier.background(p.accB) else Modifier.background(p.sep)).tap { onChange(!on) }.padding(3.dp),
         contentAlignment = if (on) Alignment.CenterStart else Alignment.CenterEnd) {
         Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White))
     }
@@ -553,8 +553,8 @@ fun SchoolPost(r: Rec, onComments: () -> Unit) {
                     Modifier.weight(1f).pointerInput(mine) { detectTapGestures(onTap = { pick = false; setLike(if (mine >= 0) null else 0) }, onLongPress = { pick = !pick }) }) {
                     if (mine >= 0) EmojiGlyph(EMS[mine], 19.sp) else Icon(Ic.like, null, tint = p.tx2, modifier = Modifier.size(21.dp))
                 }
-                Act("تعليق", false, Modifier.weight(1f).clickable { onComments() }) { Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(21.dp)) }
-                Act("مشاركة", false, Modifier.weight(1f).clickable {
+                Act("تعليق", false, Modifier.weight(1f).tap { onComments() }) { Icon(Ic.chat, null, tint = p.tx2, modifier = Modifier.size(21.dp)) }
+                Act("مشاركة", false, Modifier.weight(1f).tap {
                     if (r.o.optJSONObject("shares")?.has(key) != true) { shares++; (r.o.optJSONObject("shares") ?: JSONObject().also { r.o.put("shares", it) }).put(key, 1); scope.launch { withContext(Dispatchers.IO) { Store.setRec(c, r.id, "shares/$key", "1") } } }
                     MediaDl.share(c, ((Store.school?.name ?: "") + "\n\n" + t).trim())
                 }) { Icon(Ic.share, null, tint = p.tx2, modifier = Modifier.size(21.dp)) }
@@ -562,7 +562,7 @@ fun SchoolPost(r: Rec, onComments: () -> Unit) {
         }
         // اختيار التفاعل (ضغطة مطوّلة على أعجبني)
         if (pick) Row(Modifier.padding(start = 12.dp, bottom = 10.dp).shadow(10.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(p.gl2).padding(horizontal = 6.dp, vertical = 4.dp)) {
-            EMS.forEachIndexed { i, e -> Box(Modifier.size(48.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).clickable { pick = false; setLike(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { EmojiGlyph(e, 28.sp) } }
+            EMS.forEachIndexed { i, e -> Box(Modifier.size(48.dp).clip(CircleShape).background(if (mine == i) p.acc.copy(alpha = .2f) else Color.Transparent).tap { pick = false; setLike(if (mine == i) null else i) }, contentAlignment = Alignment.Center) { EmojiGlyph(e, 28.sp) } }
         }
     }
 }
@@ -588,8 +588,8 @@ fun PostComments(r: Rec, dismiss: () -> Unit) {
                             T(x.optString("t"), 15.sp, FontWeight.SemiBold)
                         }
                         Row { T(ago(x.optLong("ts")), 11.5.sp, FontWeight.SemiBold, p.tx3, Modifier.padding(6.dp))
-                            if (!reply) T("رد", 12.5.sp, FontWeight.ExtraBold, p.tx2, Modifier.clickable { rp = x }.padding(6.dp))
-                            if (x.opt("u")?.toString() == me.uid || admin) T("حذف", 12.5.sp, FontWeight.ExtraBold, Color(0xFFC0392B), Modifier.clickable {
+                            if (!reply) T("رد", 12.5.sp, FontWeight.ExtraBold, p.tx2, Modifier.tap { rp = x }.padding(6.dp))
+                            if (x.opt("u")?.toString() == me.uid || admin) T("حذف", 12.5.sp, FontWeight.ExtraBold, Color(0xFFC0392B), Modifier.tap {
                                 val path = if (parent == null) "comments/c" + x.opt("id") else "comments/c" + parent.opt("id") + "/rp/c" + x.opt("id")
                                 scope.launch { if (withContext(Dispatchers.IO) { Store.setRec(c, r.id, path, "null") }) {
                                     if (parent == null) list = list.filter { it.opt("id") != x.opt("id") } else { parent.optJSONObject("rp")?.remove("c" + x.opt("id")); list = list.toList() }
@@ -603,7 +603,7 @@ fun PostComments(r: Rec, dismiss: () -> Unit) {
             One(cm, false, null)
             Net.objs(cm.opt("rp")).sortedBy { it.optLong("ts") }.forEach { One(it, true, cm) }
         }
-        rp?.let { x -> Row(verticalAlignment = Alignment.CenterVertically) { T("رداً على " + x.optString("n"), 13.sp, FontWeight.Bold, p.acc, Modifier.weight(1f)); T("إلغاء ✕", 13.sp, FontWeight.Bold, p.tx2, Modifier.clickable { rp = null }.padding(6.dp)) } }
+        rp?.let { x -> Row(verticalAlignment = Alignment.CenterVertically) { T("رداً على " + x.optString("n"), 13.sp, FontWeight.Bold, p.acc, Modifier.weight(1f)); T("إلغاء ✕", 13.sp, FontWeight.Bold, p.tx2, Modifier.tap { rp = null }.padding(6.dp)) } }
         Field(text, { text = it }, if (rp != null) "اكتب ردّك..." else "اكتب تعليقاً...", Ic.chat)
         Msg(msg)
         PrimaryBtn("إرسال") {

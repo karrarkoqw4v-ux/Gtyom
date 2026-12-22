@@ -31,6 +31,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /** ألوان التصميم الجديد (كريمي/تراكوتا) — نفس قيم الواجهة الحالية، فاتح وداكن */
 class Pal(
@@ -105,14 +114,38 @@ fun WarmBg(content: @Composable BoxScope.() -> Unit) {
     }, content = content)
 }
 
+/** ضغطة بأسلوب Claude: بدون تموّج، يغمق ناعم لحظة اللمس ويرجع بهدوء + اهتزاز خفيف */
+fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val k by animateFloatAsState(if (pressed && enabled) 1f else 0f, if (pressed) tween(60) else tween(240), label = "tap")
+    val hap = LocalHapticFeedback.current
+    LaunchedEffect(pressed) { if (pressed && enabled) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val dark = P.dark
+    this.drawWithContent {
+        drawContent()
+        if (k > 0f) drawRect(if (dark) Color.White.copy(alpha = .09f * k) else Color(0xFF2B2420).copy(alpha = .07f * k))
+    }.clickable(src, null, enabled) { onClick() }
+}
+
+/** تصغير ناعم بنابض (spring) للزر المضغوط، مثل أزرار Claude */
+@Composable
+fun pressScale(pressed: Boolean, to: Float = .96f): Float =
+    animateFloatAsState(if (pressed) to else 1f, spring(dampingRatio = .55f, stiffness = if (pressed) Spring.StiffnessHigh else Spring.StiffnessMediumLow), label = "press").value
+
 /** بطاقة زجاجية */
 @Composable
 fun Glass(modifier: Modifier = Modifier, radius: Dp = 26.dp, pad: Dp = 16.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val p = P; val sh = RoundedCornerShape(radius)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState()
-    var m = modifier.scale(if (pressed) .97f else 1f).shadow(if (p.dark) 0.dp else 10.dp, sh, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
+    val sc = pressScale(pressed && onClick != null, .975f)
+    var m = modifier.graphicsLayer { scaleX = sc; scaleY = sc }.shadow(if (p.dark) 0.dp else if (pressed) 4.dp else 10.dp, sh, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
         .clip(sh).background(p.gl2).border(1.dp, p.glb, sh)
-    if (onClick != null) m = m.clickable(src, null) { onClick() }
+    if (onClick != null) {
+        val hap = LocalHapticFeedback.current
+        LaunchedEffect(pressed) { if (pressed) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        m = m.drawWithContent { drawContent(); if (pressed) drawRect(if (p.dark) Color(0x12FFFFFF) else Color(0x0D2B2420)) }.clickable(src, null) { onClick() }
+    }
     Column(m.padding(pad), content = content)
 }
 
@@ -149,7 +182,12 @@ val Tints = listOf(
 fun PrimaryBtn(text: String, modifier: Modifier = Modifier, busy: Boolean = false, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(22.dp)
     val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState()
-    Box(modifier.fillMaxWidth().heightIn(min = 56.dp).scale(if (pressed) .97f else 1f).shadow(12.dp, sh, spotColor = Color(0x55C4573A)).clip(sh).background(p.accB)
+    val sc = pressScale(pressed && !busy)
+    val hap = LocalHapticFeedback.current
+    LaunchedEffect(pressed) { if (pressed && !busy) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    Box(modifier.fillMaxWidth().heightIn(min = 56.dp).graphicsLayer { scaleX = sc; scaleY = sc; alpha = if (busy) .7f else 1f }
+        .shadow(if (pressed) 4.dp else 12.dp, sh, spotColor = Color(0x55C4573A)).clip(sh).background(p.accB)
+        .drawWithContent { drawContent(); if (pressed) drawRect(Color(0x1A000000)) }
         .clickable(src, null, enabled = !busy) { onClick() }, contentAlignment = Alignment.Center) {
         T(if (busy) "جاري التحقق..." else text, 17.sp, FontWeight.Bold, Color.White, Modifier.padding(vertical = 10.dp), TextAlign.Center)
     }
@@ -159,7 +197,10 @@ fun PrimaryBtn(text: String, modifier: Modifier = Modifier, busy: Boolean = fals
 @Composable
 fun BackCircle(onClick: () -> Unit) {
     val p = P
-    Box(Modifier.size(44.dp).clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape).clickable { onClick() }, contentAlignment = Alignment.Center) {
+    val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .9f)
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(CircleShape).background(p.gl2).border(1.dp, p.glb, CircleShape)
+        .drawWithContent { drawContent(); if (pressed) drawRect(if (p.dark) Color(0x17FFFFFF) else Color(0x122B2420)) }
+        .clickable(src, null) { onClick() }, contentAlignment = Alignment.Center) {
         Icon(Ic.back, "رجوع", tint = p.tx, modifier = Modifier.size(22.dp))
     }
 }
@@ -184,15 +225,18 @@ fun Empty(text: String) {
 fun LoadFail(retry: () -> Unit) {
     Glass(Modifier.fillMaxWidth()) {
         T("تعذّر التحميل، تأكد من الإنترنت", 15.sp, FontWeight.Bold, P.tx2, Modifier.fillMaxWidth(), TextAlign.Center)
-        T("إعادة المحاولة", 15.sp, FontWeight.ExtraBold, P.acc, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).clickable { retry() }.padding(8.dp), TextAlign.Center)
+        T("إعادة المحاولة", 15.sp, FontWeight.ExtraBold, P.acc, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).tap { retry() }.padding(8.dp), TextAlign.Center)
     }
 }
 
 @Composable
 fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val p = P; val sh = RoundedCornerShape(50)
-    Box(Modifier.clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh)).clickable { onClick() }
-        .padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val src = remember { MutableInteractionSource() }; val pressed by src.collectIsPressedAsState(); val sc = pressScale(pressed, .94f)
+    Box(Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.heightIn(min = 40.dp).clip(sh).then(if (on) Modifier.background(p.accB) else Modifier.background(p.gl2).border(1.dp, p.glb, sh))
+        .drawWithContent { drawContent(); if (pressed) drawRect(if (p.dark) Color(0x17FFFFFF) else Color(0x122B2420)) }
+        .clickable(src, null) { onClick() }
+        .padding(horizontal = 18.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
         T(text, 14.sp, FontWeight.Bold, if (on) Color.White else p.tx, lines = 1)
     }
 }

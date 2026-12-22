@@ -174,7 +174,7 @@ fun CallOverlay(a: Account) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16302B), Color(0xFF0E1B26), Color(0xFF0A0F16)))).pointerInput(Unit) { detectTapGestures { } }) {
         if (Call.remoteVid && CallRtc.remote != null) RtcVideo(CallRtc.remote, false, Modifier.fillMaxSize())
         if (Call.cam && CallRtc.local != null) RtcVideo(CallRtc.local, true, Modifier.padding(top = 70.dp, start = 12.dp).size(96.dp, 130.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
-        if (Call.st == "conn") Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable { Call.min = true }.align(Alignment.TopEnd), contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(22.dp)) }
+        if (Call.st == "conn") Box(Modifier.statusBarsPadding().padding(12.dp).size(40.dp).clip(CircleShape).background(Color(0x33FFFFFF)).tap { Call.min = true }.align(Alignment.TopEnd), contentAlignment = Alignment.Center) { Icon(Ic.down, "تصغير", tint = Color.White, modifier = Modifier.size(22.dp)) }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Ic.lock, null, tint = Color(0x99FFFFFF), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
@@ -224,7 +224,7 @@ fun CallOverlay(a: Account) {
 @Composable
 private fun CallBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, bg: Color, fg: Color = Color.White, rot: Float = 0f, small: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (small) 60.dp else 72.dp).clip(CircleShape).background(bg).clickable { onClick() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (small) 60.dp else 72.dp).clip(CircleShape).background(bg).tap { onClick() }, contentAlignment = Alignment.Center) {
             Icon(icon, label, tint = fg, modifier = Modifier.size(if (small) 26.dp else 32.dp).rotate(rot))
         }
         Spacer(Modifier.height(8.dp)); T(label, 13.sp, FontWeight.Bold, Color(0xDDFFFFFF))

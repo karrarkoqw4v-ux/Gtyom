@@ -89,7 +89,7 @@ fun ChatSettingsPage(a: Account, back: () -> Unit) {
 @Composable
 private fun Dots(list: List<Long>, sel: Long, onPick: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        list.forEach { col -> Box(Modifier.size(30.dp).clip(CircleShape).background(Color(col)).border(if (sel == col) 3.dp else 1.dp, if (sel == col) P.acc else P.glb, CircleShape).clickable { onPick(col) }) }
+        list.forEach { col -> Box(Modifier.size(30.dp).clip(CircleShape).background(Color(col)).border(if (sel == col) 3.dp else 1.dp, if (sel == col) P.acc else P.glb, CircleShape).tap { onPick(col) }) }
     }
 }
 
@@ -122,7 +122,7 @@ fun ChatCustom(room: String, back: () -> Unit) {
                 WALLS.chunked(4).forEachIndexed { r, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEachIndexed { j, w -> val i = r * 4 + j
-                            Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp)).background(wallBrush(i)!!).border(if (st.wall == i) 3.dp else 0.dp, p.acc, RoundedCornerShape(16.dp)).clickable { set(st.copy(wall = if (st.wall == i) -1 else i)) }, contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp)).background(wallBrush(i)!!).border(if (st.wall == i) 3.dp else 0.dp, p.acc, RoundedCornerShape(16.dp)).tap { set(st.copy(wall = if (st.wall == i) -1 else i)) }, contentAlignment = Alignment.BottomCenter) {
                                 T(w.first, 12.sp, FontWeight.ExtraBold, Color.White, Modifier.padding(bottom = 4.dp)) }
                         }
                     }
