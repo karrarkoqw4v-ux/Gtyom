@@ -261,6 +261,7 @@ fun Home(a: Account, nav: Nav) {
         // أزرار سريعة دائرية (بدون تكرار أزرار الشريط السفلي)
         val quick = when (a.role) {
             "teacher" -> listOf(Triple("الدرجات", Ic.star, "grades"), Triple("الغيابات", Ic.absent, "absence"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"), Triple("صفحة المدرسة", Ic.school, "school"))
+            "student" -> listOf(Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"), Triple("الملازم", Ic.file, "handouts"), Triple("الدراسة الإلكترونية", Ic.cap, "elearn"))
             else -> listOf(Triple("الغيابات", Ic.absent, "absence"), Triple("التحاضير", Ic.clip, "plans"), Triple("الملازم", Ic.file, "handouts"), Triple("صفحة المدرسة", Ic.school, "school"))
         }.filter { it.third !in Remote.hide }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -299,7 +300,7 @@ fun RoundAction(label: String, icon: ImageVector, modifier: Modifier = Modifier,
             Icon(icon, null, tint = p.acc, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(8.dp))
-        T(label, 12.sp, FontWeight.Bold, p.tx2, lines = 1, align = TextAlign.Center)
+        T(label, 12.sp, FontWeight.Bold, p.tx2, lines = 2, align = TextAlign.Center, lh = 16.sp)
     }
 }
 
