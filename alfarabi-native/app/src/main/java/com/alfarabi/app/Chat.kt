@@ -273,7 +273,7 @@ fun ChatsPage(a: Account, nav: Nav, back: (() -> Unit)?) {
             }
             Spacer(Modifier.height(60.dp))
         }
-        FabPill("رسالة جديدة", Ic.edit, Modifier.align(Alignment.BottomEnd).padding(start = 18.dp, end = 18.dp, bottom = if (back == null) 96.dp else 24.dp).navigationBarsPadding()) { nav.go(Route("dms")) }
+        FabPill("رسالة جديدة", Ic.edit, Modifier.align(Alignment.BottomEnd).padding(start = 18.dp, end = 18.dp, bottom = 96.dp).navigationBarsPadding()) { nav.go(Route("dms")) }
     }
 }
 

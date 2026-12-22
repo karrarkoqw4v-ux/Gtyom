@@ -314,7 +314,7 @@ fun AdminPeople(a: Account, teachers: Boolean, back: () -> Unit) {
         }
         Spacer(Modifier.height(60.dp))
     }
-    FabPill(if (teachers) "إضافة مدرّس" else "إضافة طالب", Ic.plus, Modifier.align(Alignment.BottomEnd).padding(18.dp).navigationBarsPadding()) { adding = true; edit = null }
+    FabPill(if (teachers) "إضافة مدرّس" else "إضافة طالب", Ic.plus, Modifier.align(Alignment.BottomEnd).padding(start = 18.dp, end = 18.dp, bottom = 96.dp).navigationBarsPadding()) { adding = true; edit = null }
     }
     if (adding) PersonForm(teachers, g, edit, { adding = false }, onDelete = { val e = edit; adding = false; if (e != null) list.firstOrNull { it.id == e.optString("accountId") }?.let { del(it) } }) { m -> adding = false; msg = m; tick++ }
 }
