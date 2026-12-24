@@ -1,11 +1,12 @@
 {
- "versionCode": 17,
- "versionName": "1.4.1",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.4.1.apk",
- "sha256": "9730eeca1b9166327ec7f1a77fdaa1112aaa82429b45df70ea41d0c801d5091c",
+ "versionCode": 18,
+ "versionName": "1.4.2",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.4.2.apk",
+ "sha256": "7956cab73df54c1aebc26ba1dd8efa911a0bbdbb7dc3a1f82bad53154324f302",
  "size": 27631066,
  "notes": [
-  "معالجة توقف التطبيق: أطفينا ضبابية الشريط السفلي",
-  "إذا توقف التطبيق، تطلع التفاصيل وتكدر تنسخها"
+  "النشر صار بالخلفية: اضغط «نشر» وكمّل تصفح",
+  "الفيديو ينرفع أخف وأسرع، بالنشر وبالمحادثة",
+  "شلنا زر الكاميرا من جنب خانة الرسالة"
  ]
 }
