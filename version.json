@@ -1,12 +1,14 @@
 {
- "versionCode": 18,
- "versionName": "1.4.2",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.4.2.apk",
- "sha256": "7956cab73df54c1aebc26ba1dd8efa911a0bbdbb7dc3a1f82bad53154324f302",
- "size": 27631066,
+ "versionCode": 20,
+ "versionName": "1.5.0",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.5.0.apk",
+ "sha256": "fe85770acf00b505de3947a85ffe3ebc43cd9ce2a157fe4809603f9a2a7a6b22",
+ "size": 27637189,
  "notes": [
-  "النشر صار بالخلفية: اضغط «نشر» وكمّل تصفح",
-  "الفيديو ينرفع أخف وأسرع، بالنشر وبالمحادثة",
-  "شلنا زر الكاميرا من جنب خانة الرسالة"
+  "إصلاح مشكلة عدم ظهور الفيديوهات والملف الشخصي",
+  "شكل جديد لشريط المحادثة",
+  "القنوات وإعدادات أكثر للمجموعات",
+  "25 قالب للنشر وشريط سفلي ليلي",
+  "مهم: حدّث حتى توصلك رسائل ومكالمات أصحابك"
  ]
 }
