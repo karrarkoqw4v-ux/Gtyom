@@ -1,10 +1,12 @@
 {
- "versionCode": 32,
- "versionName": "1.8.1",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.8.1.apk",
- "sha256": "e9835809997933db30117627c621e81776a717e878b670daadef4e83b3576dba",
- "size": 33492610,
+ "versionCode": 33,
+ "versionName": "1.8.2",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.8.2.apk",
+ "sha256": "bd35bf62c6f95e5aa60c9fa51432eb92e28a3d5512afeb9ae4aa34a1c0f9c5f4",
+ "size": 33488514,
  "notes": [
-  "صلّحنا تبويب «لك» اللي كان يختفي من الشريط الفوگاني ببعض التلفونات."
+  "تگدر تتصفّح شوفة بدون حساب، والحساب ينطلب بس للإعجاب والتعليق والنشر.",
+  "شاشة المباشر بشكل جديد.",
+  "عين شوفة ترمش وقت التحميل."
  ]
 }
