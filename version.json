@@ -1,15 +1,10 @@
 {
- "versionCode": 29,
- "versionName": "1.7.0",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.7.0.apk",
- "sha256": "0515304c229966e132ed2b09fb7f10f3eb1ca7d03844cbd18c3e0c11f64c3046",
+ "versionCode": 30,
+ "versionName": "1.7.1",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.7.1.apk",
+ "sha256": "2b4a93db43ed23653e32a6db48673a2d8c440dde0b0082bd086ff11dc88efa62",
  "size": 33480322,
  "notes": [
-  "المحادثات والملف الشخصي أسرع",
-  "الصورة والفيديو يطلعن كاملين",
-  "قصص بأغاني رائجة وقص وسرعة",
-  "البث والقصص فوگ صندوق الوارد",
-  "تحميل فيديوهات تشوفها بدون إنترنت",
-  "البث المباشر يتفعّل بعد 1000 متابع"
+  "إصلاح رسالة «ماكو إنترنت» اللي تطلع والنت شغال"
  ]
 }
