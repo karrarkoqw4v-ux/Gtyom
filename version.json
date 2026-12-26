@@ -1,14 +1,15 @@
 {
- "versionCode": 20,
- "versionName": "1.5.0",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.5.0.apk",
- "sha256": "fe85770acf00b505de3947a85ffe3ebc43cd9ce2a157fe4809603f9a2a7a6b22",
- "size": 27637189,
+ "versionCode": 29,
+ "versionName": "1.7.0",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.7.0.apk",
+ "sha256": "0515304c229966e132ed2b09fb7f10f3eb1ca7d03844cbd18c3e0c11f64c3046",
+ "size": 33480322,
  "notes": [
-  "إصلاح مشكلة عدم ظهور الفيديوهات والملف الشخصي",
-  "شكل جديد لشريط المحادثة",
-  "القنوات وإعدادات أكثر للمجموعات",
-  "25 قالب للنشر وشريط سفلي ليلي",
-  "مهم: حدّث حتى توصلك رسائل ومكالمات أصحابك"
+  "المحادثات والملف الشخصي أسرع",
+  "الصورة والفيديو يطلعن كاملين",
+  "قصص بأغاني رائجة وقص وسرعة",
+  "البث والقصص فوگ صندوق الوارد",
+  "تحميل فيديوهات تشوفها بدون إنترنت",
+  "البث المباشر يتفعّل بعد 1000 متابع"
  ]
 }
