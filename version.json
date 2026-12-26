@@ -1,13 +1,10 @@
 {
- "versionCode": 31,
- "versionName": "1.8.0",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.8.0.apk",
- "sha256": "6ab214cd7bd47de4c9b24d39d7249fe933a6a7146dbc148dff77a3fd247d19e7",
+ "versionCode": 32,
+ "versionName": "1.8.1",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.8.1.apk",
+ "sha256": "e9835809997933db30117627c621e81776a717e878b670daadef4e83b3576dba",
  "size": 33492610,
  "notes": [
-  "شريط علوي زجاجي مثل أزرار التحت",
-  "اسحب الفيديو حتى يطلع حساب صاحبه",
-  "أدوات الصور والصوت للصورة الوحدة وبالقصة",
-  "إصلاح توقف التطبيق ببعض أجهزة هواوي"
+  "صلّحنا تبويب «لك» اللي كان يختفي من الشريط الفوگاني ببعض التلفونات."
  ]
 }
