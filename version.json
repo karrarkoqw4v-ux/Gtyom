@@ -1,10 +1,13 @@
 {
- "versionCode": 30,
- "versionName": "1.7.1",
- "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.7.1.apk",
- "sha256": "2b4a93db43ed23653e32a6db48673a2d8c440dde0b0082bd086ff11dc88efa62",
- "size": 33480322,
+ "versionCode": 31,
+ "versionName": "1.8.0",
+ "url": "https://raw.githubusercontent.com/karrarkoqw4v-ux/Gtyom/claude/shofa-download/shofa-1.8.0.apk",
+ "sha256": "6ab214cd7bd47de4c9b24d39d7249fe933a6a7146dbc148dff77a3fd247d19e7",
+ "size": 33492610,
  "notes": [
-  "إصلاح رسالة «ماكو إنترنت» اللي تطلع والنت شغال"
+  "شريط علوي زجاجي مثل أزرار التحت",
+  "اسحب الفيديو حتى يطلع حساب صاحبه",
+  "أدوات الصور والصوت للصورة الوحدة وبالقصة",
+  "إصلاح توقف التطبيق ببعض أجهزة هواوي"
  ]
 }
